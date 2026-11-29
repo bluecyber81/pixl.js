@@ -1,4 +1,4 @@
-/* Regression for deletion while iterating the embedded LittleFS 2.8 root. */
+/* Regression for deletion while iterating the pinned LittleFS 2.11.3 root. */
 #include "lfs.h"
 static int counted_dir_open(lfs_t *, lfs_dir_t *, const char *);
 static int failing_remove(lfs_t *, const char *);
@@ -117,7 +117,7 @@ static void iterator_error_case(int error) {
     drop();
 }
 int main(void) {
-    REQUIRE(LFS_VERSION==0x00020008 && LFS_DISK_VERSION==0x00020001);
+    REQUIRE(LFS_VERSION==0x0002000b && LFS_DISK_VERSION==0x00020001);
     for(unsigned i=0;i<2048;i++) {old_data[i]=(uint8_t)(i*7+3);new_data[i]=(uint8_t)(i*13+5);}
     for(unsigned i=0;i<128;i++) meta[i]=(uint8_t)(i*9+17);
     baseline(); split_drop_case(160); split_drop_case(400);

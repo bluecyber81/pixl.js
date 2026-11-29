@@ -734,8 +734,8 @@
     },
     {
       "path": "LICENSES/firmware/fw/components/littlefs/LICENSE.md",
-      "bytes": 1548,
-      "sha256": "439019c66097e2a9da9bc737b071db89d0232343f102ec0a47fcccca2ab04e9a",
+      "bytes": 1523,
+      "sha256": "0cb4ff1daf5fdc1359c6a6ee3116092f08fc100c9d58b1b77ab17bfd801f856d",
       "source": "fw/components/littlefs/LICENSE.md"
     },
     {

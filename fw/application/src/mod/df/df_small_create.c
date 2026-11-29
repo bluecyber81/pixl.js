@@ -26,6 +26,10 @@ static small_file_t *pending;
 #ifdef PIXL_GROUP_CREATE_ENABLE
 #include "bulk_wire.h"
 static bulk_rx_t *bulk;
+#ifdef PIXL_GROUP_WINDOW_ENABLE
+#include "ble_work.h"
+static uint8_t bulk_credits;
+#endif
 #endif
 APP_TIMER_DEF(deadline_timer);
 static bool timer_ready, needs_stop;
@@ -38,6 +42,9 @@ void df_small_create_cancel(void) {
     if (needs_stop && app_timer_stop(deadline_timer) == NRF_SUCCESS) needs_stop = false;
 #ifdef PIXL_GROUP_CREATE_ENABLE
     if (bulk) { mui_mem_free(bulk); bulk = NULL; }
+#ifdef PIXL_GROUP_WINDOW_ENABLE
+    bulk_credits = 0;
+#endif
 #endif
     if (pending) {
         mui_mem_free(pending);
@@ -166,6 +173,22 @@ void df_small_create_capability(df_event_t *evt) {
 #endif
     put16(out.data + 6, VFS_SMALL_CREATE_MAX);
     put64(out.data + 8, revision);
+#ifdef PIXL_GROUP_WINDOW_ENABLE
+    if (in->cmd == DF_PROTO_CMD_VFS_WINDOW_CAP) {
+        size_t payload = df_core_max_payload();
+        if (payload < 15) { failure(in->cmd, VFS_ERR_FAIL); return; }
+        out.length = 24;
+        memcpy(out.data, "PXBW", 4);
+        out.data[5] = PFS_BULK_LIMIT;
+        out.data[6] = 2; /* At most two DATA frames before a progress reply. */
+        out.data[7] = 1; /* Guarded, create-new-only, expected-revision bound. */
+        put16(out.data + 8, VFS_SMALL_CREATE_MAX);
+        put16(out.data + 10, BULK_BODY_MAX);
+        put16(out.data + 12, (uint16_t)(payload - 7));
+        put16(out.data + 14, 0);
+        put64(out.data + 16, revision);
+    }
+#endif
     df_core_send_frame(&out);
 }
 
@@ -185,9 +208,28 @@ static int commit_guarded(uint64_t expected, const pfs_small_item_t *items, unsi
     int32_t result = vfs_packed_guarded_create(expected, items, count, after);
     return result == VFS_GUARD_DEFER ? BULK_POLICY_DEFER : result;
 }
+#ifdef PIXL_GROUP_WINDOW_ENABLE
+/* This reply acknowledges volatile RAM only. The existing durable receipt is
+ * still emitted only after validated COMMIT and successful filesystem commit. */
+static bool group_progress(uint8_t command) {
+    bulk_credits = bulk->used == bulk->total ? 0 : ble_work_rx_credits();
+    if (bulk_credits > 2) bulk_credits = 2;
+    if (bulk->used != bulk->total && !bulk_credits) return false;
+    df_frame_t reply = {.cmd = command, .length = 10, .data = {3}};
+    reply.data[1] = bulk_credits;
+    for (unsigned i = 0; i < 4; ++i) reply.data[2+i] = (uint8_t)(bulk->id >> (8*i));
+    put16(reply.data + 6, bulk->used);
+    put16(reply.data + 8, bulk->total);
+    df_core_send_frame(&reply);
+    return true;
+}
+#endif
 void df_group_request(df_event_t *evt) {
     if (evt->type != DF_EVENT_DATA_RECEVIED) return;
     df_frame_t *in = evt->df;
+#ifdef PIXL_GROUP_WINDOW_ENABLE
+    const bool windowed = in->cmd == DF_PROTO_CMD_VFS_WINDOW_CREATE;
+#endif
     df_proto_vfs_expire_small();
     if (in->status || in->chunk || !in->length || in->length > df_core_max_payload()) goto invalid;
     if (in->data[0] == 0) {
@@ -203,11 +245,27 @@ void df_group_request(df_event_t *evt) {
         bulk_forget(bulk);
     }
     if (!bulk) goto invalid;
+#ifdef PIXL_GROUP_WINDOW_ENABLE
+    if (windowed && in->data[0] == 1) {
+        if (!bulk_credits) goto invalid;
+        --bulk_credits;
+    }
+#endif
     bulk_receipt_t receipt;
-    const bool guarded = in->cmd == DF_PROTO_CMD_VFS_GUARD_CREATE;
+    const bool guarded = in->cmd == DF_PROTO_CMD_VFS_GUARD_CREATE
+#ifdef PIXL_GROUP_WINDOW_ENABLE
+        || windowed
+#endif
+        ;
     const int state = bulk_frame(bulk, guarded, in->data, in->length, group_sha,
                                  guarded ? commit_guarded : commit_group, &receipt);
-    if (state == BULK_MORE) return;
+    if (state == BULK_MORE) {
+#ifdef PIXL_GROUP_WINDOW_ENABLE
+        if (windowed && (in->data[0] == 0 || !bulk_credits || bulk->used == bulk->total) &&
+            !group_progress(in->cmd)) goto invalid;
+#endif
+        return;
+    }
     if (state != BULK_COMMITTED && state != BULK_DEFERRED) goto invalid;
     df_small_create_cancel();
     df_frame_t reply = {.cmd = in->cmd, .length = 14};

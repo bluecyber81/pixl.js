@@ -125,7 +125,7 @@ static void df_proto_handler_info_mtu_diagnostic(df_event_t *evt) {
         if (evt->df->length == 1 && evt->df->data[0] == 1 &&
             ble_link_diagnostic(out.data, sizeof(out.data)))
             out.length = BLE_LINK_DIAGNOSTIC_SIZE;
-#if defined(PIXL_TEST_DIAGNOSTICS)
+#if defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_BLE_EVENT_LAB)
         /* A read never sets the global option. Only the exact test request is
          * allowed to change it, after the existing complete VFS-idle check. */
         if (evt->df->length == 1 && evt->df->data[0] == 2 &&

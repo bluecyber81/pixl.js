@@ -327,8 +327,8 @@ static int32_t close_file(vfs_file_t *fd, bool aborting) {
         int32_t synced = lfs_file_sync(&lfs, &handle->file);
         if (synced < 0) return vfs_lfs_map_error_code(synced);
     }
-    /* Pinned littlefs 2.8: rawsync skips an ERRED file; rawclose still removes
-     * it from mlist. Abandon releases RAM without committing a failed cache. */
+    /* Pinned littlefs 2.11.3: rawclose skips sync for an ERRED file and
+     * removes it from mlist. Abandon releases RAM without committing a failed cache. */
     if (aborting) handle->file.flags |= LFS_F_ERRED;
     int32_t result = lfs_file_close(&lfs, &handle->file);
     if (handle->external_writer) vfs_persist_writer_end(&vfs_driver_fs);

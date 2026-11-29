@@ -25,6 +25,7 @@ class BatchReadTests(unittest.TestCase):
         vendor = HERE / "boot_diag_fixture"
         arm = os.environ.get("PIXL_ARM32") == "1"
         sanitize = os.environ.get("PIXL_SANITIZE") == "1" and not arm
+        window = os.environ.get("PIXL_GROUP_WINDOW_TEST") == "1"
         compiler = shutil.which("arm-linux-gnueabihf-gcc" if arm else "gcc")
         self.assertIsNotNone(compiler)
         sources = [df / name for name in ["df_proto_vfs.c", "df_proto_vfs.h", "df_core.c", "df_core.h",
@@ -35,6 +36,10 @@ class BatchReadTests(unittest.TestCase):
                                              "packed_vfs_nor_de344.c", "packed_vfs_nor_de344.h", "packed_test_mui_mem.h"]]
         sources += [vendor / "sha256.c", vendor / "mbedtls/sha256.h"]
         sources += [lfs / name for name in ["lfs.c", "lfs.h", "lfs_util.c", "lfs_util.h"]]
+        if os.environ.get("PIXL_GROUP_CREATE_TEST") == "1" or window:
+            sources += [df / "bulk_wire.c", df / "bulk_wire.h", vfs / "pfs_guard_new.c", vfs / "pfs_guard_new.h"]
+        if window:
+            sources += [ble / "ble_work.c", ble / "ble_work.h", HERE / "window_create_690.inc"]
         sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
         before = {str(p.relative_to(FW)): sha(p) for p in sources}
         with tempfile.TemporaryDirectory(prefix="pixl-batch-de397-") as tmp:
@@ -71,6 +76,9 @@ uint32_t hal_spi_flash_read(uint32_t,void*,size_t);uint32_t hal_spi_flash_prog(u
 uint32_t hal_spi_flash_erase(uint32_t);
 """,
             }
+            if window:
+                del headers["ble_work.h"]
+                headers["app_util_platform.h"] = "extern int window_critical_depth;\n#define CRITICAL_REGION_ENTER() do { ++window_critical_depth;\n#define CRITICAL_REGION_EXIT() --window_critical_depth; } while (0)\n"
             for name, content in headers.items():
                 (temp / name).write_text(content, encoding="utf-8")
             (temp / "mui_mem.h").write_bytes((HERE / "packed_test_mui_mem.h").read_bytes())
@@ -90,8 +98,10 @@ uint32_t hal_spi_flash_erase(uint32_t);
             command += [str(p) for p in [HERE / "batch_read_de397.c", HERE / "packed_vfs_nor_de344.c",
                                          df / "df_small_create.c", vfs / "vfs_meta.c", vendor / "sha256.c",
                                          vfs / "vfs_persist.c", lfs / "lfs.c", lfs / "lfs_util.c"]]
-            if os.environ.get('PIXL_GROUP_CREATE_TEST') == '1':
+            if os.environ.get('PIXL_GROUP_CREATE_TEST') == '1' or window:
                 command += ['-DPIXL_GROUP_CREATE_ENABLE=1', str(df / 'bulk_wire.c'), str(df.parent / 'vfs/pfs_guard_new.c')]
+            if window:
+                command += ['-DPIXL_GROUP_WINDOW_ENABLE=1', '-DPIXL_GROUP_WINDOW_TEST=1', str(ble / 'ble_work.c')]
             command += ["-o", str(exe)]
             if arm:
                 command += ["-static"]
@@ -114,7 +124,7 @@ uint32_t hal_spi_flash_erase(uint32_t);
             self.assertEqual(before, {str(p.relative_to(FW)): sha(p) for p in sources})
             print(run.stdout.strip())
             if destination := os.environ.get("PIXL_BATCH_REPORT"):
-                report = dict(passed=True, deviceAccess=False, arm32=arm, sanitize=sanitize,
+                report = dict(passed=True, deviceAccess=False, arm32=arm, sanitize=sanitize, window=window,
                               asanOptions=os.environ.get("ASAN_OPTIONS", "") if sanitize else None,
                               sourceHashes=before, sourcesUnchanged=True, observations=result,
                               limitations=["Synthetic NOR and bounded malloc; not physical SPI/BLE timing or TLSF overhead.",

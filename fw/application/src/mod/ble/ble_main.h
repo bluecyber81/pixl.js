@@ -108,7 +108,7 @@ bool ble_mtu_diagnostic(uint16_t requested_mtu, uint8_t *snapshot, size_t capaci
  * No radio query, new negotiation, flash I/O, or throughput claim on read. */
 #define BLE_LINK_DIAGNOSTIC_SIZE 32u
 bool ble_link_diagnostic(uint8_t *snapshot, size_t capacity);
-#if defined(PIXL_TEST_DIAGNOSTICS)
+#if defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_BLE_EVENT_LAB)
 /* INFO05 selector 2: MTUDv3, v2 prefix (version=3), byte32 flags
  * test-profile=1/configured-event-extension-enabled=2; byte33 reserved0;
  * LEu16 at34 nominal event_length in 1.25ms units, LEu32 at36 last explicit

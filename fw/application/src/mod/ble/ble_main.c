@@ -220,7 +220,7 @@ typedef struct {
 } ble_link_profile_t;
 static volatile ble_link_profile_t m_link_profile;
 
-#if defined(PIXL_TEST_DIAGNOSTICS)
+#if defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_BLE_EVENT_LAB)
 /* This option belongs to the SoftDevice, not a GAP handle. It deliberately
  * survives reconnects, just as the successful API setting does. A fresh BLE
  * stack starts at the SDK default (disabled). No read changes the option. */
@@ -765,7 +765,7 @@ static void ble_stack_init(void) {
     err_code = nrf_sdh_ble_enable(&ram_start);
     APP_ERROR_CHECK(err_code);
 
-#if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS) && defined(PIXL_TEST_DIAGNOSTICS)
+#if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS) && (defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_BLE_EVENT_LAB))
     m_event_extension_enabled = false;
     m_event_extension_result = UINT32_MAX;
 #endif
@@ -1236,7 +1236,7 @@ bool ble_link_diagnostic(uint8_t *snapshot, size_t capacity) {
     return success;
 }
 
-#if defined(PIXL_TEST_DIAGNOSTICS)
+#if defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_BLE_EVENT_LAB)
 bool ble_test_diagnostic(int8_t requested_extension, uint8_t *snapshot, size_t capacity) {
     if (!snapshot || capacity < BLE_TEST_DIAGNOSTIC_SIZE ||
         requested_extension < -1 || requested_extension > 1) return false;

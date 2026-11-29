@@ -700,7 +700,7 @@ SRC_FILES := $(filter-out $(COMP_DIR)/littlefs/lfs_util.c,$(SRC_FILES))
 CFLAGS += -DPIXL_PACKED_LFS_CRC=1
 # Mount and file buffers are explicitly owned by the bounded application pool.
 CFLAGS += -DLFS_NO_MALLOC
-CFLAGS += -DPIXL_SMALL_CREATE_ENABLE=1 -DPIXL_GROUP_CREATE_ENABLE=1
+CFLAGS += -DPIXL_SMALL_CREATE_ENABLE=1 -DPIXL_GROUP_CREATE_ENABLE=1 -DPIXL_GROUP_WINDOW_ENABLE=1
 SRC_FILES += $(PROJ_DIR)/mod/df/bulk_wire.c $(PROJ_DIR)/mod/vfs/pfs_guard_new.c
 CFLAGS += -DLFS_NO_ASSERT -DLFS_NO_DEBUG -DLFS_NO_WARN -DLFS_NO_ERROR
 ifeq ($(FILESYSTEM),SPIFFS_PREP)
@@ -766,6 +766,13 @@ pixljs: CFLAGS += -D__HEAP_SIZE=512
 pixljs: CFLAGS += -D__STACK_SIZE=8192
 ifeq ($(BOARD),LCD)
 pixljs: CFLAGS += -DPIXL_RUNTIME_DIAGNOSTICS=1 -DPIXL_SAVE_PHASES=1
+# Only the existing EVT!/MTUDv3 radio test path; source-bound by production_id.
+override LCD_BLE_EVENT_PROFILE := $(shell sed -n 's/^\#define PIXL_BLE_EVENT_PROFILE //p' $(PROJ_DIR)/mod/ble/ble_lab_profile.h)
+ifeq ($(LCD_BLE_EVENT_PROFILE),1)
+pixljs: CFLAGS += -DPIXL_BLE_EVENT_LAB=1
+else ifneq ($(LCD_BLE_EVENT_PROFILE),0)
+$(error Invalid LCD BLE event laboratory profile)
+endif
 # Optional laboratory instrumentation is excluded from normal LCD builds.
 ifeq ($(PIXL_TEST_DIAGNOSTICS),1)
 pixljs: CFLAGS += -DPIXL_TEST_DIAGNOSTICS=1

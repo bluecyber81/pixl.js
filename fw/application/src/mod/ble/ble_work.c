@@ -83,6 +83,21 @@ bool ble_work_can_send(void) {
     return result;
 }
 
+uint8_t ble_work_rx_credits(void) {
+    uint8_t result = 0;
+    CRITICAL_REGION_ENTER();
+    if (accepting && rx_handler && !cleanup_pending &&
+        (!dispatching || dispatch_generation == generation) && count < BLE_WORK_CAPACITY - 2) {
+        result = BLE_WORK_CAPACITY - 2 - count;
+        /* A peer must wait for its credit reply before its next burst. An RX
+         * item already queued here cannot belong to the newly granted window. */
+        for (unsigned i = 0; i < count; ++i)
+            if (!queue[(head + i) % BLE_WORK_CAPACITY].tx_ready) result = 0;
+    }
+    CRITICAL_REGION_EXIT();
+    return result;
+}
+
 bool ble_work_cleanup_complete(void) {
     bool result;
     CRITICAL_REGION_ENTER();

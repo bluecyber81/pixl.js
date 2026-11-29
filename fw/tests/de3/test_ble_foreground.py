@@ -35,6 +35,7 @@ static void rx(const uint8_t *p,size_t len) {
         ble_work_connected();
         uint8_t next='B'; assert(ble_work_receive(&next,1));
         assert(!ble_work_can_send()); /* old handler cannot reply to new peer */
+        assert(!ble_work_rx_credits());
         assert(p[0]=='A'); /* queued RX memory cannot replace active frame */
         unsigned before=n; ble_work_process(clean); assert(n==before);
     } else if (mode==2) {
@@ -85,6 +86,16 @@ int main(int argc,char **argv) {
             assert(ble_work_receive(data,1)); ble_work_process(clean);
         } assert(n==20); ble_work_disconnected(); ble_work_process(clean);
         assert(n==21 && events[20]=='C' && !ble_work_can_send());
+    } else if(test==9) {
+        assert(!ble_work_rx_credits()); reset(); assert(ble_work_rx_credits()==2);
+        assert(ble_work_tx_ready()); assert(ble_work_rx_credits()==1);
+        assert(ble_work_tx_ready()); assert(!ble_work_rx_credits());
+        ble_work_process(clean); assert(ble_work_rx_credits()==2);
+        assert(ble_work_receive(data,1)); assert(!ble_work_rx_credits());
+        ble_work_process(clean); assert(ble_work_rx_credits()==2);
+        ble_work_disconnected(); assert(!ble_work_rx_credits());
+        ble_work_connected(); assert(!ble_work_rx_credits());
+        ble_work_process(clean); assert(ble_work_rx_credits()==2);
     } else return 2;
     assert(critical_depth==0); return 0;
 }
@@ -109,7 +120,7 @@ class Foreground(unittest.TestCase):
     def tearDownClass(cls): cls.temp.cleanup()
 
     def test_queue_and_session_scenarios(self):
-        for scenario in range(9):
+        for scenario in range(10):
             with self.subTest(scenario=scenario):
                 subprocess.run([str(self.exe),str(scenario)], check=True, timeout=10)
 

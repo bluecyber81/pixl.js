@@ -73,7 +73,7 @@ typedef struct {
 } pfs_gc_diagnostic_t;
 bool pfs_gc_diagnostic(const pfs_t *fs, pfs_gc_diagnostic_t *out);
 #endif
-#define PFS_BULK_LIMIT 4u
+#define PFS_BULK_LIMIT 8u
 typedef struct {
     const char *path;
     const uint8_t *bytes;

@@ -64,7 +64,11 @@ static void df_core_on_event(df_event_t *evt) {
 #if defined(PIXL_SMALL_CREATE_ENABLE) && defined(VFS_PACKED_LFS_ENABLE)
 #ifdef PIXL_GROUP_CREATE_ENABLE
         if (m_df_ctx.cmd &&
-            (m_df_ctx.cmd->cmd == DF_PROTO_CMD_VFS_GROUP_CREATE || m_df_ctx.cmd->cmd == DF_PROTO_CMD_VFS_GUARD_CREATE) &&
+            (m_df_ctx.cmd->cmd == DF_PROTO_CMD_VFS_GROUP_CREATE || m_df_ctx.cmd->cmd == DF_PROTO_CMD_VFS_GUARD_CREATE
+#ifdef PIXL_GROUP_WINDOW_ENABLE
+             || m_df_ctx.cmd->cmd == DF_PROTO_CMD_VFS_WINDOW_CREATE
+#endif
+            ) &&
             evt->df->cmd != m_df_ctx.cmd->cmd) df_proto_vfs_cancel_group();
 #endif
         if (m_df_ctx.cmd && (m_df_ctx.cmd->cmd == DF_PROTO_CMD_VFS_SMALL_READ ||

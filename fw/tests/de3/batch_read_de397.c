@@ -10,7 +10,14 @@ static int checked_sha256(const unsigned char *p, size_t n, unsigned char out[32
 #undef mbedtls_sha256_ret
 #include CORE
 
+#ifdef PIXL_GROUP_WINDOW_TEST
+#include "ble_work.h"
+int window_critical_depth;
+static bool window_queue_mode;
+static df_frame_t replies[1024];
+#else
 static df_frame_t replies[256];
+#endif
 static unsigned reply_count, tx_fail_at, aborts, vfs_errors;
 static size_t payload_capacity = DF_PAYLOAD_LEN;
 static df_event_handler_t event_handler;
@@ -28,7 +35,9 @@ void runtime_diag_mount_complete(int32_t r, uint32_t ms, uint8_t a, uint8_t b, u
 void runtime_diag_mount_cache(bool a, bool b) { (void)a; (void)b; }
 void runtime_diag_mount_read(uint32_t n, bool ok) { (void)n; (void)ok; }
 void runtime_diag_ble_abort(uint8_t cause) { (void)cause; }
+#ifndef PIXL_GROUP_WINDOW_TEST
 bool ble_work_can_send(void) { return true; }
+#endif
 bool vfs_drive_enabled(vfs_drive_t d) { return drive_enabled && d == VFS_DRIVE_EXT; }
 vfs_driver_t *vfs_get_driver(vfs_drive_t d) {
     REQUIRE(d == VFS_DRIVE_EXT); return injected_driver ? injected_driver : driver();
@@ -48,12 +57,24 @@ static int32_t transport_init(df_event_handler_t cb) { event_handler = cb; retur
 static int32_t transport_send(df_frame_t *frame) {
     REQUIRE(reply_count < sizeof(replies) / sizeof(replies[0]));
     replies[reply_count++] = *frame;
+#ifdef PIXL_GROUP_WINDOW_TEST
+    if (window_queue_mode && reply_count != tx_fail_at) {
+        for (unsigned i = 0; i < ((frame->length ? frame->length : 1) + payload_capacity - 1) / payload_capacity; ++i)
+            REQUIRE(ble_work_tx_ready());
+    }
+#endif
     return reply_count == tx_fail_at ? -1 : 0;
 }
 static df_driver_t transport = {transport_init, transport_send};
 df_driver_t *ble_get_df_driver(void) { return &transport; }
 static void event(df_event_type_t type) { df_event_t e = {.type = type}; event_handler(&e); }
-void ble_nus_abort_transfer(void) { ++aborts; event(DF_EVENT_LINK_DISCONNECTED); }
+void ble_nus_abort_transfer(void) {
+    ++aborts;
+#ifdef PIXL_GROUP_WINDOW_TEST
+    if (window_queue_mode) { ble_work_disconnected(); return; }
+#endif
+    event(DF_EVENT_LINK_DISCONNECTED);
+}
 int app_timer_create(unsigned *id, unsigned mode, void (*cb)(void *)) {
     REQUIRE(mode == APP_TIMER_MODE_SINGLE_SHOT); *id = 1; timer_callback = cb; return 0;
 }
@@ -337,6 +358,9 @@ static void capability_and_lifecycle(void) {
 #include "group_create_679.inc"
 #include "guarded_create_683.inc"
 #include "bulk_capacity_lab.inc"
+#ifdef PIXL_GROUP_WINDOW_TEST
+#include "window_create_690.inc"
+#endif
 #endif
 int main(void) {
     for (unsigned i = 0; i < sizeof(new_data); ++i) { old_data[i] = (uint8_t)(7*i+3); new_data[i] = (uint8_t)(13*i+5); }
@@ -347,6 +371,9 @@ int main(void) {
     guarded_contract();
     guarded_storage_faults();
     group_buffer_lab();
+#ifdef PIXL_GROUP_WINDOW_TEST
+    window_contract();
+#endif
 #endif
     success_cases(); invalid_requests(); exact_request_and_path_bounds(); error_cases(); busy_ownership(); capability_and_lifecycle();
     df_proto_vfs_cleanup(); drop(); REQUIRE(live == 0);

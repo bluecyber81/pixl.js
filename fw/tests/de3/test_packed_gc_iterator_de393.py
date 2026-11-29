@@ -75,7 +75,7 @@ uint32_t hal_spi_flash_erase(uint32_t);
             self.assertEqual(summary['splitCases'],2)
             self.assertEqual(summary['partialErrorCases'],2)
             self.assertEqual(summary['pointerBytes'],4 if arm else __import__('struct').calcsize('P'))
-            self.assertEqual(summary['lfsVersion'],0x00020008)
+            self.assertEqual(summary['lfsVersion'],0x0002000b)
             self.assertEqual(summary['lfsDiskVersion'],0x00020001)
             self.assertEqual(summary['liveAtEnd'],0)
             self.assertEqual(before,{p.relative_to(FW).as_posix():sha(p) for p in source})
