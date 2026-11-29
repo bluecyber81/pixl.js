@@ -5,6 +5,7 @@ static void group_buffer_lab(void) {
     static uint8_t payload[BULK_BODY_MAX];
     const uint16_t sizes[4]={540,540,540,540};
     const char parent[]="/longdir1234567";
+    _Static_assert(sizeof(parent) + PFS_NAME_MAX <= PFS_PATH_MAX, "long group fixture fits including terminator");
     const unsigned count=PFS_BULK_LIMIT;
     unsigned n=0;
     char names[PFS_BULK_LIMIT][PFS_NAME_MAX];
@@ -20,7 +21,7 @@ static void group_buffer_lab(void) {
     REQUIRE(n<=BULK_BODY_MAX);
     for(unsigned what=0;what<7;what++){
         fresh(sizes);REQUIRE(!driver()->remove_file(paths[3]+2));REQUIRE(!driver()->create_dir(parent));
-        if(what==5){char conflict[PFS_PATH_MAX];snprintf(conflict,sizeof(conflict),"%s/%s",parent,names[count-1]);REQUIRE(driver()->write_file_data(conflict,old_data,1)==1);}
+        if(what==5){char conflict[PFS_PATH_MAX];memcpy(conflict,parent,sizeof(parent)-1);conflict[sizeof(parent)-1]='/';memcpy(conflict+sizeof(parent),names[count-1],PFS_NAME_MAX);REQUIRE(driver()->write_file_data(conflict,old_data,1)==1);}
         const uint64_t revision=vfs_packed_revision();
         const uint32_t id=0x2900;
         df_frame_t f={.cmd=DF_PROTO_CMD_VFS_GUARD_CREATE,.length=15};
@@ -48,7 +49,7 @@ static void group_buffer_lab(void) {
         REQUIRE(replies[0].data[1]==count && vfs_packed_revision()==revision+1);
         REQUIRE(!pfs_unmount(store) && !pfs_mount(store));
         for(unsigned i=0;i<count;i++){
-            char path[PFS_PATH_MAX];snprintf(path,sizeof(path),"%s/%s",parent,names[i]);
+            char path[PFS_PATH_MAX];memcpy(path,parent,sizeof(parent)-1);path[sizeof(parent)-1]='/';memcpy(path+sizeof(parent),names[i],PFS_NAME_MAX);
             uint8_t got[573];REQUIRE(driver()->read_file_data(path,got,sizeof(got))==572 && !memcmp(got,new_data+i,572));
             pfs_info_t info;REQUIRE(!pfs_stat(store,path,&info));for(unsigned j=0;j<PFS_META_SIZE;j++)REQUIRE(info.meta[j]==255);
         }
