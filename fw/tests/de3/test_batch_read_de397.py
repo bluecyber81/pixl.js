@@ -102,6 +102,8 @@ uint32_t hal_spi_flash_erase(uint32_t);
                 command += ['-DPIXL_GROUP_CREATE_ENABLE=1', str(df / 'bulk_wire.c'), str(df.parent / 'vfs/pfs_guard_new.c')]
             if window:
                 command += ['-DPIXL_GROUP_WINDOW_ENABLE=1', '-DPIXL_GROUP_WINDOW_TEST=1', str(ble / 'ble_work.c')]
+            if window and os.environ.get('PIXL_STAGE_WINDOW_TEST') == '1':
+                command += ['-DPIXL_STAGE_WINDOW_ENABLE=1']
             command += ["-o", str(exe)]
             if arm:
                 command += ["-static"]

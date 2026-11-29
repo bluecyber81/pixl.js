@@ -174,7 +174,11 @@ void df_small_create_capability(df_event_t *evt) {
     put16(out.data + 6, VFS_SMALL_CREATE_MAX);
     put64(out.data + 8, revision);
 #ifdef PIXL_GROUP_WINDOW_ENABLE
-    if (in->cmd == DF_PROTO_CMD_VFS_WINDOW_CAP) {
+    if (in->cmd == DF_PROTO_CMD_VFS_WINDOW_CAP
+#ifdef PIXL_STAGE_WINDOW_ENABLE
+        || in->cmd == DF_PROTO_CMD_VFS_STAGE_WINDOW_CAP
+#endif
+    ) {
         size_t payload = df_core_max_payload();
         if (payload < 15) { failure(in->cmd, VFS_ERR_FAIL); return; }
         out.length = 24;
@@ -182,6 +186,12 @@ void df_small_create_capability(df_event_t *evt) {
         out.data[5] = PFS_BULK_LIMIT;
         out.data[6] = 2; /* At most two DATA frames before a progress reply. */
         out.data[7] = 1; /* Guarded, create-new-only, expected-revision bound. */
+#ifdef PIXL_STAGE_WINDOW_ENABLE
+        if (in->cmd == DF_PROTO_CMD_VFS_STAGE_WINDOW_CAP) {
+            memcpy(out.data, "PXSW", 4);
+            out.data[7] = 2; /* Staging-only, existing stage ACL and revision rules. */
+        }
+#endif
         put16(out.data + 8, VFS_SMALL_CREATE_MAX);
         put16(out.data + 10, BULK_BODY_MAX);
         put16(out.data + 12, (uint16_t)(payload - 7));
@@ -228,7 +238,11 @@ void df_group_request(df_event_t *evt) {
     if (evt->type != DF_EVENT_DATA_RECEVIED) return;
     df_frame_t *in = evt->df;
 #ifdef PIXL_GROUP_WINDOW_ENABLE
-    const bool windowed = in->cmd == DF_PROTO_CMD_VFS_WINDOW_CREATE;
+    const bool windowed = in->cmd == DF_PROTO_CMD_VFS_WINDOW_CREATE
+#ifdef PIXL_STAGE_WINDOW_ENABLE
+        || in->cmd == DF_PROTO_CMD_VFS_STAGE_WINDOW_CREATE
+#endif
+        ;
 #endif
     df_proto_vfs_expire_small();
     if (in->status || in->chunk || !in->length || in->length > df_core_max_payload()) goto invalid;
@@ -254,7 +268,7 @@ void df_group_request(df_event_t *evt) {
     bulk_receipt_t receipt;
     const bool guarded = in->cmd == DF_PROTO_CMD_VFS_GUARD_CREATE
 #ifdef PIXL_GROUP_WINDOW_ENABLE
-        || windowed
+        || in->cmd == DF_PROTO_CMD_VFS_WINDOW_CREATE
 #endif
         ;
     const int state = bulk_frame(bulk, guarded, in->data, in->length, group_sha,

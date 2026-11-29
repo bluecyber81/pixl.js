@@ -100,10 +100,19 @@ int32_t amiidb_api_db_search_window(const char *search, uint8_t game_id, uint32_
      * filter is immutable ROM data; no new persistent cache or allocation.
      * An unfiltered or exact-ID query keeps the original short path. */
     if (game_id && !exact_id) {
+        /* Local 256-bit game membership; compute ancestry once per ROM game.
+         * The filter itself remains valid even if there is no game-list row,
+         * matching game_contains's direct equality behavior. No persistent cache. */
+        uint8_t games[32] = {0};
+        games[game_id / 8] |= 1u << (game_id % 8);
+        for (const db_game_t *game = game_list; game->game_id; game++) {
+            uint8_t id = game->game_id;
+            if (game_contains(game_id, id)) games[id / 8] |= 1u << (id % 8);
+        }
         for (const db_link_t *link = link_list; link->game_id; link++) {
             size_t i = link->amiibo_index;
-            if (i < amiibo_list_size && !(matches[i / 8] & (1u << (i % 8))) &&
-                game_contains(game_id, link->game_id))
+            uint8_t id = link->game_id;
+            if (i < amiibo_list_size && (games[id / 8] & (1u << (id % 8))))
                 matches[i / 8] |= 1u << (i % 8);
         }
     }

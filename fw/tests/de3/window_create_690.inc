@@ -28,13 +28,17 @@ static uint64_t window_u64(const uint8_t *p) {
     for (unsigned i = 0; i < 8; ++i) value |= (uint64_t)p[i] << (8*i);
     return value;
 }
-static void window_contract(void) {
+static void window_contract_mode(bool staged) {
+    const char *parent = staged ? "/~u0123456789" : "/W";
+    const size_t parent_len = strlen(parent);
+    const uint8_t cap_cmd = staged ? DF_PROTO_CMD_VFS_STAGE_WINDOW_CAP : DF_PROTO_CMD_VFS_WINDOW_CAP;
+    const uint8_t create_cmd = staged ? DF_PROTO_CMD_VFS_STAGE_WINDOW_CREATE : DF_PROTO_CMD_VFS_WINDOW_CREATE;
     const uint16_t initial[4] = {572,540,1,0};
     static uint8_t body[BULK_BODY_MAX];
     char names[PFS_BULK_LIMIT][PFS_NAME_MAX];
     unsigned total = 0;
-    body[total++] = PFS_BULK_LIMIT; body[total++] = 2;
-    memcpy(body + total, "/W", 2); total += 2;
+    body[total++] = PFS_BULK_LIMIT; body[total++] = parent_len;
+    memcpy(body + total, parent, parent_len); total += parent_len;
     for (unsigned i = 0; i < PFS_BULK_LIMIT; ++i) {
         memset(names[i], 'q', sizeof(names[i])-1); names[i][0] = 'a'+i; names[i][sizeof(names[i])-1] = 0;
         body[total++] = sizeof(names[i])-1; body[total++] = 572&255; body[total++] = 572>>8;
@@ -46,7 +50,11 @@ static void window_contract(void) {
     unsigned cases = 0, successful = 0, acks = 0;
     for (unsigned mtu = 0; mtu < 4; ++mtu) for (unsigned scenario = 0; scenario < 19; ++scenario) {
         fresh(initial); if (scenario != 18) REQUIRE(!driver()->remove_file(paths[3]+2));
-        REQUIRE(!driver()->create_dir("/W"));
+        REQUIRE(!driver()->create_dir(parent));
+        if (staged && scenario == 18) {
+            char existing[PFS_PATH_MAX]; snprintf(existing,sizeof(existing),"%s/%s",parent,names[0]);
+            REQUIRE(driver()->write_file_data(existing,old_data,3)==3);
+        }
         const size_t before = live;
         const uint64_t revision = vfs_packed_revision();
         const uint32_t id = 0x69001234;
@@ -54,15 +62,15 @@ static void window_contract(void) {
         window_queue_mode = true;
         ble_work_set_handlers(window_rx,window_tx); ble_work_connected(); ble_work_process(window_cleanup);
         REQUIRE(ble_work_rx_credits() == 2);
-        df_frame_t cap = {.cmd=DF_PROTO_CMD_VFS_WINDOW_CAP};
+        df_frame_t cap = {.cmd=cap_cmd};
         window_send(&cap);
         REQUIRE(reply_count == 1 && !replies[0].status && replies[0].length == 24);
-        REQUIRE(!memcmp(replies[0].data,"PXBW",4) && replies[0].data[4] == 1);
-        REQUIRE(replies[0].data[5] == PFS_BULK_LIMIT && replies[0].data[6] == 2 && replies[0].data[7] == 1);
+        REQUIRE(!memcmp(replies[0].data,staged?"PXSW":"PXBW",4) && replies[0].data[4] == 1);
+        REQUIRE(replies[0].data[5] == PFS_BULK_LIMIT && replies[0].data[6] == 2 && replies[0].data[7] == (staged?2:1));
         REQUIRE(window_u16(replies[0].data+8) == 572 && window_u16(replies[0].data+10) == BULK_BODY_MAX);
         REQUIRE(window_u16(replies[0].data+12) == payload_capacity-7 && !window_u16(replies[0].data+14));
         REQUIRE(window_u64(replies[0].data+16) == revision);
-        df_frame_t f = {.cmd=DF_PROTO_CMD_VFS_WINDOW_CREATE,.length=15};
+        df_frame_t f = {.cmd=create_cmd,.length=15};
         memcpy(f.data+1,&id,4); memcpy(f.data+5,&revision,8);
         f.data[13]=total&255; f.data[14]=total>>8;
         if (scenario == 3) f.data[5] ^= 1;
@@ -133,7 +141,7 @@ static void window_contract(void) {
         if (scenario == 10) tx_fail_at=reply_count+1;
         window_send(&f);
         REQUIRE(!df_small_create_pending() && live == before && !timer_context);
-        if (scenario == 2 || scenario == 8 || scenario == 15) {
+        if (scenario == 2 || scenario == 8 || scenario == 15 || (staged && scenario == 18)) {
             REQUIRE(replies[reply_count-1].status && vfs_packed_revision() == revision);
             REQUIRE(!media.stats.programs && !media.stats.erases);
         } else if (scenario == 18) {
@@ -150,7 +158,7 @@ static void window_contract(void) {
             REQUIRE(window_u64(last->data+6) == revision+1 && vfs_packed_revision() == revision+1);
             REQUIRE(!pfs_unmount(store) && !pfs_mount(store));
             for (unsigned i = 0; i < PFS_BULK_LIMIT; ++i) {
-                char path[PFS_PATH_MAX]; memcpy(path,"/W/",3); memcpy(path+3,names[i],sizeof(names[i]));
+                char path[PFS_PATH_MAX]; snprintf(path,sizeof(path),"%s/%s",parent,names[i]);
                 uint8_t got[573]; REQUIRE(driver()->read_file_data(path,got,sizeof(got)) == 572);
                 REQUIRE(!memcmp(got,new_data+i,572)); pfs_info_t info; REQUIRE(!pfs_stat(store,path,&info));
                 for (unsigned j=0;j<128;++j) REQUIRE(info.meta[j] == 255);
@@ -162,5 +170,12 @@ next:
         ble_work_disconnected(); ble_work_process(window_cleanup); window_queue_mode=false;
         REQUIRE(!window_critical_depth && !df_small_create_pending());
     }
-    printf("PASS PXBW1 %u actual queue/df_core/NOR cases, %u full eight-file commits, %u bounded credit replies, MTU16/20/128/243, lost ACK/receipt and aborts\n",cases,successful,acks);
+    printf("PASS %s1 %u actual queue/df_core/NOR cases, %u full eight-file commits, %u bounded credit replies, MTU16/20/128/243, lost ACK/receipt and aborts\n",staged?"PXSW":"PXBW",cases,successful,acks);
+}
+
+static void window_contract(void) {
+    window_contract_mode(false);
+#ifdef PIXL_STAGE_WINDOW_ENABLE
+    window_contract_mode(true);
+#endif
 }

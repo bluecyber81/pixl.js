@@ -701,6 +701,8 @@ CFLAGS += -DPIXL_PACKED_LFS_CRC=1
 # Mount and file buffers are explicitly owned by the bounded application pool.
 CFLAGS += -DLFS_NO_MALLOC
 CFLAGS += -DPIXL_SMALL_CREATE_ENABLE=1 -DPIXL_GROUP_CREATE_ENABLE=1 -DPIXL_GROUP_WINDOW_ENABLE=1
+# Unsigned App691 laboratory branch only; not a normal release.
+CFLAGS += -DPIXL_STAGE_WINDOW_ENABLE=1
 SRC_FILES += $(PROJ_DIR)/mod/df/bulk_wire.c $(PROJ_DIR)/mod/vfs/pfs_guard_new.c
 CFLAGS += -DLFS_NO_ASSERT -DLFS_NO_DEBUG -DLFS_NO_WARN -DLFS_NO_ERROR
 ifeq ($(FILESYSTEM),SPIFFS_PREP)

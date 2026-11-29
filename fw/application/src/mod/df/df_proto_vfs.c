@@ -1205,6 +1205,10 @@ const df_cmd_entry_t df_proto_handler_vfs_entries[] = {
 #ifdef PIXL_GROUP_WINDOW_ENABLE
     {DF_PROTO_CMD_VFS_WINDOW_CAP, df_small_create_capability},
     {DF_PROTO_CMD_VFS_WINDOW_CREATE, df_group_request},
+#ifdef PIXL_STAGE_WINDOW_ENABLE
+    {DF_PROTO_CMD_VFS_STAGE_WINDOW_CAP, df_small_create_capability},
+    {DF_PROTO_CMD_VFS_STAGE_WINDOW_CREATE, df_group_request},
+#endif
 #endif
     {DF_PROTO_CMD_VFS_GUARD_CAP, df_small_create_capability},
     {DF_PROTO_CMD_VFS_GUARD_CREATE, df_group_request},

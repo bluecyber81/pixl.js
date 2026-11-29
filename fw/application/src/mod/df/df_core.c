@@ -67,6 +67,9 @@ static void df_core_on_event(df_event_t *evt) {
             (m_df_ctx.cmd->cmd == DF_PROTO_CMD_VFS_GROUP_CREATE || m_df_ctx.cmd->cmd == DF_PROTO_CMD_VFS_GUARD_CREATE
 #ifdef PIXL_GROUP_WINDOW_ENABLE
              || m_df_ctx.cmd->cmd == DF_PROTO_CMD_VFS_WINDOW_CREATE
+#ifdef PIXL_STAGE_WINDOW_ENABLE
+             || m_df_ctx.cmd->cmd == DF_PROTO_CMD_VFS_STAGE_WINDOW_CREATE
+#endif
 #endif
             ) &&
             evt->df->cmd != m_df_ctx.cmd->cmd) df_proto_vfs_cancel_group();
