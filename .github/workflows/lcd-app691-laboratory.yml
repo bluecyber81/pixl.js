@@ -22,7 +22,7 @@ jobs:
       - name: Build App691 laboratory using pinned SDK
         run: |
           docker pull "$SDK_IMAGE"
-          python3 -B tools/build_lcd.py --mode development --version 2.22.0-DE4.3-lab1 --counter 691 --jobs 4 --stack-report --min-flash-reserve 12288 --output build/lcd-application
+          python3 -B tools/build_lcd.py --mode development --version 2.22.0-DE4.3-o6 --counter 691 --jobs 4 --stack-report --min-flash-reserve 12288 --output build/lcd-application
       - name: Install pinned ARM test tools
         run: |
           sudo apt-get update -qq
