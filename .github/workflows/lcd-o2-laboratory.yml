@@ -43,7 +43,7 @@ jobs:
       - name: Install pinned ARM test tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi gcc-arm-linux-gnueabihf python3-venv python3-cryptography
+          sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi gcc-arm-linux-gnueabihf libc6-dev-armhf-cross python3-venv python3-cryptography
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/stack-venv"
           "$RUNNER_TEMP/stack-venv/bin/pip" install --only-binary=:all: --no-deps --require-hashes -r tools/ci-unicorn-linux-x64.txt
           mkdir -p build/lcd-application/ci-tools
