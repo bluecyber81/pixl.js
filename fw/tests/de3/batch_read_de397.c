@@ -336,6 +336,7 @@ static void capability_and_lifecycle(void) {
 #ifdef PIXL_GROUP_CREATE_ENABLE
 #include "group_create_679.inc"
 #include "guarded_create_683.inc"
+#include "bulk_capacity_lab.inc"
 #endif
 int main(void) {
     for (unsigned i = 0; i < sizeof(new_data); ++i) { old_data[i] = (uint8_t)(7*i+3); new_data[i] = (uint8_t)(13*i+5); }
@@ -345,6 +346,7 @@ int main(void) {
     group_contract();
     guarded_contract();
     guarded_storage_faults();
+    group_buffer_lab();
 #endif
     success_cases(); invalid_requests(); exact_request_and_path_bounds(); error_cases(); busy_ownership(); capability_and_lifecycle();
     df_proto_vfs_cleanup(); drop(); REQUIRE(live == 0);

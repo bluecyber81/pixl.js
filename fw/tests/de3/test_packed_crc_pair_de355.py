@@ -28,22 +28,26 @@ def harness(mutant=None):
 
 class PackedCrcPairTests(unittest.TestCase):
     def test_pair_outputs_seeds_alignment_streaming_and_independent_oracles(self):
-        run = run_harness(harness())
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertIn('PASS', run.stdout)
-        result = json.loads(run.stdout.splitlines()[0])
-        self.assertTrue(result['passed'])
-        self.assertEqual(result['cases'], 18575)
-        self.assertEqual(result['streamed_records'], 384)
-        print(run.stdout.strip())
+        for shared in (False, True):
+            with self.subTest(shared_littlefs_crc=shared):
+                run = run_harness(harness(), shared_crc=shared)
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertIn('PASS', run.stdout)
+                result = json.loads(run.stdout.splitlines()[0])
+                self.assertTrue(result['passed'])
+                self.assertEqual(result['cases'], 18575)
+                self.assertEqual(result['streamed_records'], 384)
+                print('shared_littlefs_crc=' + str(shared) + ' ' + run.stdout.strip())
 
     def test_negative_controls_require_both_crc_outputs(self):
-        for mutant in ('record', 'shard'):
-            with self.subTest(mutant=mutant):
-                run = run_harness(harness(mutant))
-                self.assertEqual(run.returncode, 77, run.stdout + run.stderr)
-                self.assertIn('FAIL', run.stderr)
-                print('negative_control=' + mutant + ' expected_exit=77 actual_exit=77')
+        for shared in (False, True):
+            for mutant in ('record', 'shard'):
+                with self.subTest(mutant=mutant, shared_littlefs_crc=shared):
+                    run = run_harness(harness(mutant), shared_crc=shared)
+                    self.assertEqual(run.returncode, 77, run.stdout + run.stderr)
+                    self.assertIn('FAIL', run.stderr)
+                    print('shared_littlefs_crc=' + str(shared) + ' negative_control=' +
+                          mutant + ' expected_exit=77 actual_exit=77')
 
 
 if __name__ == '__main__':

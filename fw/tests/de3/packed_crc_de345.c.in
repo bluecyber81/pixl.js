@@ -3,7 +3,12 @@
 #include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
+#define lfs_crc pinned_lfs_crc
 #include "lfs_util.c"
+#undef lfs_crc
+#if !defined(PIXL_PACKED_LFS_CRC)
+#define lfs_crc pinned_lfs_crc
+#endif
 
 @PRODUCTION@
 
@@ -35,6 +40,7 @@ int main(void) {
         uint32_t expected=oracle(seed,data+offset,n);
         REQUIRE(crc(seed,data+offset,n)==expected);
         REQUIRE(lfs_crc(seed,data+offset,n)==expected);
+        REQUIRE(pinned_lfs_crc(seed,data+offset,n)==expected);
         unsigned split=n?(random32(&state)%(n+1)):0;
         REQUIRE(crc(crc(seed,data+offset,split),data+offset+split,n-split)==expected);
     }

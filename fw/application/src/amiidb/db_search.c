@@ -40,8 +40,23 @@ bool is_valid_amiibo_v3(uint32_t head, uint32_t tail){
     return (tail & 0xFF) == 0x03;
 }
 
+#ifdef PIXL_CATALOG_COMPRESSED
+const char* get_amiibo_display_name_into(const db_amiibo_t *amiibo, char *out, size_t capacity) {
+    const char *german = amiibo_detail_german_name(amiibo->head, amiibo->tail);
+    if (german && getLanguage() == LANGUAGE_DE_DE) return german;
+    if (isChineseLanguage()) {
+        const char *cn = db_catalog_decode(db_amiibo_name_pool, DB_AMIIBO_NAME_POOL_SIZE,
+                                          amiibo->name_cn_offset, out, capacity);
+        if (*cn) return cn;
+    }
+    return db_catalog_decode(db_amiibo_name_pool, DB_AMIIBO_NAME_POOL_SIZE,
+                             amiibo->name_en_offset, out, capacity);
+}
+#else
 const char* get_amiibo_display_name(const db_amiibo_t *amiibo){
     const char *german = amiibo_detail_german_name(amiibo->head, amiibo->tail);
     if (german && getLanguage() == LANGUAGE_DE_DE) return german;
     return isChineseLanguage() && db_amiibo_name_cn(amiibo)[0] != '\0' ? db_amiibo_name_cn(amiibo) : db_amiibo_name_en(amiibo);
 }
+
+#endif

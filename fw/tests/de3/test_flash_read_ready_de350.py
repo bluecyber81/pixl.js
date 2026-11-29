@@ -45,7 +45,7 @@ static int stream(void) {
         for(unsigned j=0;j<sizeof data;j++)assert(data[j]==0);
     }
     clean();printf("STREAM reads=4096 bytes=1048576 polls=%u transfers=%u selections=%u checks=%u\n",polls,transfers,selections,checks);fflush(stdout);
-    assert(polls==1);assert(transfers==12290);assert(selections==4097);
+    assert(polls==1);assert(transfers==12289) /* 4096 * (command + 2 RX chunks) + one status transfer. */;assert(selections==4097);
     return 0;
 }
 int main(int argc,char**argv) {
@@ -199,7 +199,7 @@ def main():
             c = folder / (label + '.c')
             c.write_text(source(fw), encoding='utf-8')
             exe = folder / (label + ('.exe' if os.name == 'nt' else ''))
-            flags = ['-std=c11', '-O1', '-g', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter']
+            flags = ['-DBOARD_LCD', '-std=c11', '-O1', '-g', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter']
             run([cc, *flags, '-I', str(folder), str(c), '-o', str(exe)])
             if label == 'candidate':
                 results['runs']['native_faults'] = run([str(exe)])

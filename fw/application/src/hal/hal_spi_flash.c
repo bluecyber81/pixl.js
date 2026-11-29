@@ -150,11 +150,33 @@ static inline ret_code_t hal_spi_flash_write_write(uint8_t *tx_data, uint8_t tx_
     return result;
 }
 
+#if defined(BOARD_LCD)
+static inline ret_code_t hal_spi_flash_read_status(uint8_t cmd, uint8_t *status) {
+    /* Clock command and status under one CS using one DMA transfer. The
+     * first received byte belongs to the command and must be discarded.
+     * Two RX bytes also avoid the nRF52832 single-byte RX anomaly (58). */
+    uint8_t tx[2] = {cmd, 0xff};
+    uint8_t rx[2];
+    spi_transaction_t trans = {
+        .p_tx_buffer = tx,
+        .tx_length = sizeof(tx),
+        .p_rx_buffer = rx,
+        .rx_length = sizeof(rx),
+    };
+    hal_spi_bus_aquire(&m_dev);
+    ret_code_t result = hal_spi_bus_xfer(&trans);
+    hal_spi_flash_io_result(result);
+    hal_spi_bus_release(&m_dev);
+    if (result == NRF_SUCCESS) *status = rx[1];
+    return result;
+}
+#else
 static inline ret_code_t hal_spi_flash_read_status(uint8_t cmd, uint8_t *status) {
     uint8_t tx[1];
     tx[0] = cmd;
     return hal_spi_flash_write_read(tx, 1, status, 1);
 }
+#endif
 
 static inline ret_code_t hal_spi_flash_write_cmd(uint8_t cmd) {
     uint8_t tx[1];

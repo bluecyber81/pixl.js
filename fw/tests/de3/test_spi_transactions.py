@@ -344,7 +344,7 @@ class TransactionTests(unittest.TestCase):
             path=cls.folder/('guarded.c' if guarded else 'baseline.c')
             path.write_text(source, encoding='utf-8')
             binary=path.with_suffix('.exe')
-            cmd=[compiler,'-std=gnu11','-Wall','-Wextra','-Werror','-Wno-unused-parameter',
+            cmd=[compiler,'-DBOARD_LCD', '-std=gnu11','-Wall','-Wextra','-Werror','-Wno-unused-parameter',
                  '-Wno-unused-function','-Wno-unused-variable','-Wno-sign-compare','-Wno-parentheses',
                  '-DGUARDED='+str(int(guarded)),'-I',str(cls.folder),'-I',str(src/'hal')]
             if os.environ.get('PIXL_SANITIZE')=='1':

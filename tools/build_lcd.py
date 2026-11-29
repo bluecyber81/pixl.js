@@ -230,9 +230,13 @@ def main(argv=None):
     parser.add_argument("--toolchain", type=Path, help="ARM GNU 12.2.Rel1 directory containing bin/")
     parser.add_argument("--output", type=Path, help="New/empty output directory; existing results are preserved")
     parser.add_argument("--stack-report", action="store_true", help="Export existing GCC .su files and parsed per-function estimates")
+    parser.add_argument("--min-flash-reserve", type=int, default=8192,
+                        help="Required linker flash headroom in bytes (minimum 8192; use 12288 for current development)")
     args = parser.parse_args(argv)
     if not 1 <= args.jobs <= 64:
         parser.error("--jobs must be between 1 and 64")
+    if not 8192 <= args.min_flash_reserve < 0x5B000:
+        parser.error("--min-flash-reserve must be between 8192 and 372735")
     root = Path(__file__).resolve().parents[1]
     try:
         release_info = json.loads((root / "RELEASE_INFO.json").read_bytes())
@@ -240,6 +244,19 @@ def main(argv=None):
             args.mode = "preview" if release_info.get("firmware_preview") else "release"
         preview = release_info.get("firmware_preview") if args.mode == "preview" else None
         version, counter, header_hash = build_identity(root, args.mode, args.version, args.counter)
+        # The compiled profile is a source input, not an unbound command flag.
+        profile_file = root / "fw/application/src/amiidb/db_lab_profile.h"
+        if profile_file.exists():
+            match = re.findall(r"^#define PIXL_LCD_CATALOG_PROFILE ([01])$", profile_file.read_text(), re.M)
+            if len(match) != 1:
+                raise ValueError("Invalid LCD catalog laboratory profile")
+            if match[0] == "1":
+                if args.mode != "development":
+                    raise ValueError("Compressed catalog is a development-only profile")
+                if args.min_flash_reserve < 12288:
+                    raise ValueError("LCD laboratory profile requires --min-flash-reserve 12288 or higher")
+                subprocess.run([sys.executable, "-B", str(root / "fw/scripts/catalog_compress_lab.py"), "--check"],
+                               check=True, timeout=120)
         packed_engine = check_packed_identity(root)
         if args.backend == "docker" and shutil.which("docker") is None:
             raise RuntimeError("Docker CLI is required. Install/configure it separately; this helper installs nothing.")
@@ -325,7 +342,8 @@ cp fw/_build/production-inputs.json fw/_build/pixljs.bin fw/_build/pixljs.hex fw
                 raise RuntimeError("Missing or ambiguous application source ID in image")
             record["source_id_sha256"] = source_id
             record["source_input_count"] = len(inputs)
-            record["linker_budget"] = check_budget((export / "pixljs.map").read_text(), len(binary))
+            record["linker_budget"] = check_budget((export / "pixljs.map").read_text(), len(binary),
+                                                   min_flash_reserve=args.min_flash_reserve)
             record["artifacts_sha256"] = hashes
             matches = hashes["pixljs.bin"] == RELEASE_BIN_SHA256
             record["matches_archived_release_binary"] = matches

@@ -3,8 +3,13 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef PIXL_CATALOG_COMPRESSED
+#include "db_amiibo_compressed.c"
+#include "db_game_compressed.c"
+#else
 #include "db_amiibo.c"
 #include "db_game.c"
+#endif
 #include "db_link.c"
 
 #ifdef PIXL_CATALOG_POINTER_NAMES

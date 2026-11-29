@@ -2,7 +2,12 @@
 #include <stdio.h>
 #include <stddef.h>
 #include <string.h>
+#define lfs_crc pinned_lfs_crc
 #include "lfs_util.c"
+#undef lfs_crc
+#if !defined(PIXL_PACKED_LFS_CRC)
+#define lfs_crc pinned_lfs_crc
+#endif
 
 @PRODUCTION@
 
@@ -21,6 +26,7 @@ static int check_pair(uint32_t a,uint32_t b,const void *data,size_t n) {
     REQUIRE(crc_pair(a,&second,data,n)==expected_a && second==expected_b);
     REQUIRE(crc(a,data,n)==expected_a && crc(b,data,n)==expected_b);
     REQUIRE(lfs_crc(a,data,n)==expected_a && lfs_crc(b,data,n)==expected_b);
+    REQUIRE(pinned_lfs_crc(a,data,n)==expected_a && pinned_lfs_crc(b,data,n)==expected_b);
     return 0;
 }
 int main(void) {

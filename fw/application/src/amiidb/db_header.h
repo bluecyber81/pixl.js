@@ -34,6 +34,18 @@ _Static_assert(sizeof(db_game_t) == 10, "unexpected ROM game padding");
 extern const char db_amiibo_name_pool[];
 extern const char db_game_name_pool[];
 
+#ifdef PIXL_CATALOG_COMPRESSED
+#include "db_compressed_layout.h"
+const char *db_catalog_decode(const char *pool, size_t pool_size, uint16_t offset,
+                              char *out, size_t capacity);
+/* Each immediate access has its own block-lifetime scratch, including both
+ * arguments of strcmp. A pointer that crosses a block/loop uses an explicit
+ * caller buffer instead. Never return a compound-literal buffer to a caller. */
+#define db_amiibo_name_en(item) db_catalog_decode(db_amiibo_name_pool, DB_AMIIBO_NAME_POOL_SIZE, (item)->name_en_offset, (char[DB_CATALOG_NAME_CAPACITY]){0}, DB_CATALOG_NAME_CAPACITY)
+#define db_amiibo_name_cn(item) db_catalog_decode(db_amiibo_name_pool, DB_AMIIBO_NAME_POOL_SIZE, (item)->name_cn_offset, (char[DB_CATALOG_NAME_CAPACITY]){0}, DB_CATALOG_NAME_CAPACITY)
+#define db_game_name_en(item) db_catalog_decode(db_game_name_pool, DB_GAME_NAME_POOL_SIZE, (item)->name_en_offset, (char[DB_CATALOG_NAME_CAPACITY]){0}, DB_CATALOG_NAME_CAPACITY)
+#define db_game_name_cn(item) db_catalog_decode(db_game_name_pool, DB_GAME_NAME_POOL_SIZE, (item)->name_cn_offset, (char[DB_CATALOG_NAME_CAPACITY]){0}, DB_CATALOG_NAME_CAPACITY)
+#else
 static inline const char *db_amiibo_name_en(const db_amiibo_t *item) {
     return db_amiibo_name_pool + item->name_en_offset;
 }
@@ -46,6 +58,8 @@ static inline const char *db_game_name_en(const db_game_t *item) {
 static inline const char *db_game_name_cn(const db_game_t *item) {
     return db_game_name_pool + item->name_cn_offset;
 }
+
+#endif
 
 typedef struct {
     const char *en;
@@ -94,6 +108,11 @@ const db_amiibo_t * get_amiibo_by_id(uint32_t head, uint32_t tail);
 const db_link_t* get_link_by_id(uint8_t game_id, uint32_t head, uint32_t tail);
 bool is_valid_amiibo_v3(uint32_t head, uint32_t tail);
 
+#ifdef PIXL_CATALOG_COMPRESSED
+const char* get_amiibo_display_name_into(const db_amiibo_t *amiibo, char *out, size_t capacity);
+#define get_amiibo_display_name(item) get_amiibo_display_name_into((item), (char[DB_CATALOG_NAME_CAPACITY]){0}, DB_CATALOG_NAME_CAPACITY)
+#else
 const char* get_amiibo_display_name(const db_amiibo_t *amiibo);
+#endif
 
 #endif

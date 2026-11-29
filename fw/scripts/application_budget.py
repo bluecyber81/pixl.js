@@ -2,7 +2,11 @@
 import re
 
 
-def check_budget(map_text, binary_bytes):
+def check_budget(map_text, binary_bytes, *, min_flash_reserve=8192):
+    # Keep the historical release floor as the default. A development run may
+    # require more headroom, but must never weaken the existing release gate.
+    if type(min_flash_reserve) is not int or not 8192 <= min_flash_reserve < 0x5B000:
+        raise ValueError("Minimum LCD flash reserve must be an integer from 8192 to 372735 bytes")
     def one(pattern, name):
         matches = re.findall(pattern, map_text, re.MULTILINE)
         if len(matches) != 1:
@@ -25,7 +29,7 @@ def check_budget(map_text, binary_bytes):
         raise ValueError("Inconsistent binary or RAM/flash linker symbols")
     margins = {"flash_reserve_bytes": flash[1] - used, "heap_stack_gap_bytes": limit - heap,
                "stack_reserved_bytes": top - limit}
-    minima = {"flash_reserve_bytes": 8192, "heap_stack_gap_bytes": 1536, "stack_reserved_bytes": 8192}
+    minima = {"flash_reserve_bytes": min_flash_reserve, "heap_stack_gap_bytes": 1536, "stack_reserved_bytes": 8192}
     for name, floor in minima.items():
         if margins[name] < floor:
             raise ValueError(f"LCD budget {name}: {margins[name]} bytes, need at least {floor}")

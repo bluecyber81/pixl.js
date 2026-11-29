@@ -30,7 +30,7 @@ static bool group_parent(const uint8_t *p,size_t n,bool guarded){
     return guarded || staged;
 }
 static int finish(bulk_rx_t *rx,bool guarded,bulk_hash_fn hash,bulk_commit_fn commit,bulk_receipt_t *receipt){
-    if(rx->used!=rx->total || rx->total<36)return reject(rx);
+    if(rx->used!=rx->total || rx->total<36 || rx->total>rx->capacity)return reject(rx);
     const size_t limit=rx->total-32;
     const uint8_t *b=rx->body;
     unsigned count=b[0],parent=b[1];size_t at=2;
@@ -65,10 +65,10 @@ int bulk_frame(bulk_rx_t *rx,bool guarded,const uint8_t *f,size_t n,bulk_hash_fn
     if(f[0]==0){
         if(n!=15 || rx->id)return reject(rx);
         uint16_t total=le16(f+13);uint64_t expected=le64(f+5);
-        if(!expected || total<36 || total>BULK_BODY_MAX)return reject(rx);
+        if(!expected || total<36 || total>BULK_BODY_MAX || total!=rx->capacity)return reject(rx);
         rx->id=id;rx->used=0;rx->total=total;rx->expected=expected;return BULK_MORE;
     }
-    if(!rx->id || id!=rx->id)return reject(rx);
+    if(!rx->id || id!=rx->id || rx->total>rx->capacity || rx->used>rx->total)return reject(rx);
     if(f[0]==1){
         if(n<=7 || le16(f+5)!=rx->used || n-7>(size_t)(rx->total-rx->used))return reject(rx);
         memcpy(rx->body+rx->used,f+7,n-7);rx->used+=(uint16_t)(n-7);return BULK_MORE;

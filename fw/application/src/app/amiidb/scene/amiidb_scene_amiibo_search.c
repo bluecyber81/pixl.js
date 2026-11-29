@@ -123,8 +123,20 @@ static void amiidb_scene_amiibo_search_reload(app_amiidb_t *app) {
     snprintf(text, sizeof(text), "%s: %s", _T(APP_AMIIDB_SEARCH_HEAD), string_get_cstr(app->search_str));
     mui_list_view_add_item(app->p_list_view, ICON_SEARCH, text, NULL);
     const char *game_name = _T(DE3_SEARCH_ALL);
-    for (const db_game_t *game = game_list; game->game_id; game++)
-        if (game->game_id == app->search_game_id) game_name = isChineseLanguage() ? db_game_name_cn(game) : db_game_name_en(game);
+#ifdef PIXL_CATALOG_COMPRESSED
+    char decoded_game[DB_CATALOG_NAME_CAPACITY];
+#endif
+    for (const db_game_t *game = game_list; game->game_id; game++) {
+        if (game->game_id != app->search_game_id) continue;
+#ifdef PIXL_CATALOG_COMPRESSED
+        game_name = db_catalog_decode(db_game_name_pool, DB_GAME_NAME_POOL_SIZE,
+                         isChineseLanguage() ? game->name_cn_offset : game->name_en_offset,
+                         decoded_game, sizeof(decoded_game));
+#else
+        game_name = isChineseLanguage() ? db_game_name_cn(game) : db_game_name_en(game);
+#endif
+        break;
+    }
     snprintf(text, sizeof(text), "%s: %s", _T(DE3_SEARCH_GAME), game_name);
     mui_list_view_add_item(app->p_list_view, ICON_SETTINGS, text, NULL);
     snprintf(text, sizeof(text), _T(DE3_SEARCH_PAGE), (unsigned)(app->search_page + 1),

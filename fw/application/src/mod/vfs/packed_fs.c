@@ -139,6 +139,22 @@ typedef struct {
     0xbdbdf21cu, 0xcabac28au, 0x53b39330u, 0x24b4a3a6u, 0xbad03605u, 0xcdd70693u, 0x54de5729u, 0x23d967bfu,
     0xb3667a2eu, 0xc4614ab8u, 0x5d681b02u, 0x2a6f2b94u, 0xb40bbe37u, 0xc30c8ea1u, 0x5a05df1bu, 0x2d02ef8du,
   };
+/* LCD LittleFS and PackedFS use the same reflected polynomial, caller-owned
+ * seed and finalization. Reuse the existing byte table instead of retaining
+ * the separate nibble implementation. No storage access or validation changes.
+ * The pure core stays outside PackedFS diagnostic counters. */
+#if defined(PIXL_PACKED_LFS_CRC)
+uint32_t lfs_crc(uint32_t c, const void *data, size_t n) {
+  const uint8_t *bytes = data;
+  if (n) {
+    do {
+      c = (c >> 8) ^ table[(c ^ *bytes++) & 0xffu];
+    } while (--n);
+  }
+  return c;
+}
+#endif
+
 static uint32_t crc(uint32_t c, const void *data, size_t n) {
 #if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
   uint32_t profile = runtime_diag_profile_begin();
@@ -148,6 +164,9 @@ static uint32_t crc(uint32_t c, const void *data, size_t n) {
    * payload twice (record and shard). The immutable 1-KiB table stays in flash;
    * no additional heap, stack buffer or mutable state is needed. */
 
+#if defined(PIXL_PACKED_LFS_CRC)
+  c = lfs_crc(c, data, n);
+#else
   const uint8_t *bytes = data;
   /* Keep the loop exit in the backedge: Cortex-M4 -Os otherwise emits an
    * extra branch for every byte. Zero length still never touches data. */
@@ -156,6 +175,7 @@ static uint32_t crc(uint32_t c, const void *data, size_t n) {
       c = (c >> 8) ^ table[(c ^ *bytes++) & 0xffu];
     } while (--n);
   }
+#endif
 #if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
   runtime_diag_profile_end(MOUNT_PROFILE_CRC, profile);
 #endif

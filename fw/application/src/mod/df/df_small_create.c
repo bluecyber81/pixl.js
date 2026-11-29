@@ -193,8 +193,13 @@ void df_group_request(df_event_t *evt) {
     if (in->data[0] == 0) {
         if (in->length != 15 || bulk || !df_proto_vfs_is_idle() ||
             !read64(in->data + 5) || read64(in->data + 5) != df_small_available_revision()) goto invalid;
-        bulk = reserve_input(sizeof(*bulk));
+        /* Validate the declared length before reserving memory. Only the
+         * exact bounded body is allocated, not the worst case for every group. */
+        uint16_t total = read16(in->data + 13);
+        if (total < 36 || total > BULK_BODY_MAX || !read32(in->data + 1)) goto invalid;
+        bulk = reserve_input(sizeof(*bulk) + total);
         if (!bulk) goto invalid;
+        bulk->capacity = total;
         bulk_forget(bulk);
     }
     if (!bulk) goto invalid;

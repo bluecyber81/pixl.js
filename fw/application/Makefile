@@ -684,6 +684,20 @@ CFLAGS += -DSOFTDEVICE_PRESENT
 CFLAGS += -DLV_LVGL_H_INCLUDE_SIMPLE 
 CFLAGS += -DBOARD_$(BOARD)
 ifeq ($(BOARD),LCD)
+# The tracked profile header is hashed into APP_SOURCE_SHA256. Do not allow
+# a make command-line flag to produce different code with the same identity.
+override LCD_CATALOG_PROFILE := $(shell sed -n 's/^\#define PIXL_LCD_CATALOG_PROFILE //p' $(PROJ_DIR)/amiidb/db_lab_profile.h)
+ifeq ($(LCD_CATALOG_PROFILE),1)
+SRC_FILES := $(filter-out $(PROJ_DIR)/amiidb/db_amiibo.c $(PROJ_DIR)/amiidb/db_game.c,$(SRC_FILES))
+SRC_FILES += $(PROJ_DIR)/amiidb/db_amiibo_compressed.c $(PROJ_DIR)/amiidb/db_game_compressed.c
+CFLAGS += -DPIXL_CATALOG_COMPRESSED=1
+else ifneq ($(LCD_CATALOG_PROFILE),0)
+$(error Invalid or missing LCD catalog profile header)
+endif
+# Share PackedFS's byte-wise CRC with LittleFS on LCD only. The pinned vendor
+# implementation remains untouched and stays selected for the OLED build.
+SRC_FILES := $(filter-out $(COMP_DIR)/littlefs/lfs_util.c,$(SRC_FILES))
+CFLAGS += -DPIXL_PACKED_LFS_CRC=1
 # Mount and file buffers are explicitly owned by the bounded application pool.
 CFLAGS += -DLFS_NO_MALLOC
 CFLAGS += -DPIXL_SMALL_CREATE_ENABLE=1 -DPIXL_GROUP_CREATE_ENABLE=1

@@ -260,6 +260,7 @@ def main():
         for name,code in [('flash',flash),('nfc',nfc),('adapters',adapters)]:
             source=folder/(name+'.c');binary=folder/(name+('.exe' if os.name=='nt' else ''));source.write_text(code,encoding='utf-8')
             cmd=[cc,'-std=c11','-O1','-g','-Wall','-Wextra','-Werror','-Wno-unused-parameter','-I',str(folder),'-I',str(SRC/'mod/df')]
+            if name=='flash':cmd+=['-DBOARD_LCD']
             if os.environ.get('PIXL_SANITIZE')=='1':cmd+=['-fsanitize=address,undefined','-fno-omit-frame-pointer']
             subprocess.run(cmd+[str(source),'-o',str(binary)],check=True,timeout=60)
             subprocess.run([str(binary)],check=True,timeout=45)

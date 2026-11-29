@@ -16,7 +16,7 @@ static void group_contract(void) {
         uint64_t revision=vfs_packed_revision();
         payload_capacity=what==0?16:243;
         df_frame_t cap={.cmd=DF_PROTO_CMD_VFS_GROUP_CAP};reply_count=0;send_request(&cap);
-        REQUIRE(reply_count==1 && replies[0].length==16 && !memcmp(replies[0].data,"PXBG\1\4\x3c\2",8));
+        REQUIRE(reply_count==1 && replies[0].length==16 && !memcmp(replies[0].data,"PXBG\1",5) && replies[0].data[5]==PFS_BULK_LIMIT && !memcmp(replies[0].data+6,"\x3c\2",2));
         REQUIRE(!memcmp(replies[0].data+8,&revision,8));
         const uint32_t id=0x4209;
         uint16_t n=0;payload[n++]=4;payload[n++]=(uint8_t)parent_length;

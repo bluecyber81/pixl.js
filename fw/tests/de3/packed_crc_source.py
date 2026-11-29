@@ -8,6 +8,15 @@ import tempfile
 from root_host import FW, function
 
 
+def crc_function(source, name):
+    # The generic extractor uses substring matching. Anchor the declaration so
+    # crc() cannot accidentally select the earlier lfs_crc() implementation.
+    declaration = re.search(r'^[ \t]*(?:static\s+)?uint32_t\s+' +
+                            re.escape(name) + r'\s*\(', source, re.M)
+    assert declaration is not None, 'Missing CRC function: ' + name
+    return function(source[declaration.start():], name)
+
+
 def crc_declarations(source, *names):
     tables = re.findall(r'^[ \t]*static const uint32_t table\[256\] = \{.*?^[ \t]*\};',
                         source, re.M | re.S)
@@ -15,7 +24,12 @@ def crc_declarations(source, *names):
     table = tables[0]
     assert len(re.findall(r'0x[0-9a-fA-F]+u', table)) == 256
     # Older source keeps the same table inside crc(); do not duplicate it.
-    bodies = [function(source, name) for name in names]
+    bodies = [crc_function(source, name) for name in names]
+    # LCD may use the production byte-wise core for both PackedFS and LittleFS.
+    # Keep the legacy fixture usable for historical sources and the OLED path.
+    if re.search(r'^uint32_t lfs_crc\(', source, re.M):
+        bodies.insert(0, '#if defined(PIXL_PACKED_LFS_CRC)\n' +
+                      crc_function(source, 'lfs_crc') + '\n#endif')
     return '\n'.join(([] if any(table in body for body in bodies) else [table]) + bodies)
 
 
@@ -26,7 +40,7 @@ def packed_type_prefix(source):
     return source[:match.start()]
 
 
-def run_harness(source):
+def run_harness(source, shared_crc=False):
     arm = os.environ.get('PIXL_ARM32') == '1'
     sanitize = os.environ.get('PIXL_SANITIZE') == '1' and not arm
     compiler = shutil.which('arm-linux-gnueabihf-gcc' if arm else 'gcc')
@@ -39,6 +53,8 @@ def run_harness(source):
         command = [compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
                    '-Wno-unused-parameter', '-Wno-unused-function',
                    '-I', str(FW / 'components/littlefs'), str(path), '-o', str(binary)]
+        if shared_crc:
+            command += ['-DPIXL_PACKED_LFS_CRC=1']
         if arm:
             command += ['-static']
         elif sanitize:

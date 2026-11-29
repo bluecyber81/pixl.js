@@ -183,6 +183,9 @@ static void amiidb_scene_fav_list_read_cb(amiidb_fav_info_t *info, void *ctx) {
     amiidb_fav_t *favorite = NULL;
     const char *text = info->fav_data.folder_name;
     char unknown[32];
+#ifdef PIXL_CATALOG_COMPRESSED
+    char decoded_name[DB_CATALOG_NAME_CAPACITY];
+#endif
     uint16_t icon = ICON_FOLDER;
     if (info->fav_type == FAV_TYPE_FAV) {
         favorite = mui_mem_malloc(sizeof(*favorite));
@@ -190,7 +193,11 @@ static void amiidb_scene_fav_list_read_cb(amiidb_fav_info_t *info, void *ctx) {
         *favorite = info->fav_data.fav;
         const db_amiibo_t *figure = get_amiibo_by_id(favorite->amiibo_head, favorite->amiibo_tail);
         snprintf(unknown, sizeof(unknown), "Amiibo[%08x:%08x]", favorite->amiibo_head, favorite->amiibo_tail);
+#ifdef PIXL_CATALOG_COMPRESSED
+        text = figure ? get_amiibo_display_name_into(figure, decoded_name, sizeof(decoded_name)) : unknown;
+#else
         text = figure ? get_amiibo_display_name(figure) : unknown;
+#endif
         icon = ICON_FILE;
     }
     bool added = replace ? mui_string_try_set_str(replace->text, text)

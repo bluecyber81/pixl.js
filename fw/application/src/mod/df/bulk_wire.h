@@ -6,8 +6,8 @@
 typedef struct {
     uint64_t expected;
     uint32_t id;
-    uint16_t total, used;
-    uint8_t body[BULK_BODY_MAX];
+    uint16_t total, used, capacity;
+    uint8_t body[]; /* caller allocates sizeof(bulk_rx_t) + capacity */
 } bulk_rx_t;
 typedef struct {
     uint32_t id;

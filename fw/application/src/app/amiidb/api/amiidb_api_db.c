@@ -96,16 +96,36 @@ int32_t amiidb_api_db_search_window(const char *search, uint8_t game_id, uint32_
     uint8_t matches[QUERY_MAX_IDS / 8] = {0};
     uint32_t head = 0, tail = 0;
     bool exact_id = parse_id(search, &head, &tail);
+    /* Fill the existing result bitmap in one pass over the game links. The
+     * filter is immutable ROM data; no new persistent cache or allocation.
+     * An unfiltered or exact-ID query keeps the original short path. */
+    if (game_id && !exact_id) {
+        for (const db_link_t *link = link_list; link->game_id; link++) {
+            size_t i = link->amiibo_index;
+            if (i < amiibo_list_size && !(matches[i / 8] & (1u << (i % 8))) &&
+                game_contains(game_id, link->game_id))
+                matches[i / 8] |= 1u << (i % 8);
+        }
+    }
     for (size_t i = 0; i < amiibo_list_size; i++) {
+        unsigned bit = 1u << (i % 8);
+        if (game_id && !exact_id && !(matches[i / 8] & bit)) continue;
         const db_amiibo_t *item = &amiibo_list[i];
         if (exact_id ? item->head != head || item->tail != tail :
             !contains_text(db_amiibo_name_en(item), search) && !contains_text(db_amiibo_name_cn(item), search) &&
-            !contains_text(amiibo_detail_german_name(item->head, item->tail), search)) continue;
-        bool linked = game_id == 0;
-        for (const db_link_t *link = link_list; !linked && link->game_id; link++) {
-            if (link->amiibo_index == i && game_contains(game_id, link->game_id)) linked = true;
+            !contains_text(amiibo_detail_german_name(item->head, item->tail), search)) {
+            matches[i / 8] &= (uint8_t)~bit;
+            continue;
         }
-        if (linked) { matches[i / 8] |= 1u << (i % 8); (*total)++; }
+        if (game_id && exact_id) {
+            bool linked = false;
+            for (const db_link_t *link = link_list; !linked && link->game_id; link++) {
+                if (link->amiibo_index == i && game_contains(game_id, link->game_id)) linked = true;
+            }
+            if (!linked) continue;
+        }
+        matches[i / 8] |= bit;
+        (*total)++;
     }
     if (!limit || offset >= *total) return 0;
     const db_amiibo_t *after = NULL;
