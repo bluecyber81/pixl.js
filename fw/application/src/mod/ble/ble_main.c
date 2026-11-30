@@ -95,6 +95,7 @@ static void ble_raw_adv_process(void);
 #error "BLE work buffer must match the negotiated maximum NUS payload"
 #endif
 #include "df_core.h"
+#include "df_proto_vfs.h"
 #include "nrf_pwr_mgmt.h"
 
 #include "app_scheduler.h"
@@ -250,8 +251,17 @@ static void ble_link_profile_reset(const ble_gap_conn_params_t *params) {
 }
 
 static void ble_link_phy_observe(const ble_gap_evt_phy_update_t *update) {
+    const bool local_pending = m_link_profile.pending;
     m_link_profile.phy_status = update->status;
     m_link_profile.pending = false;
+    /* HCI 0x2A: Different Transaction Collision. The controller completed
+     * the local procedure unsuccessfully, often while the phone negotiates
+     * link parameters. Keep the last confirmed PHY and defer a bounded retry.
+     * A peer-only failure must not start a new local retry sequence. */
+    if (local_pending && update->status == 0x2au && m_link_profile.attempts < 3) {
+        m_link_profile.retry = true;
+        m_link_profile.retry_tick = app_timer_cnt_get();
+    }
     /* Failed updates do not make their unspecified PHY fields authoritative. */
     if (update->status == BLE_HCI_STATUS_CODE_SUCCESS &&
         (update->rx_phy == BLE_GAP_PHY_1MBPS || update->rx_phy == BLE_GAP_PHY_2MBPS) &&
@@ -284,13 +294,12 @@ static void ble_file_interval_poll(void) {
     }
 #endif
     if (file_ready && m_link_profile.params_valid && m_link_profile.interval > max_interval &&
-        !m_link_profile.retry && m_link_profile.interval_attempts < 2) {
+        !m_link_profile.retry && !m_link_profile.pending && df_proto_vfs_is_idle() &&
+        m_link_profile.interval_attempts < 2) {
         const uint32_t now = app_timer_cnt_get();
-        const bool phy_starting = m_link_profile.pending &&
-            app_timer_cnt_diff_compute(now, m_link_profile.retry_tick) < APP_TIMER_TICKS(1000);
         const bool retry_due = !m_link_profile.interval_attempts ||
             app_timer_cnt_diff_compute(now, m_link_profile.retry_tick) >= APP_TIMER_TICKS(1000);
-        if (!phy_starting && retry_due) {
+        if (retry_due) {
             const ble_gap_conn_params_t params = {
                 .min_conn_interval = min_interval, .max_conn_interval = max_interval,
                 .slave_latency = 0, .conn_sup_timeout = m_link_profile.timeout
@@ -312,12 +321,13 @@ static void ble_phy_tuning_poll(void) {
     if (m_link_profile.retry && !m_link_profile.pending && m_sessions_enabled && m_file_mode &&
         !m_mode_pending && m_conn_handle != BLE_CONN_HANDLE_INVALID &&
         m_nus_session_handle == m_conn_handle && m_release_handle == BLE_CONN_HANDLE_INVALID &&
-        ble_work_can_send()) {
+        ble_work_can_send() && df_proto_vfs_is_idle()) {
         if (m_link_profile.phy_valid && m_link_profile.rx_phy == BLE_GAP_PHY_2MBPS &&
             m_link_profile.tx_phy == BLE_GAP_PHY_2MBPS) {
             m_link_profile.retry = false;
         } else if (m_link_profile.attempts == 0 ||
-                   app_timer_cnt_diff_compute(app_timer_cnt_get(), m_link_profile.retry_tick) >= APP_TIMER_TICKS(250)) {
+                   app_timer_cnt_diff_compute(app_timer_cnt_get(), m_link_profile.retry_tick) >=
+                       (m_link_profile.phy_status == 0x2au ? APP_TIMER_TICKS(750) : APP_TIMER_TICKS(250))) {
             const ble_gap_phys_t phys = {.rx_phys = BLE_GAP_PHY_2MBPS, .tx_phys = BLE_GAP_PHY_2MBPS};
             uint32_t result = sd_ble_gap_phy_update(m_conn_handle, &phys);
             m_link_profile.request_result = result;

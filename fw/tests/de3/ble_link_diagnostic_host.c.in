@@ -214,6 +214,35 @@ int main(void) {
     now+=10000;ble_process_pending();CHECK(phy_calls==before+2&&m_conn_handle==7);
     pass("busy_then_successful_1m_fallback_keeps_link");
 
+    /* Real HCI collision status from Android: no retry during active VFS,
+     * no premature PHY claim, delay from the event (including RTC wrap). */
+    disconnect_peer(7);connect_peer(7,60,0,400);file_session();phy_result=NRF_SUCCESS;
+    before=phy_calls;unsigned interval_before=interval_calls;
+    vfs_idle=false;ble_process_pending();CHECK(phy_calls==before && interval_calls==interval_before);
+    vfs_idle=true;now=0xffff00;ble_process_pending();CHECK(phy_calls==before+1);
+    now=(now+1000)&0xffffff;ble_process_pending();CHECK(interval_calls==interval_before);
+    phy_event(7,0x2a,2,2);snapshot_flags(3);
+    CHECK(response.data[15]==0x2a && response.data[22]==0 && response.data[24]==1);
+    now=(now+749)&0xffffff;ble_process_pending();CHECK(phy_calls==before+1);
+    now=(now+1)&0xffffff;vfs_idle=false;ble_process_pending();CHECK(phy_calls==before+1);
+    now=(now+2000)&0xffffff;vfs_idle=true;ble_process_pending();CHECK(phy_calls==before+2);
+    phy_event(7,0,2,2);ble_process_pending();snapshot_flags(7);
+    CHECK(response.data[22]==2 && response.data[24]==2);
+    pass("android_collision_delayed_retry_after_idle_and_real_2m_event");
+
+    disconnect_peer(7);connect_peer(7,16,0,400);file_session();phy_result=NRF_SUCCESS;before=phy_calls;
+    for(unsigned i=0;i<3;i++){ble_process_pending();CHECK(phy_calls==before+i+1);phy_event(7,0x2a,2,2);now=(now+750)&0xffffff;}
+    for(unsigned i=0;i<8;i++){now=(now+1000)&0xffffff;ble_process_pending();}
+    CHECK(phy_calls==before+3 && m_conn_handle==7);snapshot_flags(3);
+    CHECK(response.data[15]==0x2a && response.data[22]==0 && response.data[24]==3);
+    pass("repeated_hci_collisions_share_three_attempt_budget");
+
+    disconnect_peer(7);connect_peer(7,16,0,400);file_session();phy_result=NRF_SUCCESS;
+    before=phy_calls;ble_process_pending();phy_event(7,0x2a,2,2);disconnect_peer(7);
+    now=(now+750)&0xffffff;ble_process_pending();CHECK(phy_calls==before+1);
+    connect_peer(7,16,0,400);file_session();phy_event(7,0,2,2);ble_process_pending();
+    CHECK(phy_calls==before+1);pass("collision_retry_cannot_cross_reconnect");
+
     const uint32_t errors[]={NRF_ERROR_NOT_SUPPORTED,NRF_ERROR_INVALID_STATE,BLE_ERROR_INVALID_CONN_HANDLE,NRF_ERROR_INVALID_PARAM};
     for(unsigned i=0;i<sizeof(errors)/sizeof(errors[0]);i++) {
         disconnect_peer(7);connect_peer(7,16,0,400);file_session();before=phy_calls;phy_result=errors[i];
