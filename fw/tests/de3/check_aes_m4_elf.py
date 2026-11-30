@@ -39,6 +39,24 @@ def verify(elf, binary):
         assert cpu.reg_read(UC_ARM_REG_PC)==0x100 and cpu.reg_read(UC_ARM_REG_MSP)==sp,name
         return cpu.reg_read(UC_ARM_REG_R0)
 
+    # Install hooks before Unicorn translates any cryptographic routine. Adding
+    # a code hook later can leave already cached translation blocks unobserved.
+    primitives = ("mbedtls_md_info_from_type", "mbedtls_md_setup",
+                  "mbedtls_md_hmac_starts", "mbedtls_md_hmac_update",
+                  "mbedtls_md_hmac_finish", "mbedtls_aes_setkey_enc",
+                  "mbedtls_aes_crypt_ctr", "mbedtls_calloc")
+    seen = dict.fromkeys(primitives, 0)
+    target = None
+    addresses = {symbols[name] & ~1:name for name in primitives}
+    def primitive_hook(machine, address, size, data):
+        name = addresses[address]
+        seen[name] += 1
+        if target == (name,seen[name]):
+            machine.reg_write(UC_ARM_REG_R0,0 if name in ("mbedtls_md_info_from_type","mbedtls_calloc") else 0xffffffff)
+            machine.reg_write(UC_ARM_REG_PC,machine.reg_read(UC_ARM_REG_LR))
+    for address in addresses:
+        cpu.hook_add(UC_HOOK_CODE,primitive_hook,begin=address,end=address)
+
     # FIPS-197 Appendix C; encryption and decryption through their own key schedules.
     plaintext = bytes.fromhex("00112233445566778899aabbccddeeff")
     known = ["69c4e0d86a7b0430d8cdb78070b4c55a","dda97ca4864cdfe06eaf70a0ec0d7191","8ea2b7ca516745bfeafc49904b496089"]
@@ -97,68 +115,50 @@ def verify(elf, binary):
         assert decoded[:8]==raw[:8] and decoded[0x28:0x1b4]==raw[0x28:0x1b4] and decoded[0x1d4:]==raw[0x1d4:]
     print("PASS linked tag pack/unpack in both layouts with synthetic key records and payload")
 
-    # Inject errors into the actual linked SDK entry points, not the higher-level
-    # tag routines. Return before executing the selected primitive; no assumption
-    # that this models partial writes or all possible SDK allocator failures.
+    # Exercise every occurrence of each real linked primitive in both formats.
+    # calloc faults additionally enter the SDK's real md_setup cleanup branch.
+    # No claim of arbitrary partial-write/IRQ or exhaustive allocator coverage.
     checked_failures = 0
-    primitives = ("mbedtls_md_info_from_type", "mbedtls_md_setup",
-                  "mbedtls_md_hmac_starts", "mbedtls_md_hmac_update",
-                  "mbedtls_md_hmac_finish", "mbedtls_aes_setkey_enc",
-                  "mbedtls_aes_crypt_ctr")
-    for v3 in (0, 1):
+    for v3 in (0,1):
         initial = b"\xa5"*608
-        cpu.mem_write(plain, raw)
-        cpu.mem_write(tag, initial)
+        cpu.mem_write(plain,raw)
+        cpu.mem_write(tag,initial)
         assert call("nfc3d_amiibo_pack",packed_keys,plain,tag,v3)==0
         packed = bytes(cpu.mem_read(tag,608))
         for operation in ("pack","unpack"):
-            for primitive in primitives:
-                address = symbols[primitive] & ~1
-                seen = [0]
-                def observe(machine, address, size, data):
-                    seen[0] += 1
-                hook = cpu.hook_add(UC_HOOK_CODE,observe,begin=address,end=address)
-                try:
+            target = None
+            seen = dict.fromkeys(primitives,0)
+            if operation=="pack":
+                cpu.mem_write(tag,initial)
+                assert call("nfc3d_amiibo_pack",packed_keys,plain,tag,v3)==0
+            else:
+                cpu.mem_write(tag,packed)
+                assert call("nfc3d_amiibo_unpack",packed_keys,tag,restored,v3)==1
+            counts = seen.copy()
+            assert all(counts.values()),(v3,operation,counts)
+            for primitive,count in counts.items():
+                for index in range(1,count+1):
+                    seen = dict.fromkeys(primitives,0)
+                    target = (primitive,index)
                     if operation=="pack":
                         cpu.mem_write(tag,initial)
-                        assert call("nfc3d_amiibo_pack",packed_keys,plain,tag,v3)==0
+                        assert call("nfc3d_amiibo_pack",packed_keys,plain,tag,v3)!=0
+                        assert bytes(cpu.mem_read(tag,608))==initial
                     else:
                         cpu.mem_write(tag,packed)
-                        assert call("nfc3d_amiibo_unpack",packed_keys,tag,restored,v3)==1
-                finally:
-                    cpu.hook_del(hook)
-                assert seen[0]>0,(operation,primitive)
-                for target in range(1,seen[0]+1):
-                    visits=[0]
-                    def fail(machine, address, size, data):
-                        visits[0]+=1
-                        if visits[0]==target:
-                            machine.reg_write(UC_ARM_REG_R0,0 if primitive=="mbedtls_md_info_from_type" else 0xffffffff)
-                            machine.reg_write(UC_ARM_REG_PC,machine.reg_read(UC_ARM_REG_LR))
-                    hook=cpu.hook_add(UC_HOOK_CODE,fail,begin=address,end=address)
-                    try:
-                        if operation=="pack":
-                            cpu.mem_write(tag,initial)
-                            assert call("nfc3d_amiibo_pack",packed_keys,plain,tag,v3)!=0
-                            assert bytes(cpu.mem_read(tag,608))==initial
-                        else:
-                            cpu.mem_write(tag,packed)
-                            cpu.mem_write(restored,b"\xa6"*520)
-                            assert call("nfc3d_amiibo_unpack",packed_keys,tag,restored,v3)==0
-                            assert bytes(cpu.mem_read(tag,608))==packed
-                            assert bytes(cpu.mem_read(restored,520))==bytes(520)
-                    finally:
-                        cpu.hook_del(hook)
-                    assert visits[0]==target,(operation,primitive,target,visits)
-                    # Retry immediately with no injected fault. This catches many
-                    # state/cleanup failures without claiming allocator coverage.
+                        cpu.mem_write(restored,b"\xa6"*520)
+                        assert call("nfc3d_amiibo_unpack",packed_keys,tag,restored,v3)==0
+                        assert bytes(cpu.mem_read(tag,608))==packed
+                        assert bytes(cpu.mem_read(restored,520))==bytes(520)
+                    assert seen[primitive]==index,(operation,primitive,index,seen[primitive])
+                    target = None
                     cpu.mem_write(tag,initial)
                     assert call("nfc3d_amiibo_pack",packed_keys,plain,tag,v3)==0
                     assert bytes(cpu.mem_read(tag,608))==packed
                     assert call("nfc3d_amiibo_unpack",packed_keys,tag,restored,v3)==1
-                    checked_failures+=1
-    print(f"PASS {checked_failures} linked SDK primitive failures, unchanged pack output, cleared unpack scratch and successful retry")
-
+                    checked_failures += 1
+    assert checked_failures >= 180
+    print(f"PASS {checked_failures} linked SDK primitive and calloc failures, unchanged pack output, cleared unpack scratch and successful retry")
 
     frames = []
     def capture_nus_send(machine, address, size, _):
