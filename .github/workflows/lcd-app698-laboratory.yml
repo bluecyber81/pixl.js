@@ -8,7 +8,7 @@ permissions:
 jobs:
   application:
     name: LCD App698 laboratory full optimization ARM validation
-    if: github.ref == 'refs/heads/work/lcd-app698-startup-20261130'
+    if: github.ref == 'refs/heads/work/lcd-app698-mount-profile-20261130'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
