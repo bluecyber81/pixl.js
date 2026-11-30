@@ -133,6 +133,7 @@ static int amiibo_keys;
 static const db_amiibo_t *get_amiibo_by_id(uint32_t h,uint32_t t) {(void)h;(void)t;static db_amiibo_t row;return known?&row:NULL;}
 static bool amiibo_helper_is_key_loaded(void){return keys;}
 static unsigned ntag_store_uuid_rand(ntag_t*n){n->data[1]++;return rng_error;}
+static unsigned utils_rand_bytes(uint8_t*out,uint8_t n){memset(out,0x23,n);return rng_error;}
 static bool nfc3d_amiibo_unpack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;(void)v3;memcpy(out,in,NTAG215_SIZE);return crypto_ok;}
 static void nfc3d_amiibo_pack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;(void)v3;memcpy(out,in,NTAG215_SIZE);}
 static void amiibo_helper_get_uuid(ntag_t*n,uint8_t*out){memcpy(out,n->data,7);}
@@ -191,7 +192,7 @@ def main():
     helper_source = text['amiibo_helper.c']
     uid_functions = []
     for name in ['to_little_endian_int32', 'is_valid_amiibo_ntag',
-                 'amiibo_helper_sign_new_ntag', 'amiibo_helper_rand_amiibo_uuid']:
+                 'amiibo_helper_sign_new_ntag', 'amiibo_helper_rewrite_uid', 'amiibo_helper_rand_amiibo_uuid']:
         # The boolean validator is called earlier in this C unit than its
         # definition. Start at its declaration rather than at that call site.
         selected = helper_source[helper_source.index('bool is_valid_amiibo_ntag('):] \

@@ -141,58 +141,50 @@ ret_code_t amiibo_helper_sign_new_ntag(ntag_t *old_ntag, ntag_t *new_ntag) {
     return NRF_SUCCESS;
 }
 
+/* Keep the recoverable UID path atomic without copying the entire 2 KiB
+ * tag, notes and flags onto the shared application/SoftDevice stack.
+ * The packer's output mapping ends at 0x208 (NTAG215) or 0x248 (V3).
+ * Start with the original prefix, including all holes in that mapping.
+ * No caller byte is written until unpack, both RNG operations (when
+ * applicable), and packing have completed. The suffix and metadata stay
+ * in place. The existing sign_new_ntag contract remains unchanged. */
+__attribute__((noinline))
+static ret_code_t amiibo_helper_rewrite_uid(ntag_t *ntag, const uint8_t uuid[UUID_SIZE]) {
+    uint8_t modified[NTAG215_SIZE];
+    uint8_t staged[0x248];
+    bool tag_v3 = ntag->type == NTAG_I2C_PLUS_2K;
+    if (!nfc3d_amiibo_unpack(&amiibo_keys, ntag->data, modified, tag_v3)) {
+        return NRF_ERROR_INVALID_DATA;
+    }
+    amiibo_helper_replace_uuid(modified, uuid, tag_v3);
+    ret_code_t err_code = amiibo_helper_set_defaults(modified, uuid, tag_v3);
+    if (err_code != NRF_SUCCESS) return err_code;
+    memcpy(staged, ntag->data, sizeof(staged));
+    nfc3d_amiibo_pack(&amiibo_keys, modified, staged, tag_v3);
+    memcpy(ntag->data, staged, sizeof(staged));
+    return NRF_SUCCESS;
+}
+
 ret_code_t amiibo_helper_rand_amiibo_uuid(ntag_t *ntag) {
-    ret_code_t err_code;
-    ntag_t *ntag_current = ntag;
-
-    ntag_t ntag_new;
-
-    memcpy(&ntag_new, ntag_current, sizeof(ntag_t));
-
-    if (!is_valid_amiibo_ntag(ntag_current)) {
+    if (!ntag || (ntag->type != NTAG_215 && ntag->type != NTAG_I2C_PLUS_2K) ||
+        !is_valid_amiibo_ntag(ntag) || !amiibo_helper_is_key_loaded()) {
         return NRF_ERROR_INVALID_DATA;
     }
-
-    if (!amiibo_helper_is_key_loaded()) {
-        return NRF_ERROR_INVALID_DATA;
-    }
-
-    err_code = ntag_store_uuid_rand(&ntag_new);
-    if (err_code != NRF_SUCCESS) {
-        return err_code;
-    }
-    
-    // sign new
-    err_code = amiibo_helper_sign_new_ntag(ntag_current, &ntag_new);
-    if (err_code == NRF_SUCCESS) {
-        memcpy(ntag, &ntag_new, sizeof(ntag_t));
-    }
-    return err_code;
+    uint8_t uuid[UUID_SIZE] = {0x04};
+    ret_code_t err_code = utils_rand_bytes(uuid + 1, UUID_SIZE - 1);
+    if (err_code != NRF_SUCCESS) return err_code;
+    return amiibo_helper_rewrite_uid(ntag, uuid);
 }
 
 ret_code_t amiibo_helper_set_amiibo_uuid(ntag_t *ntag, uint8_t *uuid) {
-    ret_code_t err_code;
-    ntag_t *ntag_current = ntag;
-    ntag_t ntag_new;
-
-    memcpy(&ntag_new, ntag_current, sizeof(ntag_t));
-
-    if (!is_valid_amiibo_ntag(ntag_current)) {
+    if (!ntag || !uuid || (ntag->type != NTAG_215 && ntag->type != NTAG_I2C_PLUS_2K) ||
+        !is_valid_amiibo_ntag(ntag) || !amiibo_helper_is_key_loaded()) {
         return NRF_ERROR_INVALID_DATA;
     }
-
-    if (!amiibo_helper_is_key_loaded()) {
-        return NRF_ERROR_INVALID_DATA;
-    }
-
-    ntag_store_set_uuid(&ntag_new, uuid);
-
-    // sign new
-    err_code = amiibo_helper_sign_new_ntag(ntag_current, &ntag_new);
-    if (err_code == NRF_SUCCESS) {
-        memcpy(ntag, &ntag_new, sizeof(ntag_t));
-    }
-    return err_code;
+    /* A caller may point into the tag itself. Snapshot before any crypto. */
+    uint8_t requested[UUID_SIZE];
+    memcpy(requested, uuid, sizeof(requested));
+    return amiibo_helper_rewrite_uid(ntag, requested);
 }
 
 static ret_code_t amiibo_helper_generate_amiibo_ntag215(uint32_t head, uint32_t tail, ntag_t *ntag) {

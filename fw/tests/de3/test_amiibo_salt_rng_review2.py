@@ -115,7 +115,7 @@ def main():
     functions += [actual(utils, 'int32_to_bytes_le')]
     functions += [actual(helper, name) for name in ['amiibo_helper_get_uuid', 'amiibo_helper_replace_uuid',
         'amiibo_helper_replace_password', 'amiibo_helper_set_defaults', 'amiibo_helper_is_key_loaded',
-        'amiibo_helper_sign_new_ntag', 'amiibo_helper_rand_amiibo_uuid', 'amiibo_helper_set_amiibo_uuid',
+        'amiibo_helper_sign_new_ntag', 'amiibo_helper_rewrite_uid', 'amiibo_helper_rand_amiibo_uuid', 'amiibo_helper_set_amiibo_uuid',
         'amiibo_helper_generate_amiibo_ntag215', 'amiibo_helper_generate_amiibo',
         'to_little_endian_int32', 'is_valid_amiibo_ntag']]
     # The production definition is non-static; match its forward declaration.
