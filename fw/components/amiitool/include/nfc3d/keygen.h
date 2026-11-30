@@ -25,12 +25,24 @@ typedef struct
 
 typedef struct
 {
+#if defined(BOARD_LCD)
+	uint8_t aesKey[16];
+	uint8_t aesIV[16];
+	uint8_t hmacKey[16];
+#else
 	const uint8_t aesKey[16];
 	const uint8_t aesIV[16];
 	const uint8_t hmacKey[16];
+#endif
 } nfc3d_keygen_derivedkeys;
 #pragma pack()
 
 void nfc3d_keygen(const nfc3d_keygen_masterkeys* baseKeys, const uint8_t* baseSeed, nfc3d_keygen_derivedkeys* derivedKeys);
+
+#if defined(BOARD_LCD)
+/* Return false on invalid key metadata or any HMAC failure. */
+bool nfc3d_keygen_checked(const nfc3d_keygen_masterkeys* baseKeys, const uint8_t* baseSeed,
+                          nfc3d_keygen_derivedkeys* derivedKeys);
+#endif
 
 #endif

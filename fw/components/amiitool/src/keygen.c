@@ -60,3 +60,32 @@ void nfc3d_keygen(const nfc3d_keygen_masterkeys* baseKeys, const uint8_t* baseSe
 	nfc3d_keygen_prepare_seed(baseKeys, baseSeed, preparedSeed, &preparedSeedSize);
 	nfc3d_drbg_generate_bytes(baseKeys->hmacKey, sizeof(baseKeys->hmacKey), preparedSeed, preparedSeedSize, (uint8_t*)derivedKeys, sizeof(*derivedKeys));
 }
+
+#if defined(BOARD_LCD)
+#include "nfc3d/lcd_crypto_checked.h"
+/* The actual Amiibo seed is 14 bytes of type string at most, plus 64
+ * bytes. The two counter bytes prefix it. The original 480-byte general
+ * DRBG buffer is not needed for this fixed 48-byte output. */
+bool nfc3d_keygen_checked(const nfc3d_keygen_masterkeys* baseKeys, const uint8_t* baseSeed,
+                          nfc3d_keygen_derivedkeys* derivedKeys) {
+    if (!baseKeys || !baseSeed || !derivedKeys ||
+        baseKeys->magicBytesSize > sizeof(baseKeys->magicBytes) ||
+        !memchr(baseKeys->typeString, 0, sizeof(baseKeys->typeString))) return false;
+    uint8_t prepared[2 + sizeof(baseKeys->typeString) + NFC3D_KEYGEN_SEED_SIZE];
+    uint8_t tail[32];
+    size_t n;
+    nfc3d_keygen_prepare_seed(baseKeys, baseSeed, prepared + 2, &n);
+    prepared[0] = prepared[1] = 0;
+    bool ok = lcd_hmac256(baseKeys->hmacKey, (uint8_t*)derivedKeys,
+                          prepared, n + 2, NULL, 0, NULL, 0);
+    if (ok) {
+        prepared[1] = 1;
+        ok = lcd_hmac256(baseKeys->hmacKey, tail, prepared, n + 2, NULL, 0, NULL, 0);
+        if (ok) memcpy((uint8_t*)derivedKeys + 32, tail, sizeof(*derivedKeys) - 32);
+    }
+    if (!ok) lcd_crypto_clear(derivedKeys, sizeof(*derivedKeys));
+    lcd_crypto_clear(prepared, sizeof(prepared));
+    lcd_crypto_clear(tail, sizeof(tail));
+    return ok;
+}
+#endif

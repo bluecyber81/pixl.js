@@ -6,7 +6,7 @@
 #ifdef PIXL_SAVE_PHASES
 #include "app_timer.h"
 #endif
-#if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
+#if defined(BOARD_LCD) && (defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_MOUNT_PROFILE_DIAGNOSTICS))
 #include "app_timer.h"
 #endif
 
@@ -213,7 +213,7 @@ static struct {
 } mount_state;
 _Static_assert(sizeof(mount_state) == 44, "bounded mount diagnostics");
 #define MOUNT_RECORDING (UINT32_C(1) << 31)
-#if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
+#if defined(BOARD_LCD) && (defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_MOUNT_PROFILE_DIAGNOSTICS))
 static struct {
     uint32_t ticks[MOUNT_PROFILE_COUNT], read_calls;
     uint8_t flags;
@@ -253,7 +253,7 @@ static void mount_add(uint32_t *value, uint32_t amount) {
 void runtime_diag_mount_begin(void) {
     memset(&mount_state, 0, sizeof(mount_state));
     mount_state.flags = MOUNT_RECORDING;
-#if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
+#if defined(BOARD_LCD) && (defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_MOUNT_PROFILE_DIAGNOSTICS))
     memset(&mount_profile, 0, sizeof(mount_profile));
 #endif
 }
@@ -271,7 +271,7 @@ void runtime_diag_mount_complete(int32_t result, uint32_t scan_ms, uint8_t slots
     mount_state.page_bytes = page_bytes;
     mount_state.flags = (mount_state.flags & 8u) | 1u | 16u |
                         (result == 0 ? 2u : 0u) | (slots ? 4u : 0u);
-#if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
+#if defined(BOARD_LCD) && (defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_MOUNT_PROFILE_DIAGNOSTICS))
     if (mount_profile.flags & PROFILE_RECORDING)
         mount_profile.flags = (mount_profile.flags & 2u) | 1u;
 #endif
@@ -371,7 +371,7 @@ bool runtime_diag_startup_cache_snapshot(uint8_t *out, size_t capacity) {
     put16(out + 82, mount_state.page_bytes);
     return true;
 }
-#if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
+#if defined(BOARD_LCD) && (defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_MOUNT_PROFILE_DIAGNOSTICS))
 bool runtime_diag_startup_profile_snapshot(uint8_t *out, size_t capacity) {
     if (capacity < STARTUP_PROFILE_DIAG_SIZE || !runtime_diag_startup_cache_snapshot(out, capacity))
         return false;

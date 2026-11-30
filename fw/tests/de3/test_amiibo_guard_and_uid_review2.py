@@ -135,7 +135,7 @@ static bool amiibo_helper_is_key_loaded(void){return keys;}
 static unsigned ntag_store_uuid_rand(ntag_t*n){n->data[1]++;return rng_error;}
 static unsigned utils_rand_bytes(uint8_t*out,uint8_t n){memset(out,0x23,n);return rng_error;}
 static bool nfc3d_amiibo_unpack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;(void)v3;memcpy(out,in,NTAG215_SIZE);return crypto_ok;}
-static void nfc3d_amiibo_pack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;(void)v3;memcpy(out,in,NTAG215_SIZE);}
+static ret_code_t nfc3d_amiibo_pack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;(void)v3;memcpy(out,in,NTAG215_SIZE);return NRF_SUCCESS;}
 static void amiibo_helper_get_uuid(ntag_t*n,uint8_t*out){memcpy(out,n->data,7);}
 static void amiibo_helper_replace_uuid(uint8_t*out,const uint8_t*uuid,bool v3){(void)v3;out[1]=uuid[1];}
 static ret_code_t amiibo_helper_set_defaults(uint8_t*out,const uint8_t*uuid,bool v3){(void)out;(void)uuid;(void)v3;return NRF_SUCCESS;}
@@ -206,7 +206,7 @@ def main():
         generated = args.out / f'{suite}.c'
         generated.write_text(source)
         binary = args.out / suite
-        cmd = ['gcc', '-std=c11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
+        cmd = ['gcc', '-std=c11', '-DBOARD_LCD=1', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
                '-Wno-unused-function', '-Wno-unused-parameter', '-fno-pie', '-no-pie',
                '-I', str(src / 'ntag'), str(generated), '-o', str(binary)]
         if args.sanitize:

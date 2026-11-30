@@ -46,10 +46,11 @@ static ret_code_t utils_rand_bytes(uint8_t*out,uint8_t n){++random_calls;for(uns
 void nfc3d_amiibo_tag_to_internal(const uint8_t*,uint8_t*,bool);
 void nfc3d_amiibo_internal_to_tag(const uint8_t*,uint8_t*,bool);
 static bool nfc3d_amiibo_unpack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;memset(out,0,NTAG215_SIZE);nfc3d_amiibo_tag_to_internal(in,out,v3);return crypto_ok;}
-static void nfc3d_amiibo_pack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;
+static ret_code_t nfc3d_amiibo_pack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;
  if(pack_fault==1)longjmp(fatal,1);
  nfc3d_amiibo_internal_to_tag(in,out,v3);
  if(pack_fault==2)longjmp(fatal,1);
+ return NRF_SUCCESS;
 }
 '''
     source+='\n'+constants+'\n'+functions+'\n'+REFERENCE+r'''
@@ -89,6 +90,6 @@ int main(void){
 '''
     with tempfile.TemporaryDirectory() as temp:
         p=Path(temp); (p/'test.c').write_text(source)
-        subprocess.run(['gcc','-std=c11','-O1','-g','-Wall','-Wextra','-Werror','-Wno-pointer-sign','-Wno-unused-function','-Wno-unused-const-variable','-fsanitize=address,undefined','-fno-sanitize-recover=all','-no-pie','-I'+str(SRC/'ntag'),str(p/'test.c'),'-o',str(p/'test')],check=True)
+        subprocess.run(['gcc','-std=c11','-DBOARD_LCD=1','-O1','-g','-Wall','-Wextra','-Werror','-Wno-pointer-sign','-Wno-unused-function','-Wno-unused-const-variable','-fsanitize=address,undefined','-fno-sanitize-recover=all','-no-pie','-I'+str(SRC/'ntag'),str(p/'test.c'),'-o',str(p/'test')],check=True)
         subprocess.run([str(p/'test')],check=True,stdout=subprocess.DEVNULL)
 if __name__=='__main__':main()

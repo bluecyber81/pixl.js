@@ -136,9 +136,12 @@ ret_code_t amiibo_helper_sign_new_ntag(ntag_t *old_ntag, ntag_t *new_ntag) {
     amiibo_helper_replace_uuid(modified, new_uuid, tag_v3);
     ret_code_t err_code = amiibo_helper_set_defaults(modified, new_uuid, tag_v3);
     if (err_code != NRF_SUCCESS) return err_code;
+#if defined(BOARD_LCD)
+    return nfc3d_amiibo_pack(&amiibo_keys, modified, new_ntag->data, tag_v3);
+#else
     nfc3d_amiibo_pack(&amiibo_keys, modified, new_ntag->data, tag_v3);
-
     return NRF_SUCCESS;
+#endif
 }
 
 #if defined(BOARD_LCD)
@@ -161,7 +164,8 @@ static ret_code_t amiibo_helper_rewrite_uid(ntag_t *ntag, const uint8_t uuid[UUI
     ret_code_t err_code = amiibo_helper_set_defaults(modified, uuid, tag_v3);
     if (err_code != NRF_SUCCESS) return err_code;
     memcpy(staged, ntag->data, sizeof(staged));
-    nfc3d_amiibo_pack(&amiibo_keys, modified, staged, tag_v3);
+    err_code = nfc3d_amiibo_pack(&amiibo_keys, modified, staged, tag_v3);
+    if (err_code != NRF_SUCCESS) return err_code;
     memcpy(ntag->data, staged, sizeof(staged));
     return NRF_SUCCESS;
 }
@@ -270,8 +274,18 @@ static ret_code_t amiibo_helper_generate_amiibo_ntag215(uint32_t head, uint32_t 
 
     // encrypt
     extern const ntag_t default_ntag215;
+#if defined(BOARD_LCD)
+    /* Do not replace the live tag or its metadata until packing succeeds. */
+    uint8_t staged[NTAG215_SIZE];
+    memcpy(staged, default_ntag215.data, sizeof(staged));
+    err_code = nfc3d_amiibo_pack(&amiibo_keys, modified, staged, false);
+    if (err_code != NRF_SUCCESS) return err_code;
+    memcpy(ntag, &default_ntag215, sizeof(*ntag));
+    memcpy(ntag->data, staged, sizeof(staged));
+#else
     memcpy(ntag, &default_ntag215, sizeof(*ntag));
     nfc3d_amiibo_pack(&amiibo_keys, modified, ntag->data, false);
+#endif
 
     // 最后20位字节，非常关键
     memcpy(ntag->data + 520, LOCK, sizeof(LOCK));

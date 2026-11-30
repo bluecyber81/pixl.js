@@ -28,7 +28,7 @@ enum runtime_diag_mount_profile_metric {
     MOUNT_PROFILE_FLASH_WAIT, MOUNT_PROFILE_FLASH_READ,
     MOUNT_PROFILE_CRC, MOUNT_PROFILE_INDEX, MOUNT_PROFILE_COUNT
 };
-#if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS) && defined(PIXL_RUNTIME_DIAGNOSTICS)
+#if defined(BOARD_LCD) && (defined(PIXL_TEST_DIAGNOSTICS) || defined(PIXL_MOUNT_PROFILE_DIAGNOSTICS)) && defined(PIXL_RUNTIME_DIAGNOSTICS)
 void runtime_diag_mount_scan_begin(void);
 uint32_t runtime_diag_profile_begin(void);
 void runtime_diag_profile_end(unsigned metric, uint32_t started);

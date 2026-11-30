@@ -27,6 +27,40 @@ void nfc3d_amiibo_calc_seed(const uint8_t* dump, uint8_t* key)
 	memcpy(key + 0x20, dump + 0x1E8, 0x20);
 }
 
+#if defined(BOARD_LCD)
+#include "nfc3d/lcd_crypto_checked.h"
+#include "mbedtls/aes.h"
+
+static bool nfc3d_amiibo_keygen_checked(const nfc3d_keygen_masterkeys* masterKeys,
+                                       const uint8_t* dump, nfc3d_keygen_derivedkeys* derivedKeys) {
+    uint8_t seed[NFC3D_KEYGEN_SEED_SIZE];
+    nfc3d_amiibo_calc_seed(dump, seed);
+    bool ok = nfc3d_keygen_checked(masterKeys, seed, derivedKeys);
+    lcd_crypto_clear(seed, sizeof(seed));
+    return ok;
+}
+
+/* CTR encryption and decryption use the same AES encryption key schedule. */
+static bool nfc3d_amiibo_cipher_checked(const nfc3d_keygen_derivedkeys* keys,
+                                       const uint8_t* in, uint8_t* out) {
+    mbedtls_aes_context aes;
+    uint8_t counter[16], stream[16] = {0};
+    size_t offset = 0;
+    memcpy(counter, keys->aesIV, sizeof(counter));
+    mbedtls_aes_init(&aes);
+    bool ok = !mbedtls_aes_setkey_enc(&aes, keys->aesKey, 128) &&
+              !mbedtls_aes_crypt_ctr(&aes, AMIIBO_CIPHER_LENGTH, &offset,
+                                     counter, stream, in + 0x02C, out + 0x02C);
+    mbedtls_aes_free(&aes);
+    lcd_crypto_clear(counter, sizeof(counter));
+    lcd_crypto_clear(stream, sizeof(stream));
+    if (!ok) return false;
+    memcpy(out + 0x000, in + 0x000, 0x008);
+    memcpy(out + 0x028, in + 0x028, 0x004);
+    memcpy(out + 0x1D4, in + 0x1D4, 0x034);
+    return true;
+}
+#else
 void nfc3d_amiibo_keygen(const nfc3d_keygen_masterkeys* masterKeys, const uint8_t* dump, nfc3d_keygen_derivedkeys* derivedKeys)
 {
 	uint8_t seed[NFC3D_KEYGEN_SEED_SIZE];
@@ -57,6 +91,8 @@ void nfc3d_amiibo_cipher(const nfc3d_keygen_derivedkeys* keys, const uint8_t* in
 	// Tag signature NOT copied
 	memcpy(out + 0x1D4, in + 0x1D4, 0x034);
 }
+
+#endif
 
 void nfc3d_amiibo_tag_to_internal(const uint8_t* tag, uint8_t* intl, bool tag_v3)
 {
@@ -96,6 +132,49 @@ void nfc3d_amiibo_internal_to_tag(const uint8_t* intl, uint8_t* tag, bool tag_v3
 	memcpy(tag + 0x054, intl + 0x1DC, 0x02C);
 }
 
+#if defined(BOARD_LCD)
+/* Plain is a scratch buffer of the caller; it is not published unless this
+ * returns true. Failed authentication or primitive calls cannot commit a tag. */
+bool nfc3d_amiibo_unpack(const nfc3d_amiibo_keys* amiiboKeys, const uint8_t* tag, uint8_t* plain, bool tag_v3) {
+    uint8_t internal[NFC3D_AMIIBO_SIZE];
+    nfc3d_keygen_derivedkeys dataKeys, tagKeys;
+    if (!amiiboKeys || !tag || !plain) return false;
+    nfc3d_amiibo_tag_to_internal(tag, internal, tag_v3);
+    bool ok = nfc3d_amiibo_keygen_checked(&amiiboKeys->data, internal, &dataKeys) &&
+              nfc3d_amiibo_keygen_checked(&amiiboKeys->tag, internal, &tagKeys) &&
+              nfc3d_amiibo_cipher_checked(&dataKeys, internal, plain) &&
+              lcd_hmac256(tagKeys.hmacKey, plain + HMAC_POS_TAG,
+                          plain + 0x1D4, 0x34, NULL, 0, NULL, 0) &&
+              lcd_hmac256(dataKeys.hmacKey, plain + HMAC_POS_DATA,
+                          plain + 0x029, 0x1DF, NULL, 0, NULL, 0) &&
+              memcmp(plain + HMAC_POS_DATA, internal + HMAC_POS_DATA, 32) == 0 &&
+              memcmp(plain + HMAC_POS_TAG, internal + HMAC_POS_TAG, 32) == 0;
+    lcd_crypto_clear(&dataKeys, sizeof(dataKeys));
+    lcd_crypto_clear(&tagKeys, sizeof(tagKeys));
+    lcd_crypto_clear(internal, sizeof(internal));
+    if (!ok) lcd_crypto_clear(plain, NFC3D_AMIIBO_SIZE);
+    return ok;
+}
+
+uint32_t nfc3d_amiibo_pack(const nfc3d_amiibo_keys* amiiboKeys, const uint8_t* plain, uint8_t* tag, bool tag_v3) {
+    uint8_t cipher[NFC3D_AMIIBO_SIZE];
+    nfc3d_keygen_derivedkeys dataKeys, tagKeys;
+    if (!amiiboKeys || !plain || !tag) return NRF_ERROR_INVALID_PARAM;
+    bool ok = nfc3d_amiibo_keygen_checked(&amiiboKeys->tag, plain, &tagKeys) &&
+              nfc3d_amiibo_keygen_checked(&amiiboKeys->data, plain, &dataKeys) &&
+              lcd_hmac256(tagKeys.hmacKey, cipher + HMAC_POS_TAG,
+                          plain + 0x1D4, 0x34, NULL, 0, NULL, 0) &&
+              lcd_hmac256(dataKeys.hmacKey, cipher + HMAC_POS_DATA,
+                          plain + 0x029, 0x18B, cipher + HMAC_POS_TAG, 0x20, plain + 0x1D4, 0x34) &&
+              nfc3d_amiibo_cipher_checked(&dataKeys, plain, cipher);
+    /* This is the only output write, after all failure-returning calls. */
+    if (ok) nfc3d_amiibo_internal_to_tag(cipher, tag, tag_v3);
+    lcd_crypto_clear(cipher, sizeof(cipher));
+    lcd_crypto_clear(&dataKeys, sizeof(dataKeys));
+    lcd_crypto_clear(&tagKeys, sizeof(tagKeys));
+    return ok ? NRF_SUCCESS : NRF_ERROR_INTERNAL;
+}
+#else
 bool nfc3d_amiibo_unpack(const nfc3d_amiibo_keys* amiiboKeys, const uint8_t* tag, uint8_t* plain, bool tag_v3)
 {
 	ret_code_t ret_val = NRF_SUCCESS;
@@ -187,6 +266,8 @@ void nfc3d_amiibo_pack(const nfc3d_amiibo_keys* amiiboKeys, const uint8_t* plain
 	// Convert back to hardware
 	nfc3d_amiibo_internal_to_tag(cipher, tag, tag_v3);
 }
+
+#endif
 
 bool nfc3d_amiibo_load_keys(nfc3d_amiibo_keys* amiiboKeys, const uint8_t* data)
 {

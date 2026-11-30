@@ -1,0 +1,83 @@
+name: LCD App700 laboratory qualification (unsigned only)
+on:
+  push:
+    branches: ['work/lcd-app700-combined-20261130']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  application:
+    name: LCD App700 laboratory full optimization ARM validation
+    if: github.ref == 'refs/heads/work/lcd-app700-combined-20261130'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONOPTIMIZE: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+      SDK_IMAGE: solosky/nrf52-sdk@sha256:ef337de9a0504dc3cf0f94a0a8d09f06193b318b3cc9b1bc5bd0b92a7bc1ea16
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build App700 laboratory using pinned SDK
+        run: |
+          docker pull "$SDK_IMAGE"
+          python3 -B tools/build_lcd.py --mode development --version 2.22.0-DE4.4-t6 --counter 700 --jobs 4 --stack-report --min-flash-reserve 12288 --output build/lcd-application
+      - name: Install pinned ARM test tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi gcc-arm-linux-gnueabihf libc6-dev-armhf-cross python3-venv python3-cryptography
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/stack-venv"
+          "$RUNNER_TEMP/stack-venv/bin/pip" install --only-binary=:all: --no-deps --require-hashes -r tools/ci-unicorn-linux-x64.txt
+          mkdir -p build/lcd-application/ci-tools
+          "$RUNNER_TEMP/stack-venv/bin/pip" download --only-binary=:all: --no-deps --require-hashes -r tools/ci-unicorn-linux-x64.txt -d build/lcd-application/ci-tools
+      - name: Run the full source-bound host suite
+        shell: bash
+        run: |
+          docker run --rm --network none --entrypoint tar "$SDK_IMAGE" --sort=name -C /opt/nRF5_SDK_17.1.0_ddde560 -czf - components external modules integration config license.txt > "$RUNNER_TEMP/sdk-sources.tar.gz"
+          "$RUNNER_TEMP/stack-venv/bin/python" -B tools/run_firmware_tests.py --sdk-archive "$RUNNER_TEMP/sdk-sources.tar.gz" --report build/lcd-application/host-tests/FIRMWARE_TESTS.json
+      - name: Exercise actual staging and guarded windows against synthetic NOR
+        shell: bash
+        env:
+          PIXL_SANITIZE: '1'
+          ASAN_OPTIONS: detect_leaks=0
+          PIXL_GROUP_WINDOW_TEST: '1'
+          PIXL_STAGE_WINDOW_TEST: '1'
+          PIXL_BATCH_REPORT: build/lcd-application/host-tests/STAGE_WINDOW.json
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/stack-venv/bin/python" -B fw/tests/de3/test_batch_read_de397.py | tee build/lcd-application/host-tests/STAGE_WINDOW.log
+      - name: Run all nine linked ARM groups and CRC plus SPI status regressions
+        shell: bash
+        run: |
+          python="$RUNNER_TEMP/stack-venv/bin/python"
+          build="$PWD/build/lcd-application"
+          lab="$PWD/tools/lab_arm_checks"
+          mkdir -p "$build/arm-tests"
+          rc=0
+          "$python" -B "$lab/run_linked_groups.py" "$PWD" "$build" --counter 700 --adapters "$lab" --output "$build/arm-tests" || rc=1
+          PYTHONPATH="$lab" "$python" -B - <<'PY2' || rc=1
+          import json
+          from pathlib import Path
+          from check_linked_crc import verify
+          result=verify(Path('build/lcd-application'), 'arm-none-eabi-nm')
+          Path('build/lcd-application/arm-tests/CRC_LINKED_ARM.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,indent=2))
+          PY2
+          "$python" -B "$lab/check_flash_status_duplex_elf.py" --source-root "$PWD" "$build" --json "$build/arm-tests/STATUS_DUPLEX_ARM.json" || rc=1
+          exit "$rc"
+      - name: Confirm linked mount profile and run source-level read attribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          arm-none-eabi-nm build/lcd-application/pixljs.out > "$RUNNER_TEMP/symbols"
+          grep -E 'runtime_diag_startup_profile_snapshot|mount_profile' "$RUNNER_TEMP/symbols"
+          python3 -B fw/tests/de3/mount_read_attribution.py build/lcd-application/host-tests/MOUNT_READ_ATTRIBUTION.json
+      - name: Archive actual build, test results and pinned emulator wheel
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lcd-complete-arm-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/lcd-application/
+          if-no-files-found: error
+          retention-days: 30

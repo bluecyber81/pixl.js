@@ -54,7 +54,7 @@ static ret_code_t utils_rand_bytes(uint8_t*out,uint8_t n){
     return random_calls==fail_random_call?19u:NRF_SUCCESS;
 }
 static bool nfc3d_amiibo_unpack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;(void)v3;memcpy(out,in,NTAG215_SIZE);return crypto_ok;}
-static void nfc3d_amiibo_pack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;(void)v3;pack_calls++;memcpy(out,in,NTAG215_SIZE);}
+static ret_code_t nfc3d_amiibo_pack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;(void)v3;pack_calls++;memcpy(out,in,NTAG215_SIZE);return NRF_SUCCESS;}
 static bool is_valid_amiibo_ntag(const ntag_t *ntag);
 /*ACTUAL_CONSTANTS*/
 /*ACTUAL_FUNCTIONS*/
@@ -125,7 +125,7 @@ def main():
     code = code.replace('/*STANDARD_CREATE_CALL*/', create_call)
     cfile = args.out / 'actual_helpers.c';cfile.write_text(code)
     binary = args.out / 'actual_helpers'
-    cmd = ['gcc', '-std=c11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
+    cmd = ['gcc', '-std=c11', '-DBOARD_LCD=1', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
            '-Wno-unused-function', '-Wno-unused-parameter', '-Wno-pointer-sign',
            '-fno-pie', '-no-pie', '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
            '-fno-omit-frame-pointer', '-I', str(src / 'ntag'), str(cfile), '-o', str(binary)]
