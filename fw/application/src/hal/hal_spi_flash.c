@@ -302,6 +302,28 @@ uint8_t hal_spi_flash_cached_jedec(uint8_t id[3]) {
     return (uint8_t)(sample >> 24);
 }
 
+#if defined(BOARD_LCD) && defined(PIXL_LCD_PAGE_READ_DUPLEX)
+/* One CS interval, 260 wire bytes, two DMA starts instead of three.
+ * During command/address the first four RX bytes are undefined. ORC
+ * supplies the four following TX bytes; the next 252 RX bytes go straight
+ * into the caller's page. Existing wait, AMOUNT and error guards apply to
+ * both transfers. No extra persistent buffer or changed on-disk bytes. */
+static __attribute__((noinline)) ret_code_t hal_spi_flash_read_page(uint8_t tx[4], void *buffer) {
+    uint8_t prefix[8];
+    spi_transaction_t first = {.p_tx_buffer = tx, .tx_length = 4,
+                               .p_rx_buffer = prefix, .rx_length = sizeof(prefix)};
+    spi_transaction_t rest = {.p_tx_buffer = NULL, .tx_length = 0,
+                              .p_rx_buffer = (uint8_t *)buffer + 4, .rx_length = PAGE_SIZE - 4};
+    hal_spi_bus_aquire(&m_dev);
+    ret_code_t result = hal_spi_bus_xfer(&first);
+    if (result == NRF_SUCCESS) result = hal_spi_bus_xfer(&rest);
+    if (result == NRF_SUCCESS) memcpy(buffer, prefix + 4, 4);
+    hal_spi_flash_io_result(result);
+    hal_spi_bus_release(&m_dev);
+    return result;
+}
+#endif
+
 ret_code_t hal_spi_flash_read(uint32_t address, void *buffer, size_t size) {
 
     uint8_t tx[4];
@@ -330,7 +352,13 @@ ret_code_t hal_spi_flash_read(uint32_t address, void *buffer, size_t size) {
 #if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
     uint32_t profile = runtime_diag_profile_begin();
 #endif
-    ret_code_t result = hal_spi_flash_write_read(tx, 4, buffer, size);
+    ret_code_t result;
+#if defined(BOARD_LCD) && defined(PIXL_LCD_PAGE_READ_DUPLEX)
+    if (size == PAGE_SIZE && address % PAGE_SIZE == 0)
+        result = hal_spi_flash_read_page(tx, buffer);
+    else
+#endif
+        result = hal_spi_flash_write_read(tx, 4, buffer, size);
 #if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
     runtime_diag_profile_end(MOUNT_PROFILE_FLASH_READ, profile);
 #endif

@@ -120,18 +120,27 @@ uint32_t hal_spi_bus_xfer(spi_transaction_t *p_trans) {
     nrfx_spim_xfer_desc_t spim_xfer_desc;
 
     uint32_t max_xfer_bytes = p_trans->tx_length > p_trans->rx_length ? p_trans->tx_length : p_trans->rx_length;
-    for (uint32_t i = 0; i < max_xfer_bytes; i += 128) {
+    uint32_t chunk = 128;
+#if defined(BOARD_LCD) && defined(PIXL_LCD_PAGE_READ_DUPLEX)
+    /* Exactly the second phase of a 256-byte NOR read: 252 RX clocks.
+     * Fits SPIM0's 8-bit MAXCNT, avoids the one-byte RX erratum and
+     * leaves display, TX and other read sizes at their old limits. */
+    if (m_active_device && m_active_device->cs_pin == FLASH_CS_PIN &&
+        p_trans->tx_length == 0 && p_trans->rx_length == 252)
+        chunk = 252;
+#endif
+    for (uint32_t i = 0; i < max_xfer_bytes; i += chunk) {
 
         if (i < p_trans->tx_length) {
             spim_xfer_desc.p_tx_buffer = (const uint8_t *)p_trans->p_tx_buffer + i;
-            spim_xfer_desc.tx_length = p_trans->tx_length - i < 128 ? p_trans->tx_length - i : 128;
+            spim_xfer_desc.tx_length = p_trans->tx_length - i < chunk ? p_trans->tx_length - i : chunk;
         } else {
             spim_xfer_desc.p_tx_buffer = NULL;
             spim_xfer_desc.tx_length = 0;
         }
         if (i < p_trans->rx_length) {
             spim_xfer_desc.p_rx_buffer = (uint8_t *)p_trans->p_rx_buffer + i;
-            spim_xfer_desc.rx_length = p_trans->rx_length - i < 128 ? p_trans->rx_length - i : 128;
+            spim_xfer_desc.rx_length = p_trans->rx_length - i < chunk ? p_trans->rx_length - i : chunk;
         } else {
             spim_xfer_desc.p_rx_buffer = NULL;
             spim_xfer_desc.rx_length = 0;
