@@ -15,7 +15,6 @@ typedef void (*chrg_data_cb_t)(void);
 typedef struct chrg {
 	uint8_t stats;
     uint8_t level;
-    float  voltage;
 	chrg_data_cb_t callback;
 } chrg_data_t;
 

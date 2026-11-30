@@ -62,7 +62,6 @@ static void bat_update_voltage(uint16_t measured_mv, bool first) {
         filtered_mv_q8 += ((int32_t)measured_mv * 256 - filtered_mv_q8) / 4;
     }
     voltage_mv = (uint16_t)((filtered_mv_q8 + 128) / 256);
-    chrg.voltage = voltage_mv / 1000.0f;
     if (first) {
         chrg.level = 0;
         for (uint8_t i = 0; i < BAT_LEVEL_NUM; i++) {
@@ -122,8 +121,13 @@ static void bat_measure(void) {
         return;
     }
     /* Preserve the board's existing VDD / AIN0 divider calibration. */
-    float millivolts = 3600.0f / 1024 * adc_value * (lipo ? 1.451f : 1.0f);
-    bat_update_voltage((uint16_t)(millivolts + 0.5f), !sample_valid);
+    /* Exactly the existing divider calibration, rounded to millivolts.
+     * Reduced fractions keep the product below 2^32 even at ADC=1023.
+     * No extra sampling, timer or low-voltage threshold changes. */
+    uint32_t raw = (uint32_t)adc_value;
+    uint16_t millivolts = (uint16_t)(lipo ? (raw * 13059u + 1280u) / 2560u
+                                         : (raw * 225u + 32u) / 64u);
+    bat_update_voltage(millivolts, !sample_valid);
     sample_valid = true;
 }
 

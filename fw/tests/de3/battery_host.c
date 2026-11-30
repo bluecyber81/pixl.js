@@ -158,7 +158,20 @@ static void test_diagnostic_sampling(void) {
     assert(diagnostic_mv==2700 && sample_calls==5);
     puts("PASS cached diagnostics follow init/timer/ADC failure/mode changes without extra conversions");
 }
+static void test_fixed_point_calibration(void) {
+    /* Force a cold sample for each ADC code, compare to the old float path. */
+    for (int mode=0;mode<2;mode++) {
+        reset(mode);
+        for (int count=1;count<=1023;count++) {
+            adc_sample=count; sample_valid=false; bat_measure();
+            float old_mv=3600.0f / 1024 * count * (mode ? 1.451f : 1.0f);
+            assert(bat_get_voltage_mv()==(uint16_t)(old_mv+0.5f));
+        }
+    }
+    puts("PASS 2046 ADC codes exactly match original rounded float calibration");
+}
 int main(void) {
+    test_fixed_point_calibration();
     test_measurement_modes(); test_filter_thresholds(); test_adc_failures(); test_charging_and_callbacks();
     test_diagnostic_sampling();
     return 0;

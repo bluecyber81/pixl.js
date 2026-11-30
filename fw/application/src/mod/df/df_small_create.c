@@ -142,7 +142,7 @@ uint64_t df_small_available_revision(void) {
     return driver && driver->mounted() ? vfs_packed_revision() : 0;
 }
 
-static void failure(uint8_t command, int32_t error) {
+static __attribute__((noinline)) void failure(uint8_t command, int32_t error) {
     df_frame_t out = {.cmd = command, .status = DF_STATUS_ERR};
     runtime_diag_vfs_error(command, error);
     df_core_send_frame(&out);
@@ -221,7 +221,7 @@ static int commit_guarded(uint64_t expected, const pfs_small_item_t *items, unsi
 #ifdef PIXL_GROUP_WINDOW_ENABLE
 /* This reply acknowledges volatile RAM only. The existing durable receipt is
  * still emitted only after validated COMMIT and successful filesystem commit. */
-static bool group_progress(uint8_t command) {
+static __attribute__((noinline)) bool group_progress(uint8_t command) {
     bulk_credits = bulk->used == bulk->total ? 0 : ble_work_rx_credits();
     if (bulk_credits > 2) bulk_credits = 2;
     if (bulk->used != bulk->total && !bulk_credits) return false;
@@ -234,6 +234,15 @@ static bool group_progress(uint8_t command) {
     return true;
 }
 #endif
+/* The large response frame must not occupy the stack while bulk_frame runs
+ * the filesystem transaction. Keep it in a separate non-inlined function. */
+static __attribute__((noinline)) void group_receipt(uint8_t command, int state, const bulk_receipt_t *receipt) {
+    df_frame_t reply = {.cmd = command, .length = 14};
+    reply.data[0] = (uint8_t)state; reply.data[1] = receipt->files;
+    for (unsigned i=0; i<4; ++i) reply.data[2+i] = (uint8_t)(receipt->id >> (8*i));
+    put64(reply.data+6, receipt->revision);
+    df_core_send_frame(&reply);
+}
 void df_group_request(df_event_t *evt) {
     if (evt->type != DF_EVENT_DATA_RECEVIED) return;
     df_frame_t *in = evt->df;
@@ -282,11 +291,7 @@ void df_group_request(df_event_t *evt) {
     }
     if (state != BULK_COMMITTED && state != BULK_DEFERRED) goto invalid;
     df_small_create_cancel();
-    df_frame_t reply = {.cmd = in->cmd, .length = 14};
-    reply.data[0] = (uint8_t)state; reply.data[1] = receipt.files;
-    for (unsigned i=0; i<4; ++i) reply.data[2+i] = (uint8_t)(receipt.id >> (8*i));
-    put64(reply.data+6, receipt.revision);
-    df_core_send_frame(&reply);
+    group_receipt(in->cmd, state, &receipt);
     return;
 invalid:
     df_proto_vfs_cancel_group();
