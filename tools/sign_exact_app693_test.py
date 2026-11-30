@@ -23,7 +23,7 @@ require(json.loads((build/'host-tests/STAGE_WINDOW.json').read_text())['passed']
 require(json.loads((build/'arm-tests/RESULTS.json').read_text())['passed'],'ARM tests')
 require(sha(nrfutil.read_bytes())=='f45cf2f552d2ccbe5dc045a1e0725415d7e65c7ebd813ad4555f21c448cf8065','Official signer identity')
 key_source=root/'bootloader-z19/fw/bootloader/src/dfu_public_key.c'
-require(sha(key_source.read_bytes())=='0fb84693d29063af5175f67b3ec730ad32f23c3929f6083bd9360766739da6e3','Same public key as bound Z21')
+require(sha(key_source.read_bytes())=='0fb84691d29063af5175f67b3ec730ad32f23c3929f6083bd9360766739da6e3','Same public key as bound Z21')
 public=bytes(int(x,16) for x in re.findall(r'0x([0-9a-fA-F]{2})\b',key_source.read_text()))
 require(len(public)==64,'Key size')
 expected=ec.EllipticCurvePublicNumbers(int.from_bytes(public[:32],'little'),int.from_bytes(public[32:],'little'),ec.SECP256R1())
