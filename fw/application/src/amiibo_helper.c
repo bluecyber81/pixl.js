@@ -141,6 +141,7 @@ ret_code_t amiibo_helper_sign_new_ntag(ntag_t *old_ntag, ntag_t *new_ntag) {
     return NRF_SUCCESS;
 }
 
+#if defined(BOARD_LCD)
 /* Keep the recoverable UID path atomic without copying the entire 2 KiB
  * tag, notes and flags onto the shared application/SoftDevice stack.
  * The packer's output mapping ends at 0x208 (NTAG215) or 0x248 (V3).
@@ -186,6 +187,64 @@ ret_code_t amiibo_helper_set_amiibo_uuid(ntag_t *ntag, uint8_t *uuid) {
     memcpy(requested, uuid, sizeof(requested));
     return amiibo_helper_rewrite_uid(ntag, requested);
 }
+
+#else
+/* Preserve the OLED/other-board implementation byte-for-byte. */
+ret_code_t amiibo_helper_rand_amiibo_uuid(ntag_t *ntag) {
+    ret_code_t err_code;
+    ntag_t *ntag_current = ntag;
+
+    ntag_t ntag_new;
+
+    memcpy(&ntag_new, ntag_current, sizeof(ntag_t));
+
+    if (!is_valid_amiibo_ntag(ntag_current)) {
+        return NRF_ERROR_INVALID_DATA;
+    }
+
+    if (!amiibo_helper_is_key_loaded()) {
+        return NRF_ERROR_INVALID_DATA;
+    }
+
+    err_code = ntag_store_uuid_rand(&ntag_new);
+    if (err_code != NRF_SUCCESS) {
+        return err_code;
+    }
+    
+    // sign new
+    err_code = amiibo_helper_sign_new_ntag(ntag_current, &ntag_new);
+    if (err_code == NRF_SUCCESS) {
+        memcpy(ntag, &ntag_new, sizeof(ntag_t));
+    }
+    return err_code;
+}
+
+ret_code_t amiibo_helper_set_amiibo_uuid(ntag_t *ntag, uint8_t *uuid) {
+    ret_code_t err_code;
+    ntag_t *ntag_current = ntag;
+    ntag_t ntag_new;
+
+    memcpy(&ntag_new, ntag_current, sizeof(ntag_t));
+
+    if (!is_valid_amiibo_ntag(ntag_current)) {
+        return NRF_ERROR_INVALID_DATA;
+    }
+
+    if (!amiibo_helper_is_key_loaded()) {
+        return NRF_ERROR_INVALID_DATA;
+    }
+
+    ntag_store_set_uuid(&ntag_new, uuid);
+
+    // sign new
+    err_code = amiibo_helper_sign_new_ntag(ntag_current, &ntag_new);
+    if (err_code == NRF_SUCCESS) {
+        memcpy(ntag, &ntag_new, sizeof(ntag_t));
+    }
+    return err_code;
+}
+
+#endif
 
 static ret_code_t amiibo_helper_generate_amiibo_ntag215(uint32_t head, uint32_t tail, ntag_t *ntag) {
     if (!amiibo_helper_is_key_loaded()) {
