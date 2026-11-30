@@ -1,0 +1,41 @@
+name: App696 exact tested LCD application DFU signing (test only)
+on:
+  push:
+    branches: ['work/lcd-app696-dfu-test-20261130']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sign-bound-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Fetch only the successful pinned ARM artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/46418498319" | jq -e '.conclusion == "success" and .head_sha == "eb1d55ea6803cb74bc1dba67d0e3074e41259640"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15376729687/zip" > "$RUNNER_TEMP/arm.zip"
+          echo "c39c76c78fe86de212ff2bbf9281541573b900d110ac783a3f08ce23a5cea18c  $RUNNER_TEMP/arm.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/arm.zip" -d "$RUNNER_TEMP/arm"
+      - name: Install verifier and fetch pinned official nrfutil
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-cryptography
+          curl --fail --location --silent --show-error --retry 2 'https://github.com/NordicSemiconductor/pc-nrfutil/releases/download/v6.1.7/nrfutil-linux' -o "$RUNNER_TEMP/nrfutil"
+          echo "f45cf2f552d2ccbe5dc045a1e0725415d7e65c7ebd813ad4555f21c448cf8065  $RUNNER_TEMP/nrfutil" | sha256sum -c
+          chmod 700 "$RUNNER_TEMP/nrfutil"
+      - name: Sign and independently verify exact LCD test payload
+        run: /usr/bin/python3 -B tools/sign_exact_app696_test.py "$RUNNER_TEMP/arm" "$RUNNER_TEMP/nrfutil" "$RUNNER_TEMP/signed"
+      - name: Archive only test DFU and verification, not key material
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app696-lcd-signed-test-only
+          path: ${{ runner.temp }}/signed/
+          if-no-files-found: error
+          retention-days: 7
