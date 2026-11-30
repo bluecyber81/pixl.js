@@ -847,6 +847,9 @@ $(addprefix $(OUTPUT_DIRECTORY)/pixljs/,$(addsuffix .o,$(LCD_MOUNT_PROFILE_OBJEC
 # PackedFS already has this exact instrumentation guarded by TEST_DIAGNOSTICS.
 # Limit the legacy macro to this single object; keep canonical engine bytes.
 $(OUTPUT_DIRECTORY)/pixljs/packed_fs.c.o: CFLAGS += -DPIXL_TEST_DIAGNOSTICS=1
+# Keep the real CRC entry point callable by the existing linked ARM oracle.
+# LTO may otherwise inline every call in this instrumented laboratory build.
+LDFLAGS += -Wl,--undefined=lfs_crc
 endif
 
 .PHONY: flash flash_softdevice erase
