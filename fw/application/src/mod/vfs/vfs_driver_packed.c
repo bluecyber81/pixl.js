@@ -271,7 +271,8 @@ int32_t vfs_packed_create_small(char *path, uint64_t expected, const uint8_t *da
 #ifdef PIXL_SAVE_PHASES
 #include "../runtime_diag.h"
 #endif
-static int32_t no_pending_writer(const char *marker) {
+/* The 200-byte stat object is dead before the group commit begins. */
+static __attribute__((noinline)) int32_t no_pending_writer(const char *marker) {
   pfs_info_t info;
   int r = pfs_guard_read_result(store, pfs_stat(store, marker, &info));
   return r == LFS_ERR_NOENT ? VFS_OK : r ? map_error(r) : VFS_ERR_FAIL;

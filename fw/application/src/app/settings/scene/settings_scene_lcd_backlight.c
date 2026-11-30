@@ -1,5 +1,6 @@
 #include "app_settings.h"
 #include "mini_app_launcher.h"
+#include "ble_main.h"
 #include "nrf_log.h"
 #include "nrf_pwr_mgmt.h"
 #include "settings.h"
@@ -54,4 +55,64 @@ void settings_scene_lcd_backlight_on_exit(void *user_data) {
     mui_progress_bar_reset(app->p_progress_bar);
 }
 
+#endif
+
+#if defined(BOARD_LCD) && defined(LCD_SCREEN)
+/* Presets only use existing persisted fields. The Settings owner retains
+ * save/retry/discard authority. No independent record or automatic switch. */
+typedef struct {
+    uint8_t brightness, sleep_seconds, dim_tag;
+    bool keep_active;
+} lcd_operating_profile_t;
+static const lcd_operating_profile_t lcd_operating_profiles[] = {
+    {30, 180, 0xd5, false}, /* normal: dim 15 s */
+    {10, 60,  0xd4, false}, /* economy: dim 5 s */
+    {20, 180, 0xd4, true},  /* transfer: existing active-use sleep protection */
+};
+static bool apply_lcd_operating_profile(app_settings_t *app, unsigned choice) {
+    if (choice >= sizeof(lcd_operating_profiles)/sizeof(lcd_operating_profiles[0])) return false;
+    if (settings_load_state() == SETTINGS_LOAD_PENDING) return false;
+    const lcd_operating_profile_t *p = &lcd_operating_profiles[choice];
+    /* Apply the fallible peripheral operation before touching the preferences.
+     * On failure the old Settings choices and dirty masks remain intact. */
+    if (mui_u8g2_set_backlight_level(p->brightness) != NRF_SUCCESS) return false;
+    SETTINGS_SET(lcd_backlight, p->brightness);
+    SETTINGS_SET(sleep_timeout_sec, p->sleep_seconds);
+    SETTINGS_SET(backlight, p->dim_tag);
+    SETTINGS_SET(no_sleep_mode, p->keep_active);
+    APP_SETTINGS_CHANGED(app, lcd_backlight);
+    APP_SETTINGS_CHANGED(app, sleep_timeout_sec);
+    APP_SETTINGS_CHANGED(app, backlight);
+    APP_SETTINGS_CHANGED(app, no_sleep_mode);
+    ble_set_standby_timeout(p->sleep_seconds);
+    return true;
+}
+static void profile_selected(mui_list_view_event_t event, mui_list_view_t *list, mui_list_item_t *item) {
+    if (event != MUI_LIST_VIEW_EVENT_SELECTED) return;
+    app_settings_t *app = list->user_data;
+    unsigned choice = (unsigned)(uintptr_t)item->user_data;
+    if (choice < sizeof(lcd_operating_profiles)/sizeof(lcd_operating_profiles[0]) &&
+        !apply_lcd_operating_profile(app, choice)) {
+        mui_toast_view_show(app->p_toast_view, _T(ERR));
+        return;
+    }
+    mui_scene_dispatcher_previous_scene(app->p_scene_dispatcher);
+}
+void settings_scene_profiles_on_enter(void *user_data) {
+    app_settings_t *app = user_data;
+    const bool de = settings_get_data()->language == LANGUAGE_DE_DE;
+    mui_list_view_add_item(app->p_list_view, 0xe1c9, de ? "Normal 30% 3m" : "Normal 30% 3m", (void *)0);
+    mui_list_view_add_item(app->p_list_view, 0xe1c9, de ? "Sparen 10% 1m" : "Eco 10% 1m", (void *)1);
+    mui_list_view_add_item(app->p_list_view, 0xe1d0, de ? "Transfer 20% 3m" : "Transfer 20% 3m", (void *)2);
+    mui_list_view_add_item(app->p_list_view, 0xe069, _T(BACK), (void *)3);
+    /* Opening a submenu never changes a preference. Default to Back. */
+    mui_list_view_set_focus(app->p_list_view, 3);
+    mui_list_view_set_selected_cb(app->p_list_view, profile_selected);
+    mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, SETTINGS_VIEW_ID_MAIN);
+}
+void settings_scene_profiles_on_exit(void *user_data) {
+    app_settings_t *app = user_data;
+    mui_list_view_clear_items(app->p_list_view);
+    mui_list_view_set_selected_cb(app->p_list_view, NULL);
+}
 #endif

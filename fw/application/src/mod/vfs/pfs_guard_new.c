@@ -69,6 +69,8 @@ static int scan_parent(pfs_t *fs, const char *parent, const char *const *names,
     if (require_directory && !matched) return LFS_ERR_NOENT;
     return PFS_GUARD_OK;
 }
+/* Keep preflight scratch arrays out of the following commit/rebuild chain. */
+__attribute__((noinline))
 int pfs_guard_new_files(pfs_t *fs, const pfs_small_item_t *items, unsigned count) {
     if (!fs || !items || !count || count>PFS_BULK_LIMIT) return PFS_GUARD_INVALID;
     const char *names[PFS_BULK_LIMIT];

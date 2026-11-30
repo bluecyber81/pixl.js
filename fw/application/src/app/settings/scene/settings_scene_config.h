@@ -9,3 +9,6 @@ ADD_SCENE(settings, language, LANGUAGE)
 ADD_SCENE(settings, storage, STORAGE)
 ADD_SCENE(settings, about, ABOUT)
 ADD_SCENE(settings, app_management, APP_MANAGEMENT)
+#if defined(BOARD_LCD) && defined(LCD_SCREEN)
+ADD_SCENE(settings, profiles, PROFILES)
+#endif

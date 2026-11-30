@@ -37,6 +37,7 @@ enum settings_main_menu_t {
     SETTINGS_MAIN_MENU_REMOTE,
     SETTINGS_MAIN_MENU_DEVICE_TEST,
     SETTINGS_MAIN_MENU_LCD_DIM,
+    SETTINGS_MAIN_MENU_PROFILES,
     SETTINGS_MAIN_MENU_LOAD_STATE
 };
 
@@ -162,6 +163,11 @@ static void settings_scene_main_list_view_on_selected(mui_list_view_event_t even
     uint8_t diag_type = event == MUI_LIST_VIEW_EVENT_SELECTED ? INPUT_TYPE_SHORT : INPUT_TYPE_LONG;
     mui_nav_diag_settings(diag_type, selection);
     switch (selection) {
+#if defined(BOARD_LCD) && defined(LCD_SCREEN)
+    case SETTINGS_MAIN_MENU_PROFILES:
+        mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, SETTINGS_SCENE_PROFILES);
+        break;
+#endif
 #ifdef LCD_SCREEN
     case SETTINGS_MAIN_MENU_LCD_DIM:
         settings_cycle_lcd_dim();
@@ -354,6 +360,10 @@ static void settings_scene_main_reload(void *user_data) {
     }
     mui_list_view_add_item_ext(app->p_list_view, 0xe1c9, de ? "Dimmen" : "Auto dim",
                                dim_value, (void *)SETTINGS_MAIN_MENU_LCD_DIM);
+#if defined(BOARD_LCD)
+    mui_list_view_add_item(app->p_list_view, 0xe1c9, de ? "Betriebsprofil" : "Power profile",
+                           (void *)SETTINGS_MAIN_MENU_PROFILES);
+#endif
 #endif
 
     static const struct {
