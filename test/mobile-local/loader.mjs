@@ -1,0 +1,63 @@
+const APP = '/pixl.js/test/mobile-local/app/';
+const VERSION = '3.69.0-beta.5';
+const HASH = '7af09f854a14913602b45b5e6931af63b1e90579da823afaa8a57599820732c8';
+const SIZE = 17665917;
+const META = 'allmiibo-mobile-local-pointer-v1';
+const PREFIX = 'allmiibo-mobile-local-app-';
+const ORIGIN = globalThis.location?.origin;
+const pointer = origin => new URL(APP + '__local_active__', origin).href;
+const digest = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
+const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+const validName = name => typeof name === 'string' && /^[A-Za-z0-9._@+/-]+$/.test(name) && name.split('/').every(p=>p && p!=='.' && p!=='..') && !['sw.js','__local_active__'].includes(name);
+const mime = name => ({'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.json':'application/json','.wasm':'application/wasm','.zip':'application/zip','.txt':'text/plain; charset=utf-8','.md':'text/plain; charset=utf-8'})[name.slice(name.lastIndexOf('.'))] || 'application/octet-stream';
+export async function importPackage(file, {origin=ORIGIN,storage=caches,progress=()=>{}}={}) {
+  assert(file && file.size===SIZE,'Das ist nicht die aktuelle Beta.5-Handy-Datei (Dateigröße).');
+  const packed = await file.arrayBuffer();
+  assert(await digest(packed)===HASH,'Datei beschädigt oder falsche Version (SHA-256).');
+  const json = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  assert(json.length<=32*1024*1024,'Paket ist zu groß.');
+  const p=JSON.parse(json);
+  assert(p.schema===1 && p.application==='allmiibo-dateimanager' && p.version===VERSION && p.base===APP && Array.isArray(p.files) && p.files.length===407,'Falsches Handy-Paket.');
+  const seen=new Set();
+  for (const f of p.files) { assert(validName(f.path) && !seen.has(f.path) && Number.isSafeInteger(f.bytes) && f.bytes>=0 && /^[a-f0-9]{64}$/.test(f.sha256) && typeof f.data==='string','Ungültige Paketdatei.'); seen.add(f.path); }
+  assert(seen.has('index.html') && seen.has('release.json'),'Startdatei fehlt.');
+  const name=PREFIX+HASH+'-'+crypto.randomUUID();
+  const cache=await storage.open(name);
+  let committed=false;
+  try {
+    let i=0;
+    for(const f of p.files) {
+      const bytes=Uint8Array.from(atob(f.data),c=>c.charCodeAt(0));
+      assert(bytes.length===f.bytes && await digest(bytes)===f.sha256,'Integritätsprüfung fehlgeschlagen.');
+      if(f.path==='release.json') { const release=JSON.parse(new TextDecoder().decode(bytes));assert(release.version===VERSION && release.base===APP,'Buildkennung falsch.'); }
+      await cache.put(new URL(APP+f.path,origin).href,new Response(bytes,{headers:{'Content-Type':mime(f.path),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}}));
+      if(++i%20===0||i===p.files.length) progress(i,p.files.length);
+    }
+    const meta=await storage.open(META);
+    await meta.put(pointer(origin),new Response(name));
+    committed=true;
+    return name;
+  } finally { if(!committed) await storage.delete(name); }
+}
+export async function activePackage({origin=ORIGIN,storage=caches}={}) {
+  const meta=await storage.open(META); const entry=await meta.match(pointer(origin));
+  const name=entry?await entry.text():'';
+  if(!name.startsWith(PREFIX+HASH+'-') || !(await storage.has(name))) return false;
+  const cache=await storage.open(name);
+  return !!(await cache.match(new URL(APP+'index.html',origin).href));
+}
+async function workerReady() {
+  assert(isSecureContext && 'serviceWorker' in navigator && 'caches' in globalThis,'Bitte HTTPS in Chrome verwenden.');
+  const reg=await navigator.serviceWorker.register(APP+'sw.js',{scope:APP});
+  for(let i=0;i<100;i++){if(reg.active?.state==='activated')return;await new Promise(r=>setTimeout(r,150));}
+  throw new Error('Browserstart noch nicht bereit. Bitte Seite erneut laden.');
+}
+if(typeof document!=='undefined') {
+  const status=document.getElementById('status'), file=document.getElementById('package'), open=document.getElementById('open');
+  const show=text=>status.textContent=text;
+  const check=async()=>{await workerReady();open.disabled=!(await activePackage());show(open.disabled?'Einmal die heruntergeladene Handy-Datei auswählen.':'Beta.5 ist bereit. Du kannst den Dateimanager öffnen.');};
+  check().catch(e=>show(e.message));
+  file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;file.disabled=true;open.disabled=true;try{await workerReady();await importPackage(f,{progress:(i,n)=>show(`Lokal gespeichert: ${i} von ${n} Dateien`)});show('Import erfolgreich. Jetzt Dateimanager öffnen.');open.disabled=false;}catch(e){show(e.message);try{open.disabled=!(await activePackage());}catch{}}finally{file.disabled=false;file.value='';}});
+  open.addEventListener('click',async()=>{try{await workerReady();assert(await activePackage(),'Handy-Datei zuerst auswählen.');location.href=APP;}catch(e){show(e.message);}});
+  const diag=document.getElementById('diag');diag.textContent=`Sicherer Kontext: ${isSecureContext?'ja':'nein'} · Web Bluetooth: ${navigator.bluetooth?'verfügbar':'nicht verfügbar'} · Browserspeicher: ${'caches' in globalThis?'verfügbar':'nicht verfügbar'}`;
+}
