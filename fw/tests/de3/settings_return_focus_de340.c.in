@@ -39,7 +39,7 @@
 enum { SETTINGS_VIEW_ID_MAIN, SETTINGS_VIEW_ID_MSG_BOX };
 enum { SETTINGS_SCENE_MAIN, SETTINGS_SCENE_VERSION, SETTINGS_SCENE_SLEEP_TIMEOUT,
        SETTINGS_SCENE_LCD_BACKLIGHT, SETTINGS_SCENE_OLED_CONTRAST, SETTINGS_SCENE_LANGUAGE,
-       SETTINGS_SCENE_STORAGE, SETTINGS_SCENE_ABOUT, SETTINGS_SCENE_APP_MANAGEMENT, SETTINGS_SCENE_MAX };
+       SETTINGS_SCENE_STORAGE, SETTINGS_SCENE_ABOUT, SETTINGS_SCENE_APP_MANAGEMENT, SETTINGS_SCENE_PROFILES, SETTINGS_SCENE_MAX };
 @STRING_IDS@
 typedef int mui_list_view_event_t, mui_msg_box_event_t;
 typedef struct { void *user_data; uint16_t icon; char text[96],subtext[96]; } mui_list_item_t;
@@ -153,7 +153,8 @@ static const mui_scene_t scenes[SETTINGS_SCENE_MAX]={
  [SETTINGS_SCENE_LANGUAGE]={SETTINGS_SCENE_LANGUAGE,settings_scene_language_on_enter,settings_scene_language_on_exit},
  [SETTINGS_SCENE_STORAGE]={SETTINGS_SCENE_STORAGE,blank_enter,blank_exit},
  [SETTINGS_SCENE_ABOUT]={SETTINGS_SCENE_ABOUT,blank_enter,blank_exit},
- [SETTINGS_SCENE_APP_MANAGEMENT]={SETTINGS_SCENE_APP_MANAGEMENT,blank_enter,blank_exit}
+ [SETTINGS_SCENE_APP_MANAGEMENT]={SETTINGS_SCENE_APP_MANAGEMENT,blank_enter,blank_exit},
+ [SETTINGS_SCENE_PROFILES]={SETTINGS_SCENE_PROFILES,blank_enter,blank_exit}
 };
 static void fresh(app_settings_t*app,mui_list_view_t*list,mui_scene_dispatcher_t*d){
  memset(app,0,sizeof(*app));memset(list,0,sizeof(*list));memset(d,0,sizeof(*d));
@@ -189,7 +190,7 @@ int main(void){
  assert(app_edits==2 && edited_app_bits==(1u<<1));
  const unsigned menus[]={SETTINGS_MAIN_MENU_VERSION,SETTINGS_MAIN_MENU_BACK_LIGHT,
   SETTINGS_MAIN_MENU_OLED_CONTRAST,SETTINGS_MAIN_MENU_LANGUAGE,SETTINGS_MAIN_MENU_SLEEP_TIMEOUT,
-  SETTINGS_MAIN_MENU_STORAGE,SETTINGS_MAIN_MENU_ABOUT,SETTINGS_MAIN_MENU_APP_MANAGEMENT};
+  SETTINGS_MAIN_MENU_STORAGE,SETTINGS_MAIN_MENU_ABOUT,SETTINGS_MAIN_MENU_APP_MANAGEMENT,SETTINGS_MAIN_MENU_PROFILES};
  for(unsigned repeat=0;repeat<5;repeat++)for(unsigned m=0;m<sizeof(menus)/sizeof(*menus);m++){
   unsigned row=find(&list,menus[m]);mui_list_view_set_focus(&list,row);
   unsigned scroll=row>2?(row-2)*LIST_ITEM_HEIGHT:0;list.scroll_offset=scroll;
