@@ -187,9 +187,10 @@ static void test_idle_sampling(void) {
     reset(true); adc_sample=800; allow_idle=true; chrg_set_idle_policy(fake_idle); chrg_init();
     /* Cold/charge settling uses real samples; then every second tick skips. */
     chrg_read(NULL); chrg_read(NULL); int initial=sample_calls, pin=gpio_reads;
+    unsigned skips_before=diag_skips, attempts_before=diag_attempts;
     for(int n=0;n<20;n++) chrg_read(NULL);
     assert(sample_calls-initial==10 && gpio_reads-pin==20);
-    assert(diag_attempts==(unsigned)sample_calls && diag_skips==10 && !diag_failures && diag_raw==4081);
+    assert(diag_attempts==(unsigned)sample_calls && diag_attempts-attempts_before==10 && diag_skips-skips_before==10 && !diag_failures && diag_raw==4081);
     /* Leaving desktop/radio idle forces an immediate next real sample. */
     allow_idle=false; initial=sample_calls; chrg_read(NULL); assert(sample_calls==initial+1);
     allow_idle=true; charge_pin=0; initial=sample_calls; chrg_read(NULL); chrg_read(NULL);
