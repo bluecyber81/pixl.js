@@ -1,0 +1,50 @@
+name: App697 exact LCD page-DMA validation and DFU signing (test only)
+on:
+  push:
+    branches: ['work/lcd-app697-dfu-test-20261130']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sign-bound-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Fetch only the immutable successful App697 ARM artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/46424181272" | jq -e '.conclusion == "success" and .head_sha == "52781c9cb0f4dfd1e74fe4898c678b7e04e95504"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15380178451/zip" > "$RUNNER_TEMP/arm.zip"
+          echo "38b860e39eff87020d8489b4afc3b10fb44a2f2e22bc92d29382e2b59e0fbb8d  $RUNNER_TEMP/arm.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/arm.zip" -d "$RUNNER_TEMP/arm"
+      - name: Install pinned test tools and official nrfutil
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi python3-venv python3-cryptography
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/arm-venv"
+          "$RUNNER_TEMP/arm-venv/bin/pip" install --no-index --find-links "$RUNNER_TEMP/arm/ci-tools" --only-binary=:all: --no-deps --require-hashes -r tools/ci-unicorn-linux-x64.txt
+          curl --fail --location --silent --show-error --retry 2 'https://github.com/NordicSemiconductor/pc-nrfutil/releases/download/v6.1.7/nrfutil-linux' -o "$RUNNER_TEMP/nrfutil"
+          echo "f45cf2f552d2ccbe5dc045a1e0725415d7e65c7ebd813ad4555f21c448cf8065  $RUNNER_TEMP/nrfutil" | sha256sum -c
+          chmod 700 "$RUNNER_TEMP/nrfutil"
+      - name: Verify both page DMA phases in the actual linked ARM binary
+        run: |
+          "$RUNNER_TEMP/arm-venv/bin/python" -B tools/lab_arm_checks/check_flash_page_duplex_elf.py --source-root "$PWD" "$RUNNER_TEMP/arm" --json "$RUNNER_TEMP/arm/arm-tests/PAGE_DUPLEX_ARM.json"
+      - name: Sign and independently verify the exact qualified LCD test payload
+        run: /usr/bin/python3 -B tools/sign_exact_app697_test.py "$RUNNER_TEMP/arm" "$RUNNER_TEMP/nrfutil" "$RUNNER_TEMP/signed"
+      - name: Include the linked page validation with the signed evidence
+        run: cp "$RUNNER_TEMP/arm/arm-tests/PAGE_DUPLEX_ARM.json" "$RUNNER_TEMP/signed/PAGE_DUPLEX_ARM.json"
+      - name: Archive only the test DFU and bound verification evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app697-lcd-signed-test-only
+          path: ${{ runner.temp }}/signed/
+          if-no-files-found: error
+          retention-days: 30
