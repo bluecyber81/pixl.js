@@ -70,6 +70,11 @@ static struct {
 } power_state;
 _Static_assert(sizeof(power_state) <= 12, "power diagnostic RAM budget");
 static struct {
+    uint32_t attempts, skips, failures;
+    uint16_t raw_mv;
+} power_sampling;
+_Static_assert(sizeof(power_sampling) <= 16, "extended power RAM budget");
+static struct {
     uint32_t elapsed_ms[STARTUP_PHASE_COUNT];
     uint8_t phases;
 } startup_state;
@@ -107,12 +112,30 @@ void runtime_diag_boot_capture(uint32_t reset_reason) {
     }
 }
 
-void runtime_diag_power_sample(uint16_t voltage_mv, bool valid, bool lipo, bool charging, uint16_t sleep_seconds) {
-    CRITICAL_REGION_ENTER();
+static void power_sample_locked(uint16_t voltage_mv, bool valid, bool lipo, bool charging, uint16_t sleep_seconds) {
     power_state.voltage_mv = valid ? voltage_mv : 0;
     power_state.sleep_seconds = sleep_seconds;
     power_state.flags = (power_state.flags & 1u) | 2u | (valid ? 4u : 0u) |
                         (lipo ? 8u : 0u) | (valid && lipo && charging ? 16u : 0u);
+}
+void runtime_diag_power_sample(uint16_t voltage_mv, bool valid, bool lipo, bool charging, uint16_t sleep_seconds) {
+    CRITICAL_REGION_ENTER();
+    power_sample_locked(voltage_mv, valid, lipo, charging, sleep_seconds);
+    /* Legacy caller did not supply a raw sample; don't expose a stale one. */
+    power_sampling.raw_mv = 0;
+    CRITICAL_REGION_EXIT();
+}
+void runtime_diag_power_sample_ex(uint16_t voltage_mv, bool valid, bool lipo, bool charging,
+                                  uint16_t sleep_seconds, uint16_t raw_mv, bool skipped) {
+    CRITICAL_REGION_ENTER();
+    power_sample_locked(voltage_mv, valid, lipo, charging, sleep_seconds);
+    if (skipped) {
+        if (power_sampling.skips != UINT32_MAX) ++power_sampling.skips;
+    } else {
+        if (power_sampling.attempts != UINT32_MAX) ++power_sampling.attempts;
+        if (!valid && power_sampling.failures != UINT32_MAX) ++power_sampling.failures;
+    }
+    power_sampling.raw_mv = valid ? raw_mv : 0;
     CRITICAL_REGION_EXIT();
 }
 
@@ -364,19 +387,32 @@ bool runtime_diag_startup_profile_snapshot(uint8_t *out, size_t capacity) {
     return true;
 }
 #endif
-bool runtime_diag_power_snapshot(uint8_t *out, size_t capacity) {
-    if (!out || capacity < POWER_DIAG_SIZE) return false;
-    memset(out, 0, POWER_DIAG_SIZE);
+static bool power_snapshot(uint8_t *out, size_t capacity, bool extended) {
+    const size_t size = extended ? POWER_DIAG_V2_SIZE : POWER_DIAG_SIZE;
+    if (!out || capacity < size) return false;
+    memset(out, 0, size);
     memcpy(out, "PXPD", 4);
-    out[4] = 1;
-    out[5] = POWER_DIAG_SIZE;
+    out[4] = extended ? 2 : 1;
+    out[5] = size;
     CRITICAL_REGION_ENTER();
     out[6] = power_state.flags;
     put32(out + 8, power_state.reset_reason);
     put16(out + 12, power_state.voltage_mv);
     put16(out + 14, power_state.sleep_seconds);
+    if (extended) {
+        put32(out + 16, power_sampling.attempts);
+        put32(out + 20, power_sampling.skips);
+        put32(out + 24, power_sampling.failures);
+        put16(out + 28, power_sampling.raw_mv);
+    }
     CRITICAL_REGION_EXIT();
     return true;
+}
+bool runtime_diag_power_snapshot(uint8_t *out, size_t capacity) {
+    return power_snapshot(out, capacity, false);
+}
+bool runtime_diag_power_snapshot_v2(uint8_t *out, size_t capacity) {
+    return power_snapshot(out, capacity, true);
 }
 bool runtime_diag_snapshot(uint8_t *out, size_t capacity) {
     if (out == NULL || capacity < RUNTIME_DIAG_SIZE) return false;

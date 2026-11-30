@@ -16,6 +16,7 @@ bool runtime_diag_save_snapshot(uint8_t *out, size_t capacity);
 /* Optional LCD diagnostics. No files, addresses, payloads or persistent state. */
 #define RUNTIME_DIAG_SIZE 64u
 #define POWER_DIAG_SIZE 16u
+#define POWER_DIAG_V2_SIZE 30u
 #define STARTUP_DIAG_SIZE 32u
 #define STARTUP_STORAGE_DIAG_SIZE 40u
 #define STARTUP_MOUNT_DIAG_SIZE 80u
@@ -86,6 +87,11 @@ void runtime_diag_startup_mark(unsigned phase, uint32_t elapsed_ms);
 bool runtime_diag_startup_snapshot(uint8_t *out, size_t capacity, bool detail);
 void runtime_diag_power_sample(uint16_t voltage_mv, bool valid, bool lipo, bool charging, uint16_t sleep_seconds);
 bool runtime_diag_power_snapshot(uint8_t *out, size_t capacity);
+/* Once per battery timer decision (including initial sample). All counters
+ * saturate and live only until application restart. No new ADC conversion. */
+void runtime_diag_power_sample_ex(uint16_t voltage_mv, bool valid, bool lipo, bool charging,
+                                  uint16_t sleep_seconds, uint16_t raw_mv, bool skipped);
+bool runtime_diag_power_snapshot_v2(uint8_t *out, size_t capacity);
 void runtime_diag_ble_abort(uint8_t cause);
 void runtime_diag_ble_disconnected(uint8_t hci_reason);
 void runtime_diag_vfs_error(uint8_t command, int32_t error);
@@ -120,6 +126,13 @@ static inline bool runtime_diag_startup_snapshot(uint8_t *out, size_t capacity, 
 }
 static inline void runtime_diag_power_sample(uint16_t mv, bool valid, bool lipo, bool charging, uint16_t seconds) {
     (void)mv; (void)valid; (void)lipo; (void)charging; (void)seconds;
+}
+static inline void runtime_diag_power_sample_ex(uint16_t mv, bool valid, bool lipo, bool charging,
+                                                 uint16_t seconds, uint16_t raw_mv, bool skipped) {
+    (void)mv; (void)valid; (void)lipo; (void)charging; (void)seconds; (void)raw_mv; (void)skipped;
+}
+static inline bool runtime_diag_power_snapshot_v2(uint8_t *out, size_t capacity) {
+    (void)out; (void)capacity; return false;
 }
 static inline bool runtime_diag_power_snapshot(uint8_t *out, size_t capacity) {
     (void)out; (void)capacity; return false;

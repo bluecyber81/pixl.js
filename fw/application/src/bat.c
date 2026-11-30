@@ -158,8 +158,9 @@ bool bat_is_low(void) { return bat_has_reading() && low_voltage && !get_stats();
 void chrg_set_callback(chrg_data_cb_t cb) { chrg.callback = cb; }
 
 static void bat_diagnostic_sample(void) {
-    runtime_diag_power_sample(bat_get_voltage_mv(), bat_has_reading(), settings_get_data()->bat_mode,
-                              get_stats(), settings_get_data()->sleep_timeout_sec);
+    runtime_diag_power_sample_ex(bat_get_voltage_mv(), bat_has_reading(), settings_get_data()->bat_mode,
+                                 get_stats(), settings_get_data()->sleep_timeout_sec,
+                                 last_raw_mv, idle_skipped);
 }
 
 static void chrg_read(void *p_context) {

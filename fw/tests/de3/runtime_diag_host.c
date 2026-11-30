@@ -159,6 +159,26 @@ int main(int argc,char **argv) {
         CHECK(runtime_diag_power_snapshot(out,16));
         CHECK(out[6]==7 && get16(out+12)==2990 && get16(out+14)==65535);
         CHECK(!critical_depth);
+        memset(out,0xa5,sizeof(out));
+        CHECK(!runtime_diag_power_snapshot_v2(out,29));
+        CHECK(out[0]==0xa5);
+        runtime_diag_power_sample_ex(4100,true,true,false,180,4110,false);
+        runtime_diag_power_sample_ex(4100,true,true,false,180,4110,true);
+        runtime_diag_power_sample_ex(0,false,true,false,180,4110,false);
+        CHECK(runtime_diag_power_snapshot_v2(out,30));
+        CHECK(!memcmp(out,"PXPD",4) && out[4]==2 && out[5]==30);
+        CHECK(get32(out+16)==2 && get32(out+20)==1 && get32(out+24)==1 && get16(out+28)==0);
+        CHECK(out[30]==0xa5 && !(out[6]&4));
+        runtime_diag_power_sample_ex(4095,true,true,false,180,4101,false);
+        CHECK(runtime_diag_power_snapshot_v2(out,30) && get16(out+28)==4101);
+        CHECK(get32(out+16)==3 && get32(out+20)==1 && get32(out+24)==1);
+        CHECK(runtime_diag_power_snapshot(out,16) && out[4]==1 && out[5]==16);
+        power_sampling.attempts=power_sampling.skips=power_sampling.failures=UINT32_MAX;
+        runtime_diag_power_sample_ex(0,false,true,false,180,0,false);
+        runtime_diag_power_sample_ex(4100,true,true,false,180,4100,true);
+        CHECK(runtime_diag_power_snapshot_v2(out,30));
+        CHECK(get32(out+16)==UINT32_MAX && get32(out+20)==UINT32_MAX && get32(out+24)==UINT32_MAX);
+        CHECK(!critical_depth);
     } else if(scenario==7) {
         /* Exercise the real dispatcher and MTU23 framing with the optional query. */
         runtime_diag_boot_capture(0); /* Observed zero is distinct from unavailable. */
@@ -178,6 +198,11 @@ int main(int argc,char **argv) {
         unsigned count=sends;df_event_t ready_event={.type=DF_EVENT_DATA_TRANSMIT_READY,.df=NULL};
         df_proto_handler_info_power_diagnostic(&ready_event);CHECK(sends==count);
         CHECK(runtime_diag_power_snapshot(out,16) && !memcmp(out,before,16));
+        uint8_t selector=1;
+        runtime_diag_power_sample_ex(4001,true,true,false,180,4005,false);
+        sends=attempts=0;request(8,&selector,1);finish_stream();
+        CHECK(merge(out,30,8)==30 && out[4]==2 && out[5]==30);
+        CHECK(get32(out+16)==1 && get32(out+20)==0 && get32(out+24)==0 && get16(out+28)==4005);
         diagnostic(out); /* Original 64-byte PXDG v1 still works unmodified. */
     } else if(scenario==8) {
         memset(out,0xa5,sizeof(out));

@@ -186,6 +186,11 @@ static void df_proto_handler_info_power_diagnostic(df_event_t *evt) {
         runtime_diag_power_snapshot(out.data, sizeof(out.data))) {
         out.status = DF_STATUS_OK;
         out.length = POWER_DIAG_SIZE;
+    } else if (evt->df->length == 1 && evt->df->data[0] == 1 &&
+               evt->df->status == 0 && evt->df->chunk == 0 &&
+               runtime_diag_power_snapshot_v2(out.data, sizeof(out.data))) {
+        out.status = DF_STATUS_OK;
+        out.length = POWER_DIAG_V2_SIZE;
     }
     df_core_send_frame(&out);
 }

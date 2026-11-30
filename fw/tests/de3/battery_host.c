@@ -51,6 +51,15 @@ void runtime_diag_power_sample(uint16_t mv, bool valid, bool lipo, bool charging
     diagnostic_mv=mv; diagnostic_valid=valid; diagnostic_lipo=lipo;
     diagnostic_charging=charging; diagnostic_sleep=seconds;
 }
+static unsigned diag_attempts, diag_skips, diag_failures;
+static uint16_t diag_raw;
+void runtime_diag_power_sample_ex(uint16_t mv, bool valid, bool lipo, bool charging,
+                                  uint16_t seconds, uint16_t raw_mv, bool skipped) {
+    runtime_diag_power_sample(mv, valid, lipo, charging, seconds);
+    if (skipped) ++diag_skips;
+    else { ++diag_attempts; if (!valid) ++diag_failures; }
+    diag_raw=valid?raw_mv:0;
+}
 /* ACTUAL_BATTERY_INCLUDE */
 static void changed(void) { callbacks++; }
 static void reset(bool lipo) {
@@ -63,6 +72,7 @@ static void reset(bool lipo) {
     gpio_reads = gpio_configs = callbacks = 0;
     settings.bat_mode = lipo; charge_pin = 1; adc_sample = 768;
     settings.sleep_timeout_sec=180; diagnostic_calls=0;
+    diag_attempts=diag_skips=diag_failures=diag_raw=0;
     chrg_set_callback(changed);
 }
 static void settle(uint16_t mv, int count) { for (int i=0;i<count;i++) bat_update_voltage(mv,false); }
@@ -179,6 +189,7 @@ static void test_idle_sampling(void) {
     chrg_read(NULL); chrg_read(NULL); int initial=sample_calls, pin=gpio_reads;
     for(int n=0;n<20;n++) chrg_read(NULL);
     assert(sample_calls-initial==10 && gpio_reads-pin==20);
+    assert(diag_attempts==(unsigned)sample_calls && diag_skips==10 && !diag_failures && diag_raw==4081);
     /* Leaving desktop/radio idle forces an immediate next real sample. */
     allow_idle=false; initial=sample_calls; chrg_read(NULL); assert(sample_calls==initial+1);
     allow_idle=true; charge_pin=0; initial=sample_calls; chrg_read(NULL); chrg_read(NULL);
@@ -189,6 +200,7 @@ static void test_idle_sampling(void) {
     for(int n=0;n<6;n++) chrg_read(NULL);
     assert(sample_calls==initial+6 && bat_is_low());
     sample_result=1; chrg_read(NULL); assert(!bat_has_reading());
+    assert(diag_failures==1 && diag_raw==0);
     sample_result=0; settings.bat_mode=false; adc_sample=768; initial=sample_calls;
     for(int n=0;n<6;n++) chrg_read(NULL);
     assert(sample_calls==initial+6 && bat_get_voltage_mv()==2700);
