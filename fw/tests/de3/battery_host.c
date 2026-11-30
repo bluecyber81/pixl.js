@@ -54,6 +54,7 @@ void runtime_diag_power_sample(uint16_t mv, bool valid, bool lipo, bool charging
 /* ACTUAL_BATTERY_INCLUDE */
 static void changed(void) { callbacks++; }
 static void reset(bool lipo) {
+    chrg_set_idle_policy(NULL); last_raw_mv=0;
     memset(&chrg, 0, sizeof(chrg));
     sample_valid = sample_lipo = mode_initialized = low_voltage = false;
     filtered_mv_q8 = voltage_mv = charge_candidate = charge_samples = 0;
@@ -170,7 +171,31 @@ static void test_fixed_point_calibration(void) {
     }
     puts("PASS 2046 ADC codes exactly match original rounded float calibration");
 }
+static bool allow_idle;
+static bool fake_idle(void) { return allow_idle; }
+static void test_idle_sampling(void) {
+    reset(true); adc_sample=800; allow_idle=true; chrg_set_idle_policy(fake_idle); chrg_init();
+    /* Cold/charge settling uses real samples; then every second tick skips. */
+    chrg_read(NULL); chrg_read(NULL); int initial=sample_calls, pin=gpio_reads;
+    for(int n=0;n<20;n++) chrg_read(NULL);
+    assert(sample_calls-initial==10 && gpio_reads-pin==20);
+    /* Leaving desktop/radio idle forces an immediate next real sample. */
+    allow_idle=false; initial=sample_calls; chrg_read(NULL); assert(sample_calls==initial+1);
+    allow_idle=true; charge_pin=0; initial=sample_calls; chrg_read(NULL); chrg_read(NULL);
+    assert(sample_calls==initial+2 && get_stats());
+    charge_pin=1; chrg_read(NULL); chrg_read(NULL); adc_sample=650;
+    /* A real low sample stops adaptive skips before the filter catches up. */
+    allow_idle=false; chrg_read(NULL); allow_idle=true; initial=sample_calls;
+    for(int n=0;n<6;n++) chrg_read(NULL);
+    assert(sample_calls==initial+6 && bat_is_low());
+    sample_result=1; chrg_read(NULL); assert(!bat_has_reading());
+    sample_result=0; settings.bat_mode=false; adc_sample=768; initial=sample_calls;
+    for(int n=0;n<6;n++) chrg_read(NULL);
+    assert(sample_calls==initial+6 && bat_get_voltage_mv()==2700);
+    puts("PASS opt-in stable high LiPo idle 20 ticks/10 ADC, charger/active/low/failure/CR2032 return to 1s");
+}
 int main(void) {
+    test_idle_sampling();
     test_fixed_point_calibration();
     test_measurement_modes(); test_filter_thresholds(); test_adc_failures(); test_charging_and_callbacks();
     test_diagnostic_sampling();

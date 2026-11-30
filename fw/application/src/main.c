@@ -136,6 +136,18 @@ static bool is_emulating_app(mini_app_launcher_t *p_launcher) {
            id == MINI_APP_ID_BLE;
 }
 
+#ifdef BOARD_LCD
+static bool battery_idle_policy(void) {
+    mini_app_inst_t *inst = mini_app_launcher()->p_main_app_inst;
+    /* Explicit LCD idle dim setting only; never slow the file manager,
+     * emulators, radio mini-apps, recovery, or active input. */
+    return inst && inst->p_app->id == MINI_APP_ID_DESKTOP &&
+           settings_get_lcd_dim() && nrf_pwr_mgmt_dim_window(settings_lcd_dim_idle_seconds()) &&
+           ble_link_state_get() == BLE_LINK_INACTIVE && !ble_miniapp_radio_busy() &&
+           !ntag_emu_save_pending() && !vfs_packed_recovery_required();
+}
+#endif
+
 // #define SPI_FLASH
 
 /**
@@ -453,6 +465,7 @@ int main(void) {
     mini_app_launcher_init(p_launcher, wakeup_reason);
 #ifdef BOARD_LCD
     app_switch2_wake_on_boot(wakeup_reason);
+    chrg_set_idle_policy(battery_idle_policy);
 #endif
 #if defined(PIXL_RUNTIME_DIAGNOSTICS)
     runtime_diag_startup_mark(STARTUP_LAUNCHER_DONE, startup_elapsed_ms(startup_started));

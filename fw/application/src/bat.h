@@ -26,6 +26,8 @@ bool bat_is_low(void);
 void chrg_init(void);
 bool get_stats(void);
 void chrg_set_callback(chrg_data_cb_t cb);
+/* Optional foreground-only policy; NULL retains one ADC conversion per second. */
+void chrg_set_idle_policy(bool (*policy)(void));
 
 
 #endif /* BAT_H_ */

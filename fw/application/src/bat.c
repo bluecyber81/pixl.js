@@ -29,6 +29,12 @@ static int32_t filtered_mv_q8;
 static uint16_t voltage_mv;
 static uint8_t charge_candidate;
 static uint8_t charge_samples;
+/* Only the LCD desktop installs a fresh foreground idle policy. A skipped
+ * conversion is allowed at most once between real conversions. */
+static bool (*idle_policy)(void);
+static bool idle_skipped;
+static uint16_t last_raw_mv;
+void chrg_set_idle_policy(bool (*policy)(void)) { idle_policy = policy; idle_skipped = false; }
 
 static void saadc_callback(nrf_drv_saadc_evt_t const *p_event) { (void)p_event; }
 
@@ -115,6 +121,18 @@ static void bat_measure(void) {
         }
     }
 
+    /* The charger pin is still read/debounced each second. Never slow a
+     * low, charging, changing, invalid, CR2032 or actively used device.
+     * Both the most recent real sample and filtered voltage must be high
+     * and agree. With a one-second timer, max conversion spacing is 2 s. */
+    if (idle_policy && !idle_skipped && !changed_mode && sample_valid && lipo &&
+        charge && chrg.stats && charge_samples >= 2 && !low_voltage &&
+        voltage_mv >= 3950u && last_raw_mv >= 3950u &&
+        last_raw_mv <= voltage_mv + 20u && voltage_mv <= last_raw_mv + 20u && idle_policy()) {
+        idle_skipped = true;
+        return;
+    }
+    idle_skipped = false;
     nrf_saadc_value_t adc_value = 0;
     if (!bat_read_adc(lipo, &adc_value)) {
         sample_valid = false;
@@ -127,6 +145,7 @@ static void bat_measure(void) {
     uint32_t raw = (uint32_t)adc_value;
     uint16_t millivolts = (uint16_t)(lipo ? (raw * 13059u + 1280u) / 2560u
                                          : (raw * 225u + 32u) / 64u);
+    last_raw_mv = millivolts;
     bat_update_voltage(millivolts, !sample_valid);
     sample_valid = true;
 }
