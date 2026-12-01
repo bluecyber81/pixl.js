@@ -1,5 +1,6 @@
 const APP = '/pixl.js/test/mobile-local/app/';
-const VERSION = '3.69.0-beta.15';
+const VERSION = '3.69.0-beta.16';
+const PREVIOUS_15_HASH = '8287422e2e813d3e72323b645ec9202f9b161daf6bc964c60dc4958dde9e9bc4';
 const PREVIOUS_14_HASH = '9dacd435956fc5670a8f2af5b3114f051127956630811512f95a2baf4779b1c8';
 const PREVIOUS_13_HASH = '5e4a4de188369d4c8e6b19eeba8f52228d6455d70f67926737507ade4a348468';
 const PREVIOUS_12_HASH = '69d1c805a410476d0f2f864579ed19495babaf6ce7f91049448149625eaee99a';
@@ -9,8 +10,8 @@ const PREVIOUS_8_HASH = '57389190a012dafee12ab2dc350f8d9d91d7a4a6e45d0e73254a793
 const PREVIOUS_7_HASH = '63de4d699a216273907d9f8b1fef840014c1424ce650b95d422aa9cd84b58623';
 const PREVIOUS_6_HASH = 'b0d2b285a857a06a211a5a4118b3281c5c7d5f56c492cf654a2dc2e4f484e75e';
 const PREVIOUS_HASH = '7af09f854a14913602b45b5e6931af63b1e90579da823afaa8a57599820732c8';
-const HASH = '8287422e2e813d3e72323b645ec9202f9b161daf6bc964c60dc4958dde9e9bc4';
-const SIZE = 18905858;
+const HASH = 'e428a4128762c9e6c989468cfed1041eedfd592c9082820be259b723a85b19cf';
+const SIZE = 18923662;
 const META = 'allmiibo-mobile-local-pointer-v1';
 const PREFIX = 'allmiibo-mobile-local-app-';
 const ORIGIN = globalThis.location?.origin;
@@ -20,13 +21,13 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
 const validName = name => typeof name === 'string' && /^[A-Za-z0-9._@+/-]+$/.test(name) && name.split('/').every(p=>p && p!=='.' && p!=='..') && !['sw.js','__local_active__'].includes(name);
 const mime = name => ({'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.json':'application/json','.wasm':'application/wasm','.zip':'application/zip','.txt':'text/plain; charset=utf-8','.md':'text/plain; charset=utf-8'})[name.slice(name.lastIndexOf('.'))] || 'application/octet-stream';
 export async function importPackage(file, {origin=ORIGIN,storage=caches,progress=()=>{}}={}) {
-  assert(file && file.size===SIZE,'Das ist nicht die aktuelle Beta.15-Handy-Datei (Dateigröße).');
+  assert(file && file.size===SIZE,'Das ist nicht die aktuelle '+VERSION+'-Handy-Datei (Dateigröße).');
   const packed = await file.arrayBuffer();
   assert(await digest(packed)===HASH,'Datei beschädigt oder falsche Version (SHA-256).');
   const json = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   assert(json.length<=32*1024*1024,'Paket ist zu groß.');
   const p=JSON.parse(json);
-  assert(p.schema===1 && p.application==='allmiibo-dateimanager' && p.version===VERSION && p.base===APP && Array.isArray(p.files) && p.files.length===430,'Falsches Handy-Paket.');
+  assert(p.schema===1 && p.application==='allmiibo-dateimanager' && p.version===VERSION && p.base===APP && Array.isArray(p.files) && p.files.length===433,'Falsches Handy-Paket.');
   const seen=new Set();
   for (const f of p.files) { assert(validName(f.path) && !seen.has(f.path) && Number.isSafeInteger(f.bytes) && f.bytes>=0 && /^[a-f0-9]{64}$/.test(f.sha256) && typeof f.data==='string','Ungültige Paketdatei.'); seen.add(f.path); }
   assert(seen.has('index.html') && seen.has('release.json'),'Startdatei fehlt.');
@@ -52,7 +53,7 @@ export async function activePackage({origin=ORIGIN,storage=caches}={}) {
   const meta=await storage.open(META); const entry=await meta.match(pointer(origin));
   const name=entry?await entry.text():'';
   if (!/^allmiibo-mobile-local-app-[a-f0-9]{64}-[a-f0-9-]{36}$/.test(name)) return false;
-  const activeVersion=name.startsWith(PREFIX+HASH+'-')?VERSION:name.startsWith(PREFIX+PREVIOUS_14_HASH+'-')?'3.69.0-beta.14':name.startsWith(PREFIX+PREVIOUS_13_HASH+'-')?'3.69.0-beta.13':name.startsWith(PREFIX+PREVIOUS_12_HASH+'-')?'3.69.0-beta.12':name.startsWith(PREFIX+PREVIOUS_10_HASH+'-')?'3.69.0-beta.10':name.startsWith(PREFIX+PREVIOUS_9_HASH+'-')?'3.69.0-beta.9':name.startsWith(PREFIX+PREVIOUS_8_HASH+'-')?'3.69.0-beta.8':name.startsWith(PREFIX+PREVIOUS_7_HASH+'-')?'3.69.0-beta.7':name.startsWith(PREFIX+PREVIOUS_6_HASH+'-')?'3.69.0-beta.6':name.startsWith(PREFIX+PREVIOUS_HASH+'-')?'3.69.0-beta.5':null;
+  const activeVersion=name.startsWith(PREFIX+HASH+'-')?VERSION:name.startsWith(PREFIX+PREVIOUS_15_HASH+'-')?'3.69.0-beta.15':name.startsWith(PREFIX+PREVIOUS_14_HASH+'-')?'3.69.0-beta.14':name.startsWith(PREFIX+PREVIOUS_13_HASH+'-')?'3.69.0-beta.13':name.startsWith(PREFIX+PREVIOUS_12_HASH+'-')?'3.69.0-beta.12':name.startsWith(PREFIX+PREVIOUS_10_HASH+'-')?'3.69.0-beta.10':name.startsWith(PREFIX+PREVIOUS_9_HASH+'-')?'3.69.0-beta.9':name.startsWith(PREFIX+PREVIOUS_8_HASH+'-')?'3.69.0-beta.8':name.startsWith(PREFIX+PREVIOUS_7_HASH+'-')?'3.69.0-beta.7':name.startsWith(PREFIX+PREVIOUS_6_HASH+'-')?'3.69.0-beta.6':name.startsWith(PREFIX+PREVIOUS_HASH+'-')?'3.69.0-beta.5':null;
   if(!activeVersion || !(await storage.has(name))) return false;
   const cache=await storage.open(name);
   const release=await cache.match(new URL(APP+'release.json',origin).href);
@@ -64,7 +65,7 @@ export async function workerReady() {
   assert(isSecureContext && 'serviceWorker' in navigator && 'caches' in globalThis,'Bitte HTTPS in Chrome verwenden.');
   // register() can resolve while a previous Worker is still active. Its old
   // global-pointer behavior must not serve a newly imported package mid-tab.
-  const script=APP+'sw.js?v=369beta15';
+  const script=APP+'sw.js?v=369beta16';
   const reg=await navigator.serviceWorker.register(script,{scope:APP,updateViaCache:'none'});
   const expected=new URL(script,ORIGIN).href;
   for(let i=0;i<100;i++){if(reg.active?.state==='activated' && reg.active.scriptURL===expected)return;await new Promise(r=>setTimeout(r,150));}
@@ -73,7 +74,7 @@ export async function workerReady() {
 if(typeof document!=='undefined') {
   const status=document.getElementById('status'), file=document.getElementById('package'), open=document.getElementById('open');
   const show=text=>status.textContent=text;
-  const check=async()=>{await workerReady();const active=await activePackage();open.disabled=!active;show(!active?'Einmal die heruntergeladene Beta.15-Handy-Datei auswählen.':active===VERSION?'Beta.15 ist bereit. Du kannst den Dateimanager öffnen.':active+' ist noch verfügbar. Für das Update Beta.15 auswählen.');};
+  const check=async()=>{await workerReady();const active=await activePackage();open.disabled=!active;show(!active?'Einmal die heruntergeladene '+VERSION+'-Handy-Datei auswählen.':active===VERSION?VERSION+' ist bereit. Du kannst den Dateimanager öffnen.':active+' ist noch verfügbar. Für das Update '+VERSION+' auswählen.');};
   check().catch(e=>show(e.message));
   file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;file.disabled=true;open.disabled=true;try{await workerReady();await importPackage(f,{progress:(i,n)=>show(`Lokal gespeichert: ${i} von ${n} Dateien`)});show('Import erfolgreich. Jetzt Dateimanager öffnen.');open.disabled=false;}catch(e){show(e.message);try{open.disabled=!(await activePackage());}catch{}}finally{file.disabled=false;file.value='';}});
   open.addEventListener('click',async()=>{try{await workerReady();assert(await activePackage(),'Handy-Datei zuerst auswählen.');location.href=APP;}catch(e){show(e.message);}});
