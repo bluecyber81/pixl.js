@@ -27,6 +27,9 @@ class PinnedGcTests(unittest.TestCase):
         catalogue = HERE / 'packed_catalog_bounded_de395.c'
         generated = template.read_text().replace(
             '/* CATALOGUE_FIXTURE */', catalogue.read_text().split('static void compare_case(')[0])
+        # This regression observes normal-mode collection. Dedicated recovery
+        # tests bind the real global mode and prove collection is suppressed.
+        generated += '\nbool vfs_packed_read_only(void) { return false; }\n'
         with tempfile.TemporaryDirectory(prefix='packed-gc-pinned-de399-') as tmp:
             folder = Path(tmp)
             unit = folder / 'gc_pinned.c'

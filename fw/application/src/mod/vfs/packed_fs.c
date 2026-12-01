@@ -75,6 +75,7 @@ struct pfs {
   uint8_t read_cache[PFS_CACHE_SIZE], prog_cache[PFS_CACHE_SIZE], lookahead[64],
       copy[PFS_CACHE_SIZE];
   uint8_t gc_state;
+  bool read_only; /* Existing tail padding; preserve cache alignment and object size. */
 #if defined(BOARD_LCD) && (defined(PIXL_RUNTIME_DIAGNOSTICS) || defined(PIXL_TEST_DIAGNOSTICS))
   bool gc_result_known;
   int32_t gc_last_result;
@@ -304,6 +305,8 @@ static bool descendant(const char *path, const char *parent) {
 static int ready(pfs_t *fs, bool write) {
   if (!fs || !fs->mounted)
     return LFS_ERR_BADF;
+  if (write && fs->read_only)
+    return PFS_ERR_READ_ONLY;
   if (write && (fs->poisoned || fs->transaction))
     return LFS_ERR_IO;
   return 0;
@@ -916,7 +919,7 @@ static bool needs_collection(const pfs_t *fs) {
 /* Maintenance is best effort after publication. An I/O failure still poisons
  * subsequent writes, but cannot turn a durable commit into a retryable failure. */
 static void maintain(pfs_t *fs) {
-  if (fs->gc_state == GC_PENDING && fs->mounted && !fs->poisoned &&
+  if (!fs->read_only && fs->gc_state == GC_PENDING && fs->mounted && !fs->poisoned &&
       !fs->transaction && !fs->writer)
     (void)collect(fs);
 }
@@ -991,6 +994,13 @@ bool pfs_get_import_identity(const pfs_t *fs, uint8_t out[32]) {
 }
 bool pfs_mounted(const pfs_t *fs) { return fs && fs->mounted; }
 bool pfs_poisoned(const pfs_t *fs) { return !fs || fs->poisoned; }
+bool pfs_read_only(const pfs_t *fs) { return fs && fs->read_only; }
+int pfs_lock_read_only(pfs_t *fs) {
+  if (!fs) return LFS_ERR_INVAL;
+  if (fs->writer || fs->transaction) return BUSY;
+  fs->read_only = true;
+  return 0;
+}
 bool pfs_import_pending(const pfs_t *fs) {
   return !fs || !fs->mounted || fs->current.pending != 0;
 }
@@ -1129,6 +1139,7 @@ int pfs_mount(pfs_t *fs) {
   return 0;
 }
 int pfs_format(pfs_t *fs) {
+  if (fs && fs->read_only) return PFS_ERR_READ_ONLY;
   if (!fs)
     return LFS_ERR_INVAL;
   int r = pfs_unmount(fs);
@@ -1877,6 +1888,7 @@ uint32_t pfs_generation(const pfs_t *fs) {
 int pfs_file_set_meta(pfs_file_t *file, const uint8_t meta[PFS_META_SIZE]) {
   if (!file || !file->writing || !meta || file->commit_started)
     return LFS_ERR_BADF;
+  if (file->h.fs->read_only) return PFS_ERR_READ_ONLY;
   if (file->h.fs->poisoned)
     return LFS_ERR_IO;
   memcpy(file->info.meta, meta, PFS_META_SIZE);
@@ -1902,6 +1914,7 @@ lfs_ssize_t pfs_write(pfs_file_t *file, const void *buffer, lfs_size_t size) {
   if (!file || !file->writing || (size && !buffer))
     return LFS_ERR_BADF;
   pfs_t *fs = file->h.fs;
+  if (fs->read_only) return PFS_ERR_READ_ONLY;
   if (fs->poisoned)
     return LFS_ERR_IO;
   if (file->flags & LFS_O_APPEND) {
@@ -1954,6 +1967,7 @@ int pfs_close(pfs_file_t *file) {
     detach(&file->h, !r);
     return r;
   }
+  if (fs->read_only) return PFS_ERR_READ_ONLY;
   if (fs->poisoned)
     return LFS_ERR_IO;
 #ifdef PIXL_SAVE_PHASES

@@ -15,6 +15,11 @@
 #include "string.h"
 #include "utils2.h"
 #include "mini_app_launcher.h"
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+#include "vfs_packed_runtime.h"
+#include "df_proto_vfs.h"
+#include "cache.h"
+#endif
 #if defined(BOARD_LCD)
 #include "app_timer.h"
 #endif
@@ -85,6 +90,10 @@ void system_cancel_reset(void) {
 }
 
 bool enter_dfu(void) {
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+    /* A protected backup session must be exited explicitly before updating. */
+    if (vfs_packed_read_only()) return false;
+#endif
     /* No flag mutation, transport teardown or reset before the app is saved. */
     if (!system_prepare_reset()) return false;
     /* CLR takes a bit mask: zero clears nothing. Preserve unrelated bits 1/2. */
@@ -117,5 +126,20 @@ bool system_reboot(void) {
     system_cancel_reset();
     return false;
 }
+
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+bool system_leave_read_only_recovery(void) {
+    if (!vfs_packed_read_only() || !df_proto_vfs_is_idle() ||
+        !vfs_packed_handles_idle() || !system_prepare_reset()) return false;
+    /* Explicit confirmed exit only. The live HAL/core locks are never lifted.
+     * A failed reset restores retention before returning to the recovery UI. */
+    cache_request_read_only(false);
+    ret_code_t err = sd_nvic_SystemReset();
+    cache_request_read_only(true);
+    NRF_LOG_ERROR("Recovery exit reset returned: %u", (unsigned)err);
+    system_cancel_reset();
+    return false;
+}
+#endif
 
 void go_sleep() { nrf_pwr_mgmt_shutdown(NRF_PWR_MGMT_SHUTDOWN_GOTO_SYSOFF); }

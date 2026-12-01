@@ -1,0 +1,225 @@
+/* Reconstructed recovery qualification: real PackedFS/VFS/persist/runtime,
+ * bounded synthetic NOR and modeled HAL. Never uses a physical device. */
+static unsigned ro_prog_attempts, ro_erase_attempts;
+static bool model_locked, retained_request;
+#define main previous_contract_main
+#include CONTRACT
+#undef main
+#define put32 runtime_put32
+#include RUNTIME_SOURCE
+#undef put32
+
+void hal_spi_flash_lock_writes(void) { model_locked = true; }
+bool hal_spi_flash_writes_locked(void) { return model_locked; }
+bool cache_read_only_requested(void) { return retained_request; }
+
+static uint8_t protected_image[NOR_BYTES];
+static unsigned checks, interruption_checks;
+static void observed_start(void) {
+    memcpy(protected_image, media.disk, NOR_BYTES);
+    nor_reset_observation(&media);
+    ro_prog_attempts = ro_erase_attempts = 0;
+}
+static void unchanged(void) {
+    REQUIRE(!memcmp(protected_image, media.disk, NOR_BYTES));
+    REQUIRE(media.stats.programs == 0 && media.stats.erases == 0);
+    REQUIRE(ro_prog_attempts == 0 && ro_erase_attempts == 0);
+    ++checks;
+}
+static void power_reset(void) {
+    /* A reset discards RAM handles without calling mutating cleanup. */
+    for (unsigned i=0;i<128;i++) if (owners[i]) { free(owners[i]); owners[i]=NULL; }
+    live=0; store=NULL; read_only_recovery=false; model_locked=false;
+    read_only_journal_state=0; read_only_journal_result=0;
+    vfs_persist_unmounted(driver());
+    read_fail_at=fail_at=0; nor_disarm(&media);
+}
+static int protected_mount(void) {
+    REQUIRE(vfs_packed_begin_read_only()==VFS_OK);
+    retained_request=true;
+    REQUIRE(vfs_packed_read_only() && model_locked);
+    int r=driver()->mount();
+    if (!r) { REQUIRE(pfs_read_only(store)); vfs_packed_probe_read_only_journal(); }
+    return r;
+}
+static void mutations_rejected(void) {
+    vfs_file_t f={0};uint8_t digest[32]={9};
+    uint64_t revision=vfs_packed_revision();
+    unsigned reads=read_calls;
+    REQUIRE(driver()->format()==VFS_ERR_READONLY);
+    REQUIRE(driver()->open_file("/new",&f,VFS_MODE_CREATE|VFS_MODE_WRITEONLY)==VFS_ERR_READONLY);
+    REQUIRE(!f.handle);
+    REQUIRE(driver()->write_file_data("/saved",old_data,4)==VFS_ERR_READONLY);
+    REQUIRE(driver()->create_dir("/new-dir")==VFS_ERR_READONLY);
+    REQUIRE(driver()->remove_file("/saved")==VFS_ERR_READONLY);
+    REQUIRE(driver()->remove_dir("/dir")==VFS_ERR_READONLY);
+    REQUIRE(driver()->rename_file("/saved","/other")==VFS_ERR_READONLY);
+    REQUIRE(driver()->rename_dir("/dir","/other")==VFS_ERR_READONLY);
+    REQUIRE(driver()->update_file_meta("/saved",meta,128)==VFS_ERR_READONLY);
+    REQUIRE(vfs_persist_recover(driver())==VFS_ERR_READONLY);
+    REQUIRE(vfs_persist_write_meta(driver(),"/saved",old_data,4,meta)==VFS_ERR_READONLY);
+    REQUIRE(vfs_packed_bind_import(digest)==VFS_ERR_READONLY);
+    REQUIRE(vfs_packed_finish_import()==VFS_ERR_READONLY);
+    REQUIRE(read_calls==reads && revision==vfs_packed_revision());
+    if (pfs_mounted(store)) {
+        REQUIRE(pfs_format(store)==PFS_ERR_READ_ONLY);
+        REQUIRE(pfs_gc(store)==PFS_ERR_READ_ONLY);
+        REQUIRE(pfs_create_small(store,"/small",old_data,4)==PFS_ERR_READ_ONLY);
+        REQUIRE(pfs_mkdir(store,"/direct")==PFS_ERR_READ_ONLY);
+        REQUIRE(pfs_setattr(store,"/saved",meta)==PFS_ERR_READ_ONLY);
+        REQUIRE(pfs_replace(store,"/saved",old_data,4,meta)==PFS_ERR_READ_ONLY);
+        REQUIRE(pfs_remove(store,"/saved",false)==PFS_ERR_READ_ONLY);
+        pfs_small_item_t item={"/bulk",old_data,4};
+        REQUIRE(pfs_create_small_group(store,pfs_generation(store),&item,1)==PFS_ERR_READ_ONLY);
+    }
+    unchanged();
+}
+static void read_backup(void) {
+    uint64_t revision=vfs_packed_revision();
+    vfs_dir_t dir={0};vfs_obj_t obj;
+    REQUIRE(driver()->open_dir("/",&dir)==0);
+    unsigned files=0;int r;
+    while ((r=driver()->read_dir(&dir,&obj))==0) {
+        if (obj.type!=VFS_TYPE_REG) continue;
+        char path[64]="/";strcat(path,obj.name);
+        vfs_file_t f={0};REQUIRE(driver()->open_file(path,&f,VFS_MODE_READONLY)==0);
+        size_t bytes=0;int n;while((n=driver()->read_file(&f,check,sizeof(check)))>0)bytes+=(size_t)n;
+        REQUIRE(n==0 && bytes==obj.size);
+        REQUIRE(driver()->close_file(&f)==0);++files;
+    }
+    REQUIRE(r==VFS_ERR_EOF && driver()->close_dir(&dir)==0 && files>0);
+    REQUIRE(revision==vfs_packed_revision() && !pfs_poisoned(store));
+    unchanged();
+}
+static void healthy(void) {
+    baseline();observed_start();REQUIRE(protected_mount()==0);
+    mutations_rejected();read_backup();
+    for (unsigned i=0;i<8;i++) { REQUIRE(driver()->umount()==0); REQUIRE(driver()->mount()==0);read_backup(); }
+    uint8_t snapshot[16]; REQUIRE(vfs_packed_read_only_diagnostic(snapshot,16));
+    REQUIRE(!memcmp(snapshot,"PXRO",4) && snapshot[4]==1 && snapshot[5]==16);
+    REQUIRE(snapshot[6]==31 && snapshot[7]==1 && snapshot[12]==1);
+    drop();power_reset();REQUIRE(retained_request);REQUIRE(protected_mount()==0);read_backup();
+    puts("PASS early lock, all public mutations, raw/core mutations, full read/metadata walk, 8 remounts and retained reset");
+}
+static void pinned(unsigned kind) {
+    baseline();reset_baseline();
+    pfs_file_t *f=NULL;pfs_dir_t *d=NULL;
+    if(kind==1) REQUIRE(pfs_opendir(store,"/",&d)==0);
+    else REQUIRE(pfs_open(store,"/saved",LFS_O_RDONLY,&f)==0);
+    REQUIRE(pfs_replace(store,"/saved",new_data,2048,meta)==2048);
+    REQUIRE(vfs_packed_begin_read_only()==VFS_ERR_FAIL); /* no late product switch */
+    REQUIRE(!model_locked && !vfs_packed_read_only());
+    REQUIRE(pfs_lock_read_only(store)==0);hal_spi_flash_lock_writes();observed_start();
+    if(kind==1) REQUIRE(pfs_closedir(d)==0);
+    else {
+        REQUIRE(pfs_read(f,check,2048)==2048 && !memcmp(check,old_data,2048));
+        REQUIRE((kind==2?pfs_abort(f):pfs_close(f))==0);
+    }
+    REQUIRE(!pfs_poisoned(store));unchanged();read_backup();
+    puts("PASS last obsolete pin close/closedir/abort without maintenance or poisoning");
+}
+static void unavailable(unsigned corrupt) {
+    nor_init(&media);if(corrupt)memset(media.disk,0,NOR_BYTES);
+    observed_start();REQUIRE(protected_mount()!=0);REQUIRE(!driver()->mounted());
+    vfs_stat_t status={0};REQUIRE(driver()->stat(&status)==0 && !status.avaliable);
+    vfs_dir_t d={0};REQUIRE(driver()->open_dir("/",&d)==VFS_ERR_NODEV);
+    mutations_rejected();unchanged();
+    puts("PASS unavailable medium remains unavailable, never formatted or empty success");
+}
+typedef struct { uint32_t magic,exists,size,data_crc;char path[64];uint8_t meta[128];uint32_t crc; } journal_record;
+typedef struct { uint32_t magic,old_crc,new_crc;char path[64];uint32_t crc; } journal_pending;
+static void make_record(const char *path, journal_record *record,const uint8_t *bytes) {
+    pfs_file_t *f;
+    record->crc=~lfs_crc(~0u,record,offsetof(journal_record,crc));
+    REQUIRE(pfs_open(store,path,LFS_O_WRONLY|LFS_O_CREAT,&f)==0);
+    REQUIRE(pfs_write(f,record,sizeof(*record))==sizeof(*record));
+    REQUIRE(pfs_write(f,bytes,record->size)==record->size);
+    REQUIRE(pfs_close(f)==0);
+}
+static void journal(unsigned which) {
+    baseline();reset_baseline();
+    journal_record old={.magic=0x31524750,.exists=1,.size=4}, next=old;
+    strcpy(old.path,"/saved");strcpy(next.path,"/saved");
+    old.data_crc=~lfs_crc(~0u,old_data,4); next.data_crc=~lfs_crc(~0u,new_data,4);
+    if(which!=3)make_record("/.pixl_txn_old",&old,old_data);
+    if(which!=2 && which!=3)make_record("/.pixl_txn_new",&next,new_data);
+    journal_pending p={.magic=0x31545050,.old_crc=old.crc,.new_crc=next.crc};strcpy(p.path,"/saved");
+    p.crc=~lfs_crc(~0u,&p,offsetof(journal_pending,crc));
+    if(which==4)p.crc^=1;
+    REQUIRE(pfs_replace(store,"/.pixl_txn_pending",&p,sizeof(p),meta)==sizeof(p));
+    drop();observed_start();REQUIRE(protected_mount()==0);
+    REQUIRE(read_only_journal_state==(which==1?2:which==2?3:4));
+    REQUIRE((read_only_journal_result==0)==(which==1||which==2));
+    REQUIRE(driver()->read_file_data("/saved",check,sizeof(check))==2048);
+    REQUIRE(!memcmp(check,old_data,2048)); /* NEW is inspected, never applied. */
+    mutations_rejected();read_backup();
+    puts("PASS legacy journal inspection preserves marker, old/new records and canonical data");
+}
+static void full_medium(void) {
+    baseline();reset_baseline();
+    lfs_file_t f;struct lfs_file_config cfg={0};uint8_t cache[256];cfg.buffer=cache;
+    REQUIRE(lfs_file_opencfg(&store->lfs,&f,"/physical-filler",LFS_O_WRONLY|LFS_O_CREAT,&cfg)==0);
+    int n;unsigned count=0;
+    while((n=lfs_file_write(&store->lfs,&f,old_data,2048))==2048) {
+        ++count;
+        int synced=lfs_file_sync(&store->lfs,&f);
+        if(synced<0) { n=synced;break; }
+    }
+    REQUIRE(n==LFS_ERR_NOSPC && count>800);
+    f.flags |= LFS_F_ERRED;REQUIRE(lfs_file_close(&store->lfs,&f)==0);
+    REQUIRE(lfs_fs_size(&store->lfs)>=500);
+    drop();observed_start();REQUIRE(protected_mount()==0);read_backup();mutations_rejected();
+    puts("PASS full NOR without write/erase; existing data remains readable");
+}
+static void allocation_and_read_failures(void) {
+    baseline();observed_start();REQUIRE(vfs_packed_begin_read_only()==0);
+    fail_at=alloc_calls+1;REQUIRE(driver()->mount()==VFS_ERR_NOMEM);unchanged();
+    fail_at=0;REQUIRE(driver()->mount()==0);read_backup();
+    fail_at=alloc_calls+1;vfs_file_t f={0};
+    REQUIRE(driver()->open_file("/saved",&f,VFS_MODE_READONLY)==VFS_ERR_NOMEM && !f.handle);
+    fail_at=0;read_backup();
+    read_fail_at=read_calls+1;int n=driver()->read_file_data("/saved",check,sizeof(check));
+    REQUIRE(n<0);read_fail_at=0;unchanged();
+    drop();REQUIRE(driver()->mount()==0);read_backup();
+    puts("PASS allocation/read failure and retry preserve complete image");
+}
+static void forbidden_activation(void) {
+    baseline();reset_baseline();pfs_file_t *f;
+    REQUIRE(pfs_open(store,"/saved",LFS_O_WRONLY,&f)==0);
+    REQUIRE(pfs_lock_read_only(store)<0 && !pfs_read_only(store));
+    REQUIRE(pfs_abort(f)==0);store->transaction=true;
+    REQUIRE(pfs_lock_read_only(store)<0 && !pfs_read_only(store));store->transaction=false;
+    REQUIRE(pfs_lock_read_only(store)==0 && pfs_lock_read_only(store)==0);
+    puts("PASS writer/transaction forbid activation; repeat lock is harmless");
+}
+static void interrupted_prior_write(void) {
+    baseline();reset_baseline();nor_reset_observation(&media);
+    REQUIRE(pfs_replace(store,"/saved",new_data,2048,meta)==2048);
+    unsigned events=media.stats.event_count;drop();
+    for(volatile unsigned mode=NOR_CUT_AFTER;mode<=NOR_TORN_HALF;mode++)for(volatile unsigned at=1;at<=events;at++) {
+        power_reset();memcpy(media.disk,saved,NOR_BYTES);REQUIRE(driver()->mount()==0);
+        jmp_buf cut; nor_arm(&media,(enum nor_fault_mode)mode,at,&cut);
+        if(!setjmp(cut)) (void)pfs_replace(store,"/saved",new_data,2048,meta);
+        REQUIRE(media.fault_triggered);
+        power_reset();observed_start();
+        int mounted=protected_mount();
+        if(!mounted) {
+            int n=driver()->read_file_data("/saved",check,sizeof(check));
+            REQUIRE(n==2048 && (!memcmp(check,old_data,2048)||!memcmp(check,new_data,2048)));
+        } else REQUIRE(!driver()->mounted());
+        mutations_rejected();unchanged();++interruption_checks;
+    }
+    printf("PASS %u interrupted-prior-write images, every actual NOR event in complete/torn modes\n",interruption_checks);
+}
+int main(int argc,char **argv) {
+    REQUIRE(argc==2);for(unsigned i=0;i<2048;i++){old_data[i]=(uint8_t)(i*13);new_data[i]=(uint8_t)(i*37+7);}
+    memset(meta,0,128);int scenario=atoi(argv[1]);
+    if(scenario==0)healthy();else if(scenario<=3)pinned((unsigned)scenario-1);
+    else if(scenario<=5)unavailable((unsigned)scenario-4);
+    else if(scenario<=9)journal((unsigned)scenario-5);
+    else if(scenario==10)full_medium();else if(scenario==11)allocation_and_read_failures();
+    else if(scenario==12)forbidden_activation();else if(scenario==13)interrupted_prior_write();
+    else REQUIRE(0);
+    power_reset();REQUIRE(live==0);
+    printf("{\"scenario\":%d,\"passed\":true,\"unchangedImageChecks\":%u,\"interruptions\":%u,\"liveAtEnd\":0}\n",scenario,checks,interruption_checks);
+}

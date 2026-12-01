@@ -904,12 +904,25 @@ void df_proto_handler_vfs_storage_diag(df_event_t *evt) {
  * All attributes (including unknown TLVs and padding) are copied verbatim. */
 static void df_proto_handler_vfs_storage_info(df_event_t *evt) {
     if (evt->type != DF_EVENT_DATA_RECEVIED) return;
-#if defined(BOARD_LCD) && (defined(PIXL_RUNTIME_DIAGNOSTICS) || defined(PIXL_TEST_DIAGNOSTICS)) && defined(VFS_PACKED_LFS_ENABLE)
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
     if (!evt->df->status && !evt->df->chunk && evt->df->length == 2 &&
-        evt->df->data[0] == 'E' && evt->df->data[1] == 2) {
+        evt->df->data[0] == 'E' && (evt->df->data[1] == 3
+#if defined(PIXL_RUNTIME_DIAGNOSTICS) || defined(PIXL_TEST_DIAGNOSTICS)
+        || evt->df->data[1] == 2
+#endif
+        )) {
         df_frame_t out = {0};
-        if (!vfs_packed_gc_diagnostic(out.data, sizeof(out.data))) { send_error(evt->df->cmd); return; }
-        OUT_FRAME_WITH_DATA_0(out, evt->df->cmd, DF_STATUS_OK, VFS_PACKED_GC_DIAGNOSTIC_SIZE);
+        bool available;
+        uint8_t length = VFS_PACKED_READ_ONLY_SIZE;
+#if defined(PIXL_RUNTIME_DIAGNOSTICS) || defined(PIXL_TEST_DIAGNOSTICS)
+        if (evt->df->data[1] == 2) {
+            length = VFS_PACKED_GC_DIAGNOSTIC_SIZE;
+            available = vfs_packed_gc_diagnostic(out.data, sizeof(out.data));
+        } else
+#endif
+            available = vfs_packed_read_only_diagnostic(out.data, sizeof(out.data));
+        if (!available) { send_error(evt->df->cmd); return; }
+        OUT_FRAME_WITH_DATA_0(out, evt->df->cmd, DF_STATUS_OK, length);
         df_core_send_frame(&out);
         return;
     }
@@ -929,6 +942,7 @@ static void df_proto_handler_vfs_storage_info(df_event_t *evt) {
     /* Old clients validate the known flag mask strictly. The new capability
      * appears only after the explicit extended request [drive,1]. */
     out.data[4] = extended && evt->df->data[0] == 'E' ? 15 : 7;
+    if (vfs_packed_read_only()) out.data[4] &= (uint8_t)~10u;
 #elif defined(VFS_LFS_ENABLE)
     out.data[2] = 2;
     out.data[4] = 7; /* raw read/write; mount never autoformats */
@@ -1161,6 +1175,7 @@ static void df_proto_handler_vfs_import_state(df_event_t *evt) {
     if (drive != 'E' || !get_driver_by_label(drive) || operation > 3 ||
         evt->df->length != (operation == 3 ? 34 : 2)) { send_error(evt->df->cmd); return; }
     if (operation != 0) {
+        if (vfs_packed_read_only()) { send_vfs_error(evt->df->cmd, VFS_ERR_READONLY); return; }
         vfs_driver_t *driver = get_driver_by_label(drive);
         if (!driver->mounted() || !df_proto_vfs_is_idle() || !vfs_packed_handles_idle()) {
             send_vfs_error(evt->df->cmd, RUNTIME_DIAG_BAD_STATE); return;

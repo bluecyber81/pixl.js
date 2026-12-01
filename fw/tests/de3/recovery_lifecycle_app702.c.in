@@ -1,0 +1,121 @@
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#define CHECK(x) do { if(!(x)) { fprintf(stderr,"CHECK %d: %s\n",__LINE__,#x); exit(71); } } while(0)
+#define NRF_SUCCESS 0
+#define NRF_ERROR_INVALID_PARAM 7
+#define NRF_ERROR_INVALID_STATE 8
+#define VFS_OK 0
+#define POWER_RAM_POWER_S0RETENTION_Msk 1
+#define POWER_RAM_POWER_S1RETENTION_Msk 2
+#define BUTTON_1 0
+#define BUTTON_3 2
+#define BUTTONS_ACTIVE_STATE 0
+#define BUTTON_PULL 1
+#define BTN_ID_SLEEP 1
+#define NRF_POWER_RESETREAS_NFC_MASK 16
+#define NRF_POWER_RESETREAS_LPCOMP_MASK 32
+#define NRF_PWR_MGMT_EVT_PREPARE_WAKEUP 1
+#define MINI_APP_EXIT_SLEEP 2
+#define NRF_LOG_INFO(...) do {} while(0);
+#define NRF_LOG_DEBUG(...) ((void)0)
+#define NRF_LOG_WARNING(...) ((void)0)
+#define APP_ERROR_CHECK(v) CHECK((v)==NRF_SUCCESS)
+typedef uint32_t ret_code_t;
+typedef int nrf_pwr_mgmt_evt_t;
+typedef struct { uint8_t bytes[32]; } ntag_t;
+typedef struct { int32_t enabled,id;ntag_t ntag;uint8_t retain_data[16]; } cache_data_t;
+typedef struct { int lcd_backlight,sleep_timeout_sec; } settings_data_t;
+const ntag_t default_ntag215={{4,2,7}};
+static cache_data_t m_cache_data;
+static int32_t m_cache_crc32;
+static volatile uint32_t m_read_only_magic,m_read_only_inverse;
+static bool m_retention_ready,m_miniapp_sleep_pending;
+static uintptr_t model_start=0x20003ff0u,model_end=0x20004020u;
+static unsigned svc_count,svc_fail_at,retained_masks[8],cancel_shutdown,exit_prepares,ble_closes,app_sleeps,ui_deinit,flash_sleeps,settings_saves,nfc_calls,cache_cleans,tag_activations,cleared_reset,gpio_calls,gpio_delay,begin_calls;
+static bool read_only,recovery,exit_ready=true,radio_busy,app_sleep_ok=true;
+static int gpio_mode;
+static uint32_t reset_reason;
+static settings_data_t settings;
+static ret_code_t sd_power_ram_power_set(uint8_t bank,uint32_t mask){CHECK(bank<8);svc_count++;if(svc_count==svc_fail_at)return NRF_ERROR_INVALID_STATE;retained_masks[bank]|=mask;return NRF_SUCCESS;}
+static uint32_t crc32_compute(const uint8_t*d,size_t n,void*p){(void)d;(void)n;(void)p;return 0x1234;}
+@CACHE@
+static bool vfs_packed_read_only(void){return read_only;}
+static bool vfs_packed_recovery_required(void){return recovery;}
+static int vfs_packed_begin_read_only(void){begin_calls++;read_only=recovery=true;return VFS_OK;}
+static void nrf_gpio_cfg_input(int pin,int pull){(void)pin;CHECK(pull==BUTTON_PULL);}
+static int nrf_gpio_pin_read(int pin){(void)pin;gpio_calls++;if(gpio_mode==1)return 0;if(gpio_mode==2)return gpio_calls<=2?0:1;return 1;}
+static void nrf_delay_ms(unsigned ms){CHECK(ms==5);gpio_delay++;}
+static settings_data_t*settings_get_data(void){return &settings;}
+static void nrf_pwr_mgmt_cancel_shutdown(void){cancel_shutdown++;}
+static void*mini_app_launcher(void){return NULL;}
+static bool mini_app_launcher_prepare_exit(void*p,int reason){(void)p;CHECK(reason==MINI_APP_EXIT_SLEEP);exit_prepares++;return exit_ready;}
+static void mini_app_launcher_cancel_exit(void*p){(void)p;}
+static void ble_remote_shutdown(void){ble_closes++;}
+static void ble_disable(void){ble_closes++;}
+static void ble_process_pending(void){}
+static bool ble_miniapp_radio_busy(void){return radio_busy;}
+static bool mini_app_launcher_sleep(void*p){(void)p;app_sleeps++;return app_sleep_ok;}
+static cache_data_t*cache_get_data(void){return &m_cache_data;}
+static ntag_t*ntag_emu_get_current_tag(void){static ntag_t current;return &current;}
+static int settings_save(void){settings_saves++;return NRF_ERROR_INVALID_STATE;}
+static void*mui(void){return NULL;}
+static void mui_deinit(void*p){(void)p;ui_deinit++;}
+static void hal_spi_flash_sleep(void){flash_sleeps++;}
+static int bsp_board_button_idx_to_pin(int button){return button;}
+static int bsp_wakeup_button_enable(int button){(void)button;return NRF_SUCCESS;}
+static int bsp_nfc_sleep_mode_prepare(void){nfc_calls++;return NRF_SUCCESS;}
+static void bsp_board_leds_off(void){}
+static uint32_t nrf_power_resetreas_get(void){return reset_reason;}
+static void nrf_power_resetreas_clear(uint32_t rr){CHECK(rr==reset_reason);cleared_reset++;}
+static bool tag_helper_valid_default_slot(void){nfc_calls++;return false;}
+static bool tag_emulation_init(void){nfc_calls++;return true;}
+static bool tag_emulation_active_data_ready(void){return true;}
+static void hal_nfc_set_nrfx_irq_enable(bool v){(void)v;nfc_calls++;}
+static void tag_emulation_sense_run(void){nfc_calls++;}
+static int ntag_emu_init(const ntag_t*p){CHECK(p==&default_ntag215);nfc_calls++;return NRF_SUCCESS;}
+static bool cache_valid(void){return true;}
+static void cache_clean(void){cache_cleans++;}
+static void ntag_emu_set_tag(ntag_t*p){(void)p;tag_activations++;}
+@MAIN@
+int main(int argc,char**argv){
+ CHECK(argc==2);unsigned test=atoi(argv[1]);
+ if(test<=5){
+  if(test==1)gpio_mode=1;
+  if(test==2)gpio_mode=2;
+  if(test==3)m_read_only_magic=READ_ONLY_MAGIC;
+  if(test==4)m_read_only_inverse=~READ_ONLY_MAGIC;
+  if(test==5){cache_request_read_only(true);cache_request_read_only(false);CHECK(!cache_read_only_requested());}
+  CHECK(select_read_only_before_storage()==NRF_SUCCESS);
+  bool wanted=test==1||test==3||test==4;CHECK(read_only==wanted&&recovery==wanted&&cache_read_only_requested()==wanted&&begin_calls==wanted);
+  CHECK(gpio_delay==(test==1||test==2));
+ }else if(test==6||test==7){
+  read_only=recovery=true;cache_request_read_only(true);memset(&m_cache_data,0x55,sizeof(m_cache_data));cache_data_t before=m_cache_data;
+  svc_fail_at=test==6?1:2;CHECK(!shutdown_handler(NRF_PWR_MGMT_EVT_PREPARE_WAKEUP));
+  CHECK(!m_retention_ready&&!exit_prepares&&!ble_closes&&!app_sleeps&&!ui_deinit&&!flash_sleeps&&!settings_saves);
+  CHECK(!memcmp(&before,&m_cache_data,sizeof(before))&&cache_read_only_requested()&&cancel_shutdown==1);
+  unsigned first=svc_count;svc_fail_at=first+1;CHECK(!shutdown_handler(NRF_PWR_MGMT_EVT_PREPARE_WAKEUP));CHECK(!m_retention_ready&&svc_count==first+1&&cancel_shutdown==2);
+  svc_fail_at=0;CHECK(shutdown_handler(NRF_PWR_MGMT_EVT_PREPARE_WAKEUP));CHECK(m_retention_ready&&svc_count==first+3);
+  CHECK(exit_prepares==1&&ble_closes==2&&app_sleeps==1&&ui_deinit==1&&flash_sleeps==1&&settings_saves==1&&!nfc_calls);
+  CHECK(!m_cache_data.enabled&&!memcmp(&m_cache_data.ntag,&default_ntag215,sizeof(ntag_t))&&cache_read_only_requested());
+  CHECK(retained_masks[1]==2&&retained_masks[2]==1);unsigned n=svc_count;CHECK(cache_save()==NRF_SUCCESS&&svc_count==n);
+ }else if(test==8){
+  read_only=recovery=true;cache_request_read_only(true);exit_ready=false;CHECK(!shutdown_handler(NRF_PWR_MGMT_EVT_PREPARE_WAKEUP));
+  CHECK(m_retention_ready&&svc_count==2&&exit_prepares==1&&!ble_closes&&!ui_deinit&&cancel_shutdown==1);
+  exit_ready=true;CHECK(shutdown_handler(NRF_PWR_MGMT_EVT_PREPARE_WAKEUP));CHECK(svc_count==2&&cache_read_only_requested());
+ }else if(test==9){
+  read_only=recovery=true;cache_request_read_only(true);radio_busy=true;CHECK(!shutdown_handler(NRF_PWR_MGMT_EVT_PREPARE_WAKEUP));CHECK(m_miniapp_sleep_pending&&!app_sleeps&&!ui_deinit&&svc_count==2);
+  radio_busy=false;CHECK(shutdown_handler(NRF_PWR_MGMT_EVT_PREPARE_WAKEUP));CHECK(svc_count==2&&cache_read_only_requested()&&!nfc_calls);
+ }else if(test==10){
+  read_only=recovery=true;cache_request_read_only(true);reset_reason=NRF_POWER_RESETREAS_NFC_MASK;CHECK(check_wakeup_src()==reset_reason);
+  CHECK(cleared_reset==1&&!nfc_calls&&!cache_cleans&&!tag_activations&&cache_read_only_requested());
+  prepare_storage_recovery_ui();CHECK(settings.lcd_backlight==30&&settings.sleep_timeout_sec==180);
+ }else if(test==11){
+  model_end=0x20010001u;CHECK(cache_prepare_retention()==NRF_ERROR_INVALID_PARAM&&!m_retention_ready&&!svc_count);
+  model_end=0x20004020u;CHECK(cache_prepare_retention()==NRF_SUCCESS&&m_retention_ready&&svc_count==2);
+ }
+ printf("PASS Recovery lifecycle scenario %u\n",test);return 0;
+}

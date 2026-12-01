@@ -7,6 +7,10 @@
 #include "i18n/language.h"
 #include "mui_list_view.h"
 #include "mui_alloc.h"
+#if defined(BOARD_LCD)
+#include "mini_app_launcher.h"
+#include "mini_app_registry.h"
+#endif
 #include "nrf_log.h"
 #include "ntag_emu.h"
 #include "ntag_store.h"
@@ -22,6 +26,10 @@
 
 APP_TIMER_DEF(m_amiibo_gen_delay_timer);
 static uint32_t m_generate_generation;
+#if defined(BOARD_LCD)
+static bool m_generate_timer_ready;
+static volatile bool m_generate_armed;
+#endif
 
 static bool amiibo_scene_amiibo_detail_reload_files(app_amiibo_t *app);
 
@@ -117,13 +125,66 @@ static void ntag_gen(void *p_context) {
     err_code = amiibo_helper_rand_amiibo_uuid(ntag_current);
     if (err_code == NRF_SUCCESS) {
         ntag_emu_set_tag(&app->ntag);
+#if defined(BOARD_LCD)
+        amiibo_uid_notice_clear(&app->p_amiibo_detail_view->uid_notice);
+#endif
         mui_update(mui());
     } else {
         ntag_emu_set_tag(&app->ntag);
+#if defined(BOARD_LCD)
+        amiibo_uid_notice_show(&app->p_amiibo_detail_view->uid_notice);
+#endif
     }
 }
 
+#if defined(BOARD_LCD)
+static void ntag_gen_retry(void *context) {
+    app_amiibo_t *app = context;
+    amiibo_uid_notice_t *notice = &app->p_amiibo_detail_view->uid_notice;
+    if (!amiibo_uid_notice_active(notice) || !notice->retry_requested) return;
+    notice->retry_requested = false;
+    ntag_gen(app);
+}
+
+static void ntag_gen_timer(void *token) {
+    /* The timer carries the immutable owner generation, never a freed app
+     * pointer. An old callback cannot borrow a later arm's generation. */
+    uint32_t generation = (uint32_t)(uintptr_t)token;
+    if (!m_generate_armed || generation != m_generate_generation) return;
+    m_generate_armed = false;
+    void *context = mini_app_launcher_get_app_handle(mini_app_launcher(), MINI_APP_ID_AMIIBO);
+    ntag_emu_request_action(ntag_gen, context, generation);
+}
+
+static void ntag_gen_timer_init(void) {
+    m_generate_armed = false;
+    m_generate_timer_ready = app_timer_create(&m_amiibo_gen_delay_timer,
+        APP_TIMER_MODE_SINGLE_SHOT, ntag_gen_timer) == NRF_SUCCESS;
+}
+
+static void ntag_gen_stop(void) {
+    m_generate_armed = false;
+    /* Failure to cancel a timer cannot re-enable its guarded callback. */
+    if (m_generate_timer_ready) (void)app_timer_stop(m_amiibo_gen_delay_timer);
+}
+
+static void ntag_gen_schedule(app_amiibo_t *app) {
+    m_generate_armed = false;
+    if (!m_generate_timer_ready || app_timer_stop(m_amiibo_gen_delay_timer) != NRF_SUCCESS) {
+        amiibo_uid_notice_show(&app->p_amiibo_detail_view->uid_notice);
+        return;
+    }
+    m_generate_generation = ntag_emu_get_generation();
+    m_generate_armed = true;
+    if (app_timer_start(m_amiibo_gen_delay_timer, APP_TIMER_TICKS(1000),
+                        (void *)(uintptr_t)m_generate_generation) != NRF_SUCCESS) {
+        m_generate_armed = false;
+        amiibo_uid_notice_show(&app->p_amiibo_detail_view->uid_notice);
+    }
+}
+#else
 static void ntag_gen_timer(void *context) { ntag_emu_request_action(ntag_gen, context, m_generate_generation); }
+#endif
 
 static void ntag_update(app_amiibo_t *app, ntag_t *p_ntag) {
     amiibo_detail_view_t *p_amiibo_detail_view = app->p_amiibo_detail_view;
@@ -191,14 +252,22 @@ static void ntag_update_cb(ntag_event_type_t type, void *context, ntag_t *p_ntag
     app_amiibo_t *app = context;
 
     if (type == NTAG_EVENT_TYPE_WRITTEN) {
+#if defined(BOARD_LCD)
+        ntag_gen_stop();
+#else
         app_timer_stop(m_amiibo_gen_delay_timer);
+#endif
         ntag_update(app, p_ntag);
     } else if (type == NTAG_EVENT_TYPE_READ) {
         settings_data_t *p_settings = settings_get_data();
         if (p_settings->auto_gen_amiibo) {
+#if defined(BOARD_LCD)
+            if (!amiibo_uid_notice_active(&app->p_amiibo_detail_view->uid_notice)) ntag_gen_schedule(app);
+#else
             app_timer_stop(m_amiibo_gen_delay_timer);
             m_generate_generation = ntag_emu_get_generation();
             app_timer_start(m_amiibo_gen_delay_timer, APP_TIMER_TICKS(1000), app);
+#endif
         }
     }
     if (!settings_get_data()->auto_gen_amiibo && ntag_emu_session_used() && !ntag_emu_save_pending())
@@ -303,6 +372,12 @@ static bool amiibo_scene_amiibo_detail_reload_files(app_amiibo_t *app) {
 
 static void app_amiibo_detail_view_on_event(amiibo_detail_view_event_t event, amiibo_detail_view_t *p_view) {
     app_amiibo_t *app = p_view->user_data;
+#if defined(BOARD_LCD)
+    if (event == AMIIBO_DETAIL_VIEW_EVENT_UID_RETRY) {
+        ntag_emu_request_action(ntag_gen_retry, app, ntag_emu_get_generation());
+        return;
+    }
+#endif
     if (event == AMIIBO_DETAIL_VIEW_EVENT_MENU) {
         mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, AMIIBO_SCENE_AMIIBO_DETAIL_MENU);
     } else if (event == AMIIBO_DETAIL_VIEW_EVENT_UPDATE) {
@@ -349,11 +424,25 @@ void amiibo_scene_amiibo_detail_on_enter(void *user_data) {
 
     mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, AMIIBO_VIEW_ID_DETAIL);
 
+#if defined(BOARD_LCD)
+    ntag_gen_timer_init();
+    amiibo_uid_notice_clear(&app->p_amiibo_detail_view->uid_notice);
+    if (!m_generate_timer_ready && settings_get_data()->auto_gen_amiibo)
+        amiibo_uid_notice_show(&app->p_amiibo_detail_view->uid_notice);
+#else
     int32_t err_code = app_timer_create(&m_amiibo_gen_delay_timer, APP_TIMER_MODE_SINGLE_SHOT, ntag_gen_timer);
     APP_ERROR_CHECK(err_code);
+#endif
 }
 
 void amiibo_scene_amiibo_detail_on_exit(void *user_data) {
     ntag_emu_set_update_cb(NULL, NULL);
+#if defined(BOARD_LCD)
+    ntag_gen_stop();
+    m_generate_timer_ready = false;
+    app_amiibo_t *app = user_data;
+    amiibo_uid_notice_clear(&app->p_amiibo_detail_view->uid_notice);
+#else
     app_timer_stop(m_amiibo_gen_delay_timer);
+#endif
 }

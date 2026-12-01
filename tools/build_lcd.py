@@ -34,6 +34,23 @@ EXCLUDED_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".p8", ".jks", ".keystore"}
 EXCLUDED_TREES = ("fw/components/chameleon-ultra/firmware/nrf52_sdk", "fw/components/chameleon-ultra/software")
 
 
+def checked_budget(export, destination, binary_bytes, minimum, record):
+    """Keep a rejected link inspectable, without exporting a usable package."""
+    try:
+        return check_budget((export / "pixljs.map").read_text(), binary_bytes,
+                            min_flash_reserve=minimum)
+    except ValueError:
+        diagnostics = {}
+        for original, name in (("pixljs.map", "FAILED_LINKER.map"), ("pixljs.out", "FAILED_LINKER.out")):
+            target = destination / name
+            shutil.copyfile(export / original, target)
+            diagnostics[name] = sha256(target)
+        record["failed_link_diagnostics_only"] = diagnostics
+        # The unchanged caller records failure. No BIN, HEX, signature or OTA
+        # passes this gate; diagnostic ELF is only for local map/ARM analysis.
+        raise
+
+
 def sha256(path):
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -342,8 +359,8 @@ cp fw/_build/production-inputs.json fw/_build/pixljs.bin fw/_build/pixljs.hex fw
                 raise RuntimeError("Missing or ambiguous application source ID in image")
             record["source_id_sha256"] = source_id
             record["source_input_count"] = len(inputs)
-            record["linker_budget"] = check_budget((export / "pixljs.map").read_text(), len(binary),
-                                                   min_flash_reserve=args.min_flash_reserve)
+            record["linker_budget"] = checked_budget(export, destination, len(binary),
+                                                      args.min_flash_reserve, record)
             record["artifacts_sha256"] = hashes
             matches = hashes["pixljs.bin"] == RELEASE_BIN_SHA256
             record["matches_archived_release_binary"] = matches

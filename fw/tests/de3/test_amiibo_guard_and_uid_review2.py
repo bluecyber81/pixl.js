@@ -41,13 +41,14 @@ NAVIGATION = r'''
 #define string_get_cstr(s) (s)
 enum { INPUT_KEY_LEFT, INPUT_KEY_CENTER, INPUT_KEY_RIGHT };
 enum { INPUT_TYPE_PRESS, INPUT_TYPE_RELEASE, INPUT_TYPE_SHORT, INPUT_TYPE_LONG, INPUT_TYPE_REPEAT };
-enum { AMIIBO_DETAIL_VIEW_EVENT_UPDATE, AMIIBO_DETAIL_VIEW_EVENT_MENU };
+enum { AMIIBO_DETAIL_VIEW_EVENT_UPDATE, AMIIBO_DETAIL_VIEW_EVENT_MENU, AMIIBO_DETAIL_VIEW_EVENT_UID_RETRY };
 enum { AMIIBO_SCENE_AMIIBO_DETAIL_MENU = 2 };
 typedef struct { unsigned key, type; } mui_input_event_t;
 typedef struct { void *user_data; } mui_view_t;
 typedef unsigned amiibo_detail_view_event_t;
 typedef struct amiibo_detail_view_s {
     uint8_t info_page;
+    unsigned uid_notice; /* dormant notification boundary; separately covered by test_uid_notice_failure */
     uint16_t focus,max_ntags,note_offset,note_total;
     int8_t navigate_direction;
     void *user_data;
@@ -59,6 +60,13 @@ typedef struct {
     void *p_scene_dispatcher;
     amiibo_detail_view_t *p_amiibo_detail_view;
 } app_amiibo_t;
+/* This older navigation fixture keeps the new notification inactive. The
+ * new source-bound suite executes its real active, redraw and retry paths. */
+static bool amiibo_uid_notice_active(unsigned*p){(void)p;return false;}
+static bool amiibo_uid_notice_retry_input(unsigned*p,mui_input_event_t*e){(void)p;(void)e;return false;}
+static void ntag_gen_retry(void*p){(void)p;}
+static uint32_t ntag_emu_get_generation(void){return 1;}
+static void ntag_emu_request_action(void(*a)(void*),void*c,uint32_t g){(void)a;(void)c;(void)g;}
 static bool allow=true,load_ok=true;
 static unsigned scans,loads,menus;
 static bool amiibo_info_input(uint8_t*p,mui_input_event_t*e) {(void)p;(void)e;return false;}

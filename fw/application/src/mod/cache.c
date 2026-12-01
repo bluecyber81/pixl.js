@@ -27,6 +27,20 @@ extern uint8_t __stop_noinit;
 
 static __attribute__((section(".noinit"))) cache_data_t m_cache_data;
 static __attribute__((section(".noinit"))) int32_t m_cache_crc32;
+#ifdef BOARD_LCD
+static __attribute__((section(".noinit"))) volatile uint32_t m_read_only_magic;
+static __attribute__((section(".noinit"))) volatile uint32_t m_read_only_inverse;
+#define READ_ONLY_MAGIC UINT32_C(0x524f4e52)
+bool cache_read_only_requested(void) {
+    /* A reset between either aligned store stays fail-closed. A coincidental
+     * marker only requests extra protection, never authorizes a write. */
+    return m_read_only_magic == READ_ONLY_MAGIC || m_read_only_inverse == ~READ_ONLY_MAGIC;
+}
+void cache_request_read_only(bool enabled) {
+    m_read_only_magic = enabled ? READ_ONLY_MAGIC : 0;
+    m_read_only_inverse = enabled ? ~READ_ONLY_MAGIC : 0;
+}
+#endif
 
 static size_t cache_noinit_size(void) {
     uintptr_t start = (uintptr_t)&__start_noinit;
@@ -56,6 +70,18 @@ static uint32_t cache_enable_retention(uintptr_t start, uintptr_t end) {
     }
     return NRF_SUCCESS;
 }
+
+#ifdef BOARD_LCD
+/* The noinit interval is fixed at link time. POWERSET only adds retention;
+ * after success the late cache save cannot fail a second peripheral request. */
+static bool m_retention_ready;
+int32_t cache_prepare_retention(void) {
+    if (m_retention_ready) return NRF_SUCCESS;
+    int32_t result = cache_enable_retention((uintptr_t)&__start_noinit, (uintptr_t)&__stop_noinit);
+    if (result == NRF_SUCCESS) m_retention_ready = true;
+    return result;
+}
+#endif
 
 void cache_invalidate(void) {
     /* Existing retained field, no new RAM or layout. A volatile aligned store
@@ -89,7 +115,11 @@ int32_t cache_save() {
     m_cache_crc32 = crc32_compute((const uint8_t *)&m_cache_data, sizeof(cache_data_t), NULL);
     NRF_LOG_INFO("Cache data: enabled = %d, id = %d", m_cache_data.enabled, m_cache_data.id);
 
+#ifdef BOARD_LCD
+    return cache_prepare_retention();
+#else
     return cache_enable_retention((uintptr_t)&__start_noinit, (uintptr_t)&__stop_noinit);
+#endif
 }
 
 cache_data_t *cache_get_data() {

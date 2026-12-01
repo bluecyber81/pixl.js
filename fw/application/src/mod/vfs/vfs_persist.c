@@ -236,24 +236,59 @@ static int32_t apply_record(const char *name, const record_t *record) {
     if (result != VFS_OK) return result;
     return verify_file(record->path, record->size, record->data_crc, record->meta);
 }
-static int32_t recover_locked(void) {
+/* Inspection and normal replay use the same validated selection. Only the
+ * caller that holds mutation permission may apply or clear the record. */
+static int32_t select_record(record_t *record, const char **name, uint8_t *state) {
+    *state = 5;
+    *name = NULL;
     pending_t pending;
     int32_t result = read_pending(&pending);
-    if (result == VFS_ERR_NOOBJ) return VFS_OK;
-    if (result != VFS_OK) return result;
-    record_t record;
-    const char *name = NEW_RECORD;
-    result = read_record(name, &record, pending.new_crc, pending.path);
-    /* An I/O failure is not proof of corruption. Never turn it into rollback. */
-    if (result == VFS_ERR_CRPT || result == VFS_ERR_NOOBJ) {
-        name = OLD_RECORD;
-        result = read_record(name, &record, pending.old_crc, pending.path);
+    if (result == VFS_ERR_NOOBJ) { *state = 1; result = VFS_OK; }
+    else if (result == VFS_OK) {
+        *name = NEW_RECORD;
+        result = read_record(*name, record, pending.new_crc, pending.path);
+        if (result == VFS_OK) *state = 2;
+        else if (result == VFS_ERR_CRPT || result == VFS_ERR_NOOBJ) {
+            /* An I/O error is not corruption and must never select OLD. */
+            *name = OLD_RECORD;
+            result = read_record(*name, record, pending.old_crc, pending.path);
+            if (result == VFS_OK) *state = 3;
+        }
     }
-    if (result != VFS_OK) return result;
+    if (result == VFS_ERR_CRPT || result == VFS_ERR_NOOBJ) *state = 4;
+    return result;
+}
+int32_t vfs_persist_inspect(vfs_driver_t *driver, uint8_t *state) {
+    if (!state) return VFS_ERR_FAIL;
+    *state = 5;
+    if (!driver || driver != public_fs || !raw_fs || busy || external_writers)
+        return VFS_ERR_FAIL;
+    busy = true;
+    record_t record;
+    const char *name;
+    int32_t result = select_record(&record, &name, state);
+    busy = false;
+    return result;
+}
+static bool protected_recovery(void) {
+#ifdef VFS_PACKED_LFS_ENABLE
+    return vfs_packed_read_only();
+#else
+    return false;
+#endif
+}
+static int32_t recover_locked(void) {
+    if (protected_recovery()) return VFS_ERR_READONLY;
+    record_t record;
+    const char *name;
+    uint8_t state;
+    int32_t result = select_record(&record, &name, &state);
+    if (result != VFS_OK || !name) return result;
     result = apply_record(name, &record);
     return result == VFS_OK ? clear_pending() : result;
 }
 int32_t vfs_persist_recover(vfs_driver_t *driver) {
+    if (protected_recovery()) return VFS_ERR_READONLY;
     if (!driver || driver != public_fs || !raw_fs) return VFS_ERR_UNSUPT;
     if (busy || external_writers) return VFS_ERR_FAIL;
     busy = true;
@@ -262,6 +297,7 @@ int32_t vfs_persist_recover(vfs_driver_t *driver) {
     return result;
 }
 int32_t vfs_persist_before_mutation(const vfs_driver_t *driver, const char *path) {
+    if (protected_recovery()) return VFS_ERR_READONLY;
     if (!path || vfs_persist_reserved(path) || strcmp(path, "/") == 0) return VFS_ERR_FAIL;
     if (driver != public_fs || !raw_fs) return VFS_OK;
     if (busy) return VFS_ERR_FAIL;
@@ -292,6 +328,7 @@ int32_t vfs_persist_writer_begin(const vfs_driver_t *driver, const char *path) {
 }
 #ifdef PIXL_GROUP_CREATE_ENABLE
 int32_t vfs_persist_writer_begin_clean(const vfs_driver_t *driver, int32_t (*absent)(const char *)) {
+    if (protected_recovery()) return VFS_ERR_READONLY;
     if (driver != public_fs || !raw_fs || busy || external_writers) return VFS_ERR_FAIL;
     busy = true;
     int32_t result = absent(PENDING_FILE);
@@ -419,6 +456,7 @@ static int32_t write_locked(const char *path, const void *data, size_t size, con
 #endif
 int32_t vfs_persist_write_meta(vfs_driver_t *driver, const char *path, const void *data, size_t size,
                                const uint8_t *meta) {
+    if (protected_recovery()) return VFS_ERR_READONLY;
     if (!driver || driver != public_fs || !raw_fs) return VFS_ERR_UNSUPT;
     if (!valid_path(path)) return VFS_ERR_MAXNM;
     if (size > VFS_PERSIST_MAX_DATA || (size && !data)) return VFS_ERR_UNSUPT;

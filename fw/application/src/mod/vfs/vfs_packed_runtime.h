@@ -38,6 +38,17 @@ bool vfs_packed_handles_idle(void);
 bool vfs_packed_gc_diagnostic(uint8_t *out, size_t capacity);
 #endif
 
+#ifdef BOARD_LCD
+/* Dedicated read-only rescue is selected before mount, not the import latch. */
+bool vfs_packed_read_only(void);
+int32_t vfs_packed_begin_read_only(void);
+void vfs_packed_probe_read_only_journal(void);
+#define VFS_PACKED_READ_ONLY_SIZE 16u
+bool vfs_packed_read_only_diagnostic(uint8_t *out, size_t capacity);
+#else
+static inline bool vfs_packed_read_only(void) { return false; }
+#endif
+
 /* Boot/format recovery is deliberately latched until restart, even after the
  * client has finished importing. Default RAM settings must never overwrite
  * the successfully restored persistent settings before they are reloaded. */
@@ -46,6 +57,7 @@ void vfs_packed_latch_recovery(void);
 int32_t vfs_packed_layout(uint8_t drive, uint8_t out[72]);
 void vfs_packed_import_status(uint8_t drive, uint8_t out[40]);
 #else
+static inline bool vfs_packed_read_only(void) { return false; }
 static inline bool vfs_packed_recovery_required(void) { return false; }
 static inline void vfs_packed_latch_recovery(void) {}
 #endif

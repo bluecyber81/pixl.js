@@ -17,6 +17,9 @@
 static void amiibolink_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
 
     amiibolink_view_t *p_amiibolink_view = p_view->user_data;
+#if defined(BOARD_LCD)
+    if (amiibo_uid_notice_draw(&p_amiibolink_view->uid_notice, p_canvas)) return;
+#endif
     ntag_t *ntag = ntag_emu_get_current_tag();
     char buff[64];
 
@@ -94,6 +97,13 @@ static void amiibolink_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) 
 
 static void amiibolink_view_on_input(mui_view_t *p_view, mui_input_event_t *event) {
     amiibolink_view_t *p_amiibolink_view = p_view->user_data;
+#if defined(BOARD_LCD)
+    if (amiibo_uid_notice_active(&p_amiibolink_view->uid_notice)) {
+        if (amiibo_uid_notice_retry_input(&p_amiibolink_view->uid_notice, event) && p_amiibolink_view->event_cb)
+            p_amiibolink_view->event_cb(AMIIBOLINK_VIEW_EVENT_UID_RETRY, p_amiibolink_view);
+        return;
+    }
+#endif
     if(event->type != INPUT_TYPE_SHORT){
         return;
     }

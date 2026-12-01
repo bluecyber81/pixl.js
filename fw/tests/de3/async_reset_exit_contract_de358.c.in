@@ -8,6 +8,8 @@
 
 #define VFS_OK 0
 #define VFS_ERR_FAIL -5
+#define VFS_ERR_READONLY -30
+static bool vfs_packed_read_only(void) { return false; }
 #define RUNTIME_DIAG_BAD_REQUEST -101
 #define RUNTIME_DIAG_BAD_STATE -102
 typedef enum { VFS_DRIVE_INT, VFS_DRIVE_EXT } vfs_drive_t;

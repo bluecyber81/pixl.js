@@ -1,0 +1,157 @@
+/* Production callbacks + production UID transaction + production NTAG engine.
+ * SDK RNG/crypto/timer/display are deterministic fault-injection boundaries. */
+@ENGINE@
+#include <stdlib.h>
+#include <stddef.h>
+#define CHECK(x) do { if (!(x)) { fprintf(stderr,"CHECK %d: %s\n",__LINE__,#x); return 71; } } while(0)
+#define NRF_ERROR_INVALID_DATA 13
+#define NRF_ERROR_NO_MEM 4
+#define NRF_LOG_WARNING(...) ((void)0)
+#define NTAG215_SIZE 540
+#define UUID_SIZE 7
+#define APP_TIMER_TICKS(n) (n)
+#define APP_TIMER_MODE_SINGLE_SHOT 0
+#define MINI_APP_ID_AMIIBO 2
+#define MINI_APP_ID_AMIIBOLINK 4
+#define VFS_MAX_NAME_LEN 48
+#define VFS_OK 0
+#define AMIIBO_SCENE_AMIIBO_DETAIL 1
+#define AMIIBO_SCENE_FILE_BROWSER 2
+#define AMIIBO_SCENE_AMIIBO_DETAIL_MENU 3
+#define AMIIBOLINK_SCENE_MENU 4
+#define BLE_AMIIBOLINK_MODE_CYCLE 0
+#define BLE_AMIIBOLINK_MODE_RANDOM 1
+#define BLE_AMIIBOLINK_MODE_RANDOM_AUTO_GEN 2
+#define string_get_cstr(p) (p)
+#define string_set_str(p,s) ((void)(p),(void)(s))
+#define _T(x) #x
+enum { _L_UID_UPDATE_FAILED, _L_UID_OLD_TAG_KEPT, _L_UID_RETRY, _L_UID_KEEP };
+static const char *getLangString(unsigned id) { static const char *labels[]={"UID_UPDATE_FAILED","UID_OLD_TAG_KEPT","UID_RETRY","UID_KEEP"};return labels[id]; }
+#define u8g2_font_wqy12_t_gb2312a 0
+
+typedef int ble_amiibolink_mode_t;
+typedef char *string_t;
+typedef struct { void *user_data; } mui_view_t;
+typedef struct { unsigned unused; } mui_canvas_t;
+enum { INPUT_KEY_LEFT, INPUT_KEY_CENTER, INPUT_KEY_RIGHT };
+enum { INPUT_TYPE_PRESS, INPUT_TYPE_RELEASE, INPUT_TYPE_SHORT, INPUT_TYPE_LONG, INPUT_TYPE_REPEAT };
+typedef struct { unsigned key, type; } mui_input_event_t;
+static unsigned updates, boundaries, fences, line_count;
+static const char *drawn_lines[4];
+static void *mui(void) { return NULL; }
+static void mui_update(void *m) { (void)m; updates++; }
+static void mui_input_modal_boundary(void) { boundaries++; }
+static void mui_fence_input_after_frame(void) { fences++; }
+static void mui_canvas_set_draw_color(void *c,int n) {(void)c;(void)n;}
+static void mui_canvas_set_font(void *c,int n) {(void)c;(void)n;}
+static void mui_canvas_draw_utf8(void*c,int x,int y,const char*s){(void)c;(void)x;(void)y;assert(line_count<4);drawn_lines[line_count++]=s;}
+@NOTICE@
+@VIEW_HEADER@
+
+static bool keys=true,crypto_ok=true;
+static unsigned rng_error,defaults_error,pack_error,rng_calls,pack_calls,alloc_calls;
+static int amiibo_keys;
+typedef struct { unsigned unused; } db_amiibo_t;
+static const db_amiibo_t *get_amiibo_by_id(uint32_t h,uint32_t t){(void)h;(void)t;static db_amiibo_t v;return &v;}
+static bool amiibo_helper_is_key_loaded(void){return keys;}
+static ret_code_t utils_rand_bytes(uint8_t*out,uint8_t n){rng_calls++;memset(out,0x27,n);return rng_error;}
+static bool nfc3d_amiibo_unpack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;(void)v3;memcpy(out,in,540);return crypto_ok;}
+static ret_code_t nfc3d_amiibo_pack(const void*k,const uint8_t*in,uint8_t*out,bool v3){(void)k;(void)v3;pack_calls++;memcpy(out,in,540);return pack_error;}
+static void amiibo_helper_replace_uuid(uint8_t*out,const uint8_t*id,bool v3){(void)v3;out[1]=id[1];}
+static ret_code_t amiibo_helper_set_defaults(uint8_t*out,const uint8_t*id,bool v3){(void)out;(void)id;(void)v3;return defaults_error;}
+void *__wrap_malloc(size_t n){(void)n;alloc_calls++;return NULL;}
+void *__wrap_calloc(size_t n,size_t s){(void)n;(void)s;alloc_calls++;return NULL;}
+void *__wrap_realloc(void*p,size_t n){(void)p;(void)n;alloc_calls++;return NULL;}
+@HELPER@
+
+static unsigned timer_create_error,timer_stop_error,timer_start_error,timer_starts;
+static unsigned timer_creates,timer_stops;
+static int m_amiibo_gen_delay_timer;
+static uint32_t m_generate_generation;
+static bool m_generate_timer_ready;
+static volatile bool m_generate_armed;
+static void *timer_token;
+static void (*timer_handler)(void *);
+static unsigned app_timer_create(int*id,int mode,void(*cb)(void*)){(void)id;(void)mode;timer_creates++;timer_handler=cb;return timer_create_error;}
+static unsigned app_timer_stop(int id){(void)id;timer_stops++;return timer_stop_error;}
+static unsigned app_timer_start(int id,unsigned ticks,void*context){(void)id;(void)ticks;timer_starts++;timer_token=context;return timer_start_error;}
+static void *active_handle;
+static void *mini_app_launcher(void){return NULL;}
+static void *mini_app_launcher_get_app_handle(void*p,unsigned id){(void)p;(void)id;return active_handle;}
+static bool fail_save;
+static void owner_callback(ntag_event_type_t t,void*c,ntag_t*n){(void)c;(void)n;if(t==NTAG_EVENT_TYPE_WRITTEN && fail_save)ntag_emu_save_failed();}
+static bool amiibo_info_input(uint8_t*p,mui_input_event_t*e){(void)p;(void)e;return false;}
+static unsigned menus,navigations,save_calls;
+static void mui_scene_dispatcher_next_scene(void*p,unsigned n){(void)p;(void)n;menus++;}
+static int mui_scene_dispatcher_current_scene(void*p){(void)p;return AMIIBO_SCENE_AMIIBO_DETAIL;}
+static void ble_disable(void){}
+static void ble_nus_set_handler(void*p,void*c){(void)p;(void)c;}
+typedef struct { bool auto_gen_amiibo; } settings_data_t;
+static settings_data_t settings={true};
+static settings_data_t *settings_get_data(void){return &settings;}
+@APP@
+@CALLBACKS@
+@VIEW_INPUT@
+
+static int run(unsigned mode) {
+    VIEW view={0};APP app={0};app.VIEW_MEMBER=&view;view.user_data=&app;view.event_cb=VIEW_EVENT;
+    active_handle=&app;
+    ntag_t tag;memset(&tag,0x6a,sizeof(tag));tag.type=NTAG_215;tag.data[0]=4;tag.data[1]=0x22;
+    tag.read_only=true;strcpy((char*)tag.notes,"preserve note, metadata and tail");
+    *APP_TAG=&tag; /* substituted to initialization, not retained pointer */
+    CHECK(ntag_emu_set_tag(&tag)&&ntag_emu_set_update_cb(owner_callback,&app));
+    ntag_t before=tag;
+    amiibo_uid_notice_t *notice=&view.uid_notice;
+    mui_view_t ui={&view};mui_canvas_t canvas={0};mui_input_event_t e={INPUT_KEY_CENTER,INPUT_TYPE_SHORT};
+    TIMER_INIT();CHECK(m_generate_timer_ready&&timer_creates==1);
+    if(mode<5) {
+        if(mode==0)rng_error=NRF_ERROR_BUSY;
+        if(mode==1)crypto_ok=false;
+        if(mode==2)defaults_error=NRF_ERROR_NO_MEM;
+        if(mode==3)pack_error=NRF_ERROR_NO_MEM;
+        if(mode==4)keys=false;
+        GENERATE(&app);
+        CHECK(amiibo_uid_notice_active(notice));
+        CHECK(!memcmp(&before,ntag_emu_get_current_tag(),sizeof(before)));
+        CHECK(!memcmp(&before,TAG_POINTER,sizeof(before)));
+        CHECK(!alloc_calls&&!ntag_emu_save_pending());
+        unsigned starts=timer_starts;READ_CALLBACK(NTAG_EVENT_TYPE_READ,&app,ntag_emu_get_current_tag());
+        CHECK(timer_starts==starts); /* no repeated automatic failure storm */
+        line_count=0;CHECK(amiibo_uid_notice_draw(notice,&canvas)&&line_count==4&&fences==1);
+        CHECK(!strcmp(drawn_lines[0],"UID_UPDATE_FAILED")&&!strcmp(drawn_lines[1],"UID_OLD_TAG_KEPT"));
+        keys=crypto_ok=true;rng_error=defaults_error=pack_error=0;
+        VIEW_INPUT(&ui,&e);CHECK(notice->retry_requested);ntag_emu_process_pending();
+        CHECK(!notice->visible&&!notice->retry_requested&&ntag_emu_get_current_tag()->data[1]==0x27);
+        CHECK(!memcmp(before.notes,ntag_emu_get_current_tag()->notes,sizeof(before.notes))&&!alloc_calls);
+    } else if(mode>=5 && mode<=7) {
+        if(mode==5){timer_create_error=NRF_ERROR_NO_MEM;TIMER_INIT();CHECK(!m_generate_timer_ready);}
+        if(mode==6)timer_start_error=NRF_ERROR_NO_MEM;
+        if(mode==7)timer_stop_error=NRF_ERROR_NO_MEM;
+        SCHEDULE(&app);CHECK(amiibo_uid_notice_active(notice)&&!m_generate_armed&&!rng_calls);
+        CHECK(!memcmp(&before,ntag_emu_get_current_tag(),sizeof(before)));
+        line_count=0;CHECK(amiibo_uid_notice_draw(notice,&canvas));
+        VIEW_INPUT(&ui,&e);ntag_emu_process_pending(); /* manual retry needs no timer */
+        CHECK(!notice->visible&&ntag_emu_get_current_tag()->data[1]==0x27&&!alloc_calls);
+    } else if(mode==8 || mode==9) {
+        SCHEDULE(&app);void *old_token=timer_token;
+        if(mode==9){timer_stop_error=NRF_ERROR_NO_MEM;EXIT(&app);CHECK(!m_generate_armed&&!m_generate_timer_ready);timer_handler(old_token);CHECK(!ntag_emu.action&&!rng_calls);timer_stop_error=0;TIMER_INIT();}
+        CHECK(ntag_emu_set_tag(&tag)&&ntag_emu_set_update_cb(owner_callback,&app));
+        SCHEDULE(&app);void *new_token=timer_token;CHECK(old_token!=new_token&&m_generate_armed);
+        timer_handler(old_token);CHECK(m_generate_armed&&!ntag_emu.action&&!rng_calls);
+        timer_handler(new_token);CHECK(!m_generate_armed&&ntag_emu.action&&!rng_calls);
+        ntag_emu_process_pending();CHECK(rng_calls==1);
+        timer_handler(new_token);ntag_emu_process_pending();CHECK(rng_calls==1);
+    } else {
+        rng_error=NRF_ERROR_BUSY;GENERATE(&app);rng_error=0;
+        CHECK(amiibo_uid_notice_active(notice));
+        if(mode==10){VIEW_INPUT(&ui,&e);CHECK(!notice->retry_requested&&!ntag_emu.action);line_count=0;CHECK(amiibo_uid_notice_draw(notice,&canvas));VIEW_INPUT(&ui,&e);ntag_emu_process_pending();CHECK(!notice->visible);}
+        else if(mode==11){line_count=0;amiibo_uid_notice_draw(notice,&canvas);for(unsigned t=0;t<=INPUT_TYPE_REPEAT;t++){if(t==INPUT_TYPE_SHORT)continue;e.type=t;VIEW_INPUT(&ui,&e);CHECK(!notice->retry_requested&&!ntag_emu.action);}e.type=INPUT_TYPE_SHORT;e.key=INPUT_KEY_RIGHT;VIEW_INPUT(&ui,&e);CHECK(!notice->retry_requested&&notice->visible);}
+        else if(mode==12){line_count=0;amiibo_uid_notice_draw(notice,&canvas);ntag_emu.field_on=true;VIEW_INPUT(&ui,&e);CHECK(notice->retry_requested);e.key=INPUT_KEY_LEFT;VIEW_INPUT(&ui,&e);CHECK(!notice->visible&&!notice->retry_requested);unsigned before_calls=rng_calls;ntag_emu.field_on=false;ntag_emu_process_pending();CHECK(rng_calls==before_calls&&!memcmp(&before,ntag_emu_get_current_tag(),sizeof(before)));}
+        else if(mode==13){line_count=0;amiibo_uid_notice_draw(notice,&canvas);ntag_emu.field_on=true;unsigned before_calls=rng_calls;VIEW_INPUT(&ui,&e);ntag_emu_process_pending();CHECK(rng_calls==before_calls&&notice->retry_requested);ntag_emu.field_on=false;ntag_emu_process_pending();CHECK(rng_calls==before_calls+1&&!notice->visible);}
+        else if(mode==14){CHECK(ntag_emu_set_tag(&tag));CHECK(!amiibo_uid_notice_active(notice));VIEW_INPUT(&ui,&e);CHECK(menus==1&&!notice->retry_requested);}
+        else if(mode==15){line_count=0;amiibo_uid_notice_draw(notice,&canvas);VIEW_INPUT(&ui,&e);ntag_emu.dirty=true;ntag_emu.pending=true;ntag_emu.pending_generation=ntag_emu.generation;fail_save=true;ntag_emu_process_pending();CHECK(ntag_emu_save_pending());CHECK(!memcmp(&before,ntag_emu_get_current_tag(),sizeof(before)));fail_save=false;CHECK(ntag_emu_retry_save());VIEW_INPUT(&ui,&e);ntag_emu_process_pending();CHECK(!notice->visible);}
+    }
+    CHECK(!critical_depth&&!alloc_calls);
+    printf("PASS %s scenario %u\n",APP_NAME,mode);return 0;
+}
+int main(int argc,char **argv){CHECK(argc==2);return run((unsigned)atoi(argv[1]));}

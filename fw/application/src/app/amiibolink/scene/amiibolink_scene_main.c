@@ -25,6 +25,10 @@
 
 APP_TIMER_DEF(m_amiibo_gen_delay_timer);
 static uint32_t m_generate_generation;
+#if defined(BOARD_LCD)
+static bool m_generate_timer_ready;
+static volatile bool m_generate_armed;
+#endif
 static uint8_t m_active_index;
 static ble_amiibolink_mode_t m_active_mode;
 static void ntag_update_cb(ntag_event_type_t type, void *context, ntag_t *p_ntag);
@@ -72,7 +76,11 @@ static void ntag_reload_error(app_amiibolink_t *app) {
 static void ntag_generate_cb(void* ctx) {
     app_amiibolink_t *app = ctx;
     if (!amiibo_helper_is_key_loaded()) {
+#if defined(BOARD_LCD)
+        amiibo_uid_notice_show(&app->p_amiibolink_view->uid_notice);
+#else
         amiibolink_scene_amiibo_detail_no_key_msg(app);
+#endif
         return;
     }
 
@@ -83,11 +91,59 @@ static void ntag_generate_cb(void* ctx) {
         mui_update(mui());
     }
     ntag_emu_set_tag(ntag_emu_get_current_tag());
+#if defined(BOARD_LCD)
+    if (err_code == NRF_SUCCESS) amiibo_uid_notice_clear(&app->p_amiibolink_view->uid_notice);
+    else amiibo_uid_notice_show(&app->p_amiibolink_view->uid_notice);
+#endif
 }
 
+#if defined(BOARD_LCD)
+static void ntag_generate_retry(void *context) {
+    app_amiibolink_t *app = context;
+    amiibo_uid_notice_t *notice = &app->p_amiibolink_view->uid_notice;
+    if (!amiibo_uid_notice_active(notice) || !notice->retry_requested) return;
+    notice->retry_requested = false;
+    ntag_generate_cb(app);
+}
+
+static void ntag_generate_timer_request(void *token) {
+    uint32_t generation = (uint32_t)(uintptr_t)token;
+    if (!m_generate_armed || generation != m_generate_generation) return;
+    m_generate_armed = false;
+    void *context = mini_app_launcher_get_app_handle(mini_app_launcher(), MINI_APP_ID_AMIIBOLINK);
+    ntag_emu_request_action(ntag_generate_cb, context, generation);
+}
+
+static void ntag_generate_timer_init(void) {
+    m_generate_armed = false;
+    m_generate_timer_ready = app_timer_create(&m_amiibo_gen_delay_timer,
+        APP_TIMER_MODE_SINGLE_SHOT, ntag_generate_timer_request) == NRF_SUCCESS;
+}
+
+static void ntag_generate_stop(void) {
+    m_generate_armed = false;
+    if (m_generate_timer_ready) (void)app_timer_stop(m_amiibo_gen_delay_timer);
+}
+
+static void ntag_generate_schedule(app_amiibolink_t *app) {
+    m_generate_armed = false;
+    if (!m_generate_timer_ready || app_timer_stop(m_amiibo_gen_delay_timer) != NRF_SUCCESS) {
+        amiibo_uid_notice_show(&app->p_amiibolink_view->uid_notice);
+        return;
+    }
+    m_generate_generation = ntag_emu_get_generation();
+    m_generate_armed = true;
+    if (app_timer_start(m_amiibo_gen_delay_timer, APP_TIMER_TICKS(1000),
+                        (void *)(uintptr_t)m_generate_generation) != NRF_SUCCESS) {
+        m_generate_armed = false;
+        amiibo_uid_notice_show(&app->p_amiibolink_view->uid_notice);
+    }
+}
+#else
 static void ntag_generate_timer_request(void *context) {
     ntag_emu_request_action(ntag_generate_cb, context, m_generate_generation);
 }
+#endif
 
 /* On LCD the pending-save callback must finish before the large next-tag
  * frame is entered. Other boards keep their existing inlining policy. */
@@ -178,18 +234,32 @@ static void ntag_update_cb(ntag_event_type_t type, void *context, ntag_t *p_ntag
     app_amiibolink_t *app = context;
 
     if (type == NTAG_EVENT_TYPE_WRITTEN && m_active_mode != BLE_AMIIBOLINK_MODE_RANDOM) {
+#if defined(BOARD_LCD)
+        ntag_generate_stop();
+#else
         app_timer_stop(m_amiibo_gen_delay_timer);
+#endif
         if (!ntag_update(app, m_active_index, p_ntag)) ntag_save_error(app);
         mui_update(mui());
     } else if (type == NTAG_EVENT_TYPE_READ && m_active_mode == BLE_AMIIBOLINK_MODE_RANDOM_AUTO_GEN) {
+#if defined(BOARD_LCD)
+        if (!amiibo_uid_notice_active(&app->p_amiibolink_view->uid_notice)) ntag_generate_schedule(app);
+#else
         app_timer_stop(m_amiibo_gen_delay_timer);
         m_generate_generation = ntag_emu_get_generation();
         app_timer_start(m_amiibo_gen_delay_timer, APP_TIMER_TICKS(1000), app);
+#endif
     }
 }
 
 static void amiibolink_scene_main_event_cb(amiibolink_view_event_t event, amiibolink_view_t *p_view) {
     app_amiibolink_t *app = p_view->user_data;
+#if defined(BOARD_LCD)
+    if (event == AMIIBOLINK_VIEW_EVENT_UID_RETRY) {
+        ntag_emu_request_action(ntag_generate_retry, app, ntag_emu_get_generation());
+        return;
+    }
+#endif
     if (event == AMIIBOLINK_VIEW_EVENT_MENU) {
         mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, AMIIBOLINK_SCENE_MENU);
     } else if (event == AMIIBOLINK_VIEW_EVENT_UPDATE) {
@@ -302,16 +372,33 @@ void amiibolink_scene_main_on_enter(void *user_data) {
 
     ntag_emu_set_update_cb(ntag_update_cb, app);
 
+#if defined(BOARD_LCD)
+    ntag_generate_timer_init();
+    amiibo_uid_notice_clear(&app->p_amiibolink_view->uid_notice);
+#else
     int32_t err_code = app_timer_create(&m_amiibo_gen_delay_timer, APP_TIMER_MODE_SINGLE_SHOT, ntag_generate_timer_request);
     APP_ERROR_CHECK(err_code);
+#endif
 
     amiibolink_view_set_event_cb(app->p_amiibolink_view, amiibolink_scene_main_event_cb);
-    if (amiibolink_scene_switch_mode(app, app->amiibolink_mode, amiibolink_view_get_index(app->p_amiibolink_view)))
+    if (amiibolink_scene_switch_mode(app, app->amiibolink_mode, amiibolink_view_get_index(app->p_amiibolink_view))) {
         mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, AMIIBOLINK_VIEW_ID_MAIN);
+#if defined(BOARD_LCD)
+        if (!m_generate_timer_ready && m_active_mode == BLE_AMIIBOLINK_MODE_RANDOM_AUTO_GEN)
+            amiibo_uid_notice_show(&app->p_amiibolink_view->uid_notice);
+#endif
+    }
 }
 
 void amiibolink_scene_main_on_exit(void *user_data) {
+#if defined(BOARD_LCD)
+    ntag_generate_stop();
+    m_generate_timer_ready = false;
+    app_amiibolink_t *app = user_data;
+    amiibo_uid_notice_clear(&app->p_amiibolink_view->uid_notice);
+#else
     app_timer_stop(m_amiibo_gen_delay_timer);
+#endif
     ble_disable();
     ble_nus_set_handler(NULL, NULL);
     ntag_emu_set_update_cb(NULL, NULL);

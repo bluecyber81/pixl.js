@@ -66,6 +66,7 @@ static uint32_t __RBIT(uint32_t value) {
 #define NRF_SPIM_MODE_0 0
 #define NRF_SUCCESS 0
 #define NRF_ERROR_INTERNAL 3
+#define NRF_ERROR_FORBIDDEN 15
 #define NRF_ERROR_INVALID_PARAM 7
 #define NRF_ERROR_INVALID_STATE 8
 #define NRF_ERROR_TIMEOUT 13

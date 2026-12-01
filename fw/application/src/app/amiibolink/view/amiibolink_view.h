@@ -2,6 +2,7 @@
 #define AMIIBOLINK_VIEW_H
 
 #include "mui_include.h"
+#include "app/amiibo/uid_notice.h"
 #include "vfs.h"
 #include "app_timer.h"
 #include "ble_amiibolink.h"
@@ -11,7 +12,10 @@ typedef struct amiibolink_view_s amiibolink_view_t;
 
 typedef enum {
     AMIIBOLINK_VIEW_EVENT_MENU,
-    AMIIBOLINK_VIEW_EVENT_UPDATE
+    AMIIBOLINK_VIEW_EVENT_UPDATE,
+#if defined(BOARD_LCD)
+    AMIIBOLINK_VIEW_EVENT_UID_RETRY,
+#endif
 } amiibolink_view_event_t;
 
 typedef void (*amiibolink_view_event_cb)(amiibolink_view_event_t event, amiibolink_view_t *p_view);
@@ -20,6 +24,9 @@ typedef void (*amiibolink_view_event_cb)(amiibolink_view_event_t event, amiiboli
     mui_view_t* p_view;
     amiibolink_view_event_cb event_cb;
     void* user_data;
+#if defined(BOARD_LCD)
+    amiibo_uid_notice_t uid_notice;
+#endif
     ble_amiibolink_mode_t amiibolink_mode;
     uint8_t index;
     uint8_t max_size;

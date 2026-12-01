@@ -274,4 +274,17 @@ const char * const lang_en_US[_L_COUNT] = {
     [_L_APP_BLE_STREAM] = "BLE Stream",
     [_L_PLAYER_LOOP] = "Loop",
     [_L_PLAYER_COUNTER] = "Frame counter",
+#ifdef BOARD_LCD
+    [_L_RECOVERY_READ_ONLY] = "Recovery: Read only",
+    [_L_RECOVERY_BACKUP_ONLY] = "Backup only, no write",
+    [_L_RECOVERY_EXIT_HINT] = "Hold left: Exit",
+    [_L_RECOVERY_EXIT_ASK] = "Restart normal mode?",
+    [_L_RECOVERY_EXIT_WRITES] = "Write lock will end",
+    [_L_RECOVERY_EXIT_CANCEL] = "Left/Right: Cancel",
+    [_L_RECOVERY_EXIT_BUSY] = "Busy / restart failed",
+    [_L_UID_UPDATE_FAILED] = "UID update failed",
+    [_L_UID_OLD_TAG_KEPT] = "Previous tag kept",
+    [_L_UID_RETRY] = "Center: retry",
+    [_L_UID_KEEP] = "Left: keep tag",
+#endif
 };

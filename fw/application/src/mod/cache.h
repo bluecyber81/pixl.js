@@ -16,6 +16,13 @@ typedef struct {
 
 /* Fault-context safe: invalidate retained RAM with no CRC, logging or I/O. */
 void cache_invalidate(void);
+#ifdef BOARD_LCD
+/* Retained RAM only, independent from tag cache validity. */
+bool cache_read_only_requested(void);
+void cache_request_read_only(bool enabled);
+/* Configure retained RAM before a protected sleep tears down the UI. */
+int32_t cache_prepare_retention(void);
+#endif
 int32_t cache_clean();
 int32_t cache_save();
 cache_data_t *cache_get_data();

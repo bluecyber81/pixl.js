@@ -274,4 +274,17 @@ const char * const lang_de_DE[_L_COUNT] = {
     [_L_APP_BLE_STREAM] = "BLE-Bildempfang",
     [_L_PLAYER_LOOP] = "Endlosschleife",
     [_L_PLAYER_COUNTER] = "Bildzähler",
+#ifdef BOARD_LCD
+    [_L_RECOVERY_READ_ONLY] = "Recovery: Nur lesen",
+    [_L_RECOVERY_BACKUP_ONLY] = "Nur sichern, nie schr.",
+    [_L_RECOVERY_EXIT_HINT] = "Links lang: Beenden",
+    [_L_RECOVERY_EXIT_ASK] = "Normal neu starten?",
+    [_L_RECOVERY_EXIT_WRITES] = "Schreibschutz endet",
+    [_L_RECOVERY_EXIT_CANCEL] = "Links/Rechts: Nein",
+    [_L_RECOVERY_EXIT_BUSY] = "Belegt/Neustartfehler",
+    [_L_UID_UPDATE_FAILED] = "UID nicht erneuert",
+    [_L_UID_OLD_TAG_KEPT] = "Alte Figur bleibt",
+    [_L_UID_RETRY] = "Mitte: erneut",
+    [_L_UID_KEEP] = "Links: behalten",
+#endif
 };

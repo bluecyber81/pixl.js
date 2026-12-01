@@ -10,6 +10,9 @@
 #define VFS_PERSIST_MAX_DATA 2048
 void vfs_persist_bind(const vfs_driver_t *public_driver, const vfs_driver_t *raw_driver);
 int32_t vfs_persist_recover(vfs_driver_t *driver);
+/* Read-only journal inspection: 0 unchecked,1 absent,2 valid NEW,3 valid OLD,
+ * 4 invalid/missing record,5 I/O/unavailable. Never applies or deletes records. */
+int32_t vfs_persist_inspect(vfs_driver_t *driver, uint8_t *state);
 int32_t vfs_persist_write(vfs_driver_t *driver, const char *path, const void *data, size_t size);
 /* Optional exact 128-byte new metadata, committed with the data. NULL preserves
  * existing metadata (or zero metadata for a new file). */

@@ -1,5 +1,6 @@
 import sys
 import unittest
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
@@ -54,6 +55,24 @@ RAM 0x20003600 0xca00 xrw
         for floor in (None, True, 8191, 0x5B000, 12288.0, "12288"):
             with self.subTest(floor=floor), self.assertRaises(ValueError):
                 check_budget(self.MAP, 0x58ff8, min_flash_reserve=floor)
+
+    def test_failed_build_preserves_diagnostics_without_binary_or_hex(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+        from build_lcd import checked_budget
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); export = root / "input"; output = root / "output"
+            export.mkdir(); output.mkdir()
+            (export / "pixljs.map").write_text(self.MAP)
+            (export / "pixljs.out").write_bytes(b"diagnostic ELF")
+            (export / "pixljs.bin").write_bytes(b"must not be exported")
+            (export / "pixljs.hex").write_bytes(b"must not be exported")
+            record = {}
+            with self.assertRaisesRegex(ValueError, "need at least 12288"):
+                checked_budget(export, output, 0x58ff8, 12288, record)
+            expected = {"FAILED_LINKER.map", "FAILED_LINKER.out"}
+            self.assertEqual({p.name for p in output.iterdir()}, expected)
+            self.assertEqual(set(record["failed_link_diagnostics_only"]), expected)
+            self.assertNotIn("linker_budget", record)
 
 
 if __name__ == "__main__":

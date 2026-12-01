@@ -60,6 +60,12 @@
 #define MTC_MX25L25645_GM2I (0x2019) /* MX25L25645GM2I-10G */
 
 static spi_device_t m_dev;
+#ifdef BOARD_LCD
+/* One-way external-NOR barrier. Init/sleep/wake never clear it. */
+static bool m_writes_locked;
+void hal_spi_flash_lock_writes(void) { m_writes_locked = true; }
+bool hal_spi_flash_writes_locked(void) { return m_writes_locked; }
+#endif
 /* One aligned word publishes a coherent snapshot to readers, even across an
  * interrupt. The low three bytes contain the RDID bytes in display order. */
 static volatile uint32_t m_cached_jedec;
@@ -374,6 +380,9 @@ ret_code_t hal_spi_flash_prog(uint32_t address, const void *buffer, size_t size)
         size > PAGE_SIZE - (address % PAGE_SIZE)) {
         return NRF_ERROR_INVALID_PARAM;
     }
+#ifdef BOARD_LCD
+    if (m_writes_locked) return NRF_ERROR_FORBIDDEN;
+#endif
     ret_code_t result = hal_spi_flash_wait_busy(APP_TIMER_TICKS(FLASH_READY_TIMEOUT_MS));
     if (result != NRF_SUCCESS) return result;
     result = hal_spi_flash_write_enable();
@@ -394,6 +403,9 @@ ret_code_t hal_spi_flash_erase(uint32_t address) {
     /* Sector erase ignores the low 12 bits; every sector selected by a valid
      * 24-bit address lies entirely below this limit. Do not wrap high bits. */
     if (address >= FLASH_ADDRESS_LIMIT) return NRF_ERROR_INVALID_PARAM;
+#ifdef BOARD_LCD
+    if (m_writes_locked) return NRF_ERROR_FORBIDDEN;
+#endif
     ret_code_t result = hal_spi_flash_wait_busy(APP_TIMER_TICKS(FLASH_READY_TIMEOUT_MS));
     if (result != NRF_SUCCESS) return result;
     result = hal_spi_flash_write_enable();

@@ -52,6 +52,8 @@ static int32_t map_error(int r) {
     return VFS_OK;
   case LFS_ERR_BADF:
     return pfs_mounted(store) ? VFS_ERR_FAIL : VFS_ERR_NODEV;
+  case PFS_ERR_READ_ONLY:
+    return VFS_ERR_READONLY;
   case LFS_ERR_NOMEM:
     return VFS_ERR_NOMEM;
   case LFS_ERR_NOSPC:
@@ -185,7 +187,9 @@ static int32_t configure(void) {
   cfg.block_size = PFS_BLOCK_SIZE;
   cfg.block_count = PFS_BLOCK_COUNT;
   store = pfs_new(&cfg, mui_mem_malloc, mui_mem_free);
-  return store ? VFS_OK : VFS_ERR_NOMEM;
+  if (!store) return VFS_ERR_NOMEM;
+  if (vfs_packed_read_only()) return map_error(pfs_lock_read_only(store));
+  return VFS_OK;
 }
 #if defined(BOARD_LCD) && (defined(PIXL_RUNTIME_DIAGNOSTICS) || defined(PIXL_TEST_DIAGNOSTICS))
 bool vfs_packed_gc_diagnostic(uint8_t *out, size_t capacity) {
@@ -215,10 +219,12 @@ bool vfs_packed_handles_idle(void) {
   return pfs_idle(store) && !vfs_persist_active(&vfs_driver_fs);
 }
 int32_t vfs_packed_bind_import(const uint8_t digest[32]) {
+  if (vfs_packed_read_only()) return VFS_ERR_READONLY;
   return !vfs_packed_handles_idle() ? VFS_ERR_FAIL
                                     : map_error(pfs_bind_import(store, digest));
 }
 int32_t vfs_packed_finish_import(void) {
+  if (vfs_packed_read_only()) return VFS_ERR_READONLY;
   return !vfs_packed_handles_idle() ? VFS_ERR_FAIL
                                     : map_error(pfs_finish_import(store));
 }
@@ -387,6 +393,7 @@ static int32_t packed_umount(void) {
   return map_error(r);
 }
 static int32_t packed_format(void) {
+  if (vfs_packed_read_only()) return VFS_ERR_READONLY;
   if (!vfs_packed_handles_idle())
     return VFS_ERR_FAIL;
   int32_t r = configure();
@@ -509,6 +516,7 @@ static int32_t packed_open_file(const char *path, vfs_file_t *fd,
     return VFS_ERR_NODEV;
   if (!vfs_packed_open_flags_valid(flags))
     return VFS_ERR_FAIL;
+  if (vfs_packed_read_only() && (flags & VFS_MODE_WRITEONLY)) return VFS_ERR_READONLY;
   int access = flags & VFS_MODE_WRITEONLY
                    ? (flags & VFS_MODE_READONLY ? LFS_O_RDWR : LFS_O_WRONLY)
                    : LFS_O_RDONLY;

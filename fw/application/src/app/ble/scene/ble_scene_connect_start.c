@@ -3,14 +3,30 @@
 #include "ble_main.h"
 #include "ble_status_view.h"
 #include "ble_df_driver.h"
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+#include "vfs_packed_runtime.h"
+#include "utils2.h"
+#endif
 
 #include "mini_app_launcher.h"
 #include "mini_app_registry.h"
 
 
 void ble_scene_connect_status_view_event_cb(ble_status_view_event_t event, ble_status_view_t *p_view){
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+    if (event == BLE_STATUS_VIEW_EXIT_READ_ONLY) {
+        if (!system_leave_read_only_recovery()) {
+            ble_status_view_set_page(p_view, 3);
+            mui_update(mui());
+        }
+        return;
+    }
+#endif
     if (event == BLE_STATUS_VIEW_BLE_DISABLE) {
         ble_disable();
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+        if (vfs_packed_read_only()) { mui_update(mui()); return; }
+#endif
         mini_app_launcher_kill(mini_app_launcher(), MINI_APP_ID_BLE);
     } else if (event == BLE_STATUS_VIEW_BLE_RESTART) {
         (void)ble_restart_advertising();

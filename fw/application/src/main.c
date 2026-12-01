@@ -197,6 +197,15 @@ static bool shutdown_handler(nrf_pwr_mgmt_evt_t event) {
 
         NRF_LOG_DEBUG("go sleep");
 
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+        /* Retain the read-only request before tearing down its only UI. A
+         * failed SVC is retryable while the application and BLE are intact. */
+        if (vfs_packed_read_only() && cache_prepare_retention() != NRF_SUCCESS) {
+            NRF_LOG_WARNING("Recovery retention failed; staying awake");
+            nrf_pwr_mgmt_cancel_shutdown();
+            return false;
+        }
+#endif
         /* Flush accepted NFC writes before app retention/teardown, even if the
          * RF field is still present. Then close BLE before flash sleep. */
         if (!mini_app_launcher_prepare_exit(mini_app_launcher(), MINI_APP_EXIT_SLEEP)) {
@@ -354,6 +363,25 @@ void startup_storage_checkpoint(enum startup_storage_checkpoint step) {
 }
 #endif
 
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+static ret_code_t select_read_only_before_storage(void) {
+    nrf_gpio_cfg_input(BUTTON_1, BUTTON_PULL);
+    nrf_gpio_cfg_input(BUTTON_3, BUTTON_PULL);
+    bool held = nrf_gpio_pin_read(BUTTON_1) == BUTTONS_ACTIVE_STATE &&
+                nrf_gpio_pin_read(BUTTON_3) == BUTTONS_ACTIVE_STATE;
+    if (held) {
+        nrf_delay_ms(5);
+        held = nrf_gpio_pin_read(BUTTON_1) == BUTTONS_ACTIVE_STATE &&
+               nrf_gpio_pin_read(BUTTON_3) == BUTTONS_ACTIVE_STATE;
+    }
+    if (held || cache_read_only_requested()) {
+        cache_request_read_only(true);
+        return vfs_packed_begin_read_only() == VFS_OK ? NRF_SUCCESS : NRF_ERROR_INVALID_STATE;
+    }
+    return NRF_SUCCESS;
+}
+#endif
+
 static void mui_settings_recovered(const settings_data_t *previous) {
     mui_t *ui = mui();
     if (!ui->initialized) return;
@@ -407,6 +435,11 @@ int main(void) {
     err_code = nrf_pwr_mgmt_init();
     APP_ERROR_CHECK(err_code);
 
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+    /* Select and lock before SPI init, mount, journal replay or settings. */
+    err_code = select_read_only_before_storage();
+    APP_ERROR_CHECK(err_code);
+#endif
     hal_spi_bus_init();
 
     // enable sd to enable pwr mgmt

@@ -9,7 +9,36 @@
 static void ble_status_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
     ble_status_view_t* p_status_view = p_view->user_data;
 #ifdef VFS_PACKED_LFS_ENABLE
-    if (vfs_packed_recovery_required()) p_status_view->page = 0;
+    if (vfs_packed_recovery_required() && !vfs_packed_read_only()) p_status_view->page = 0;
+#endif
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+    if (vfs_packed_read_only()) {
+        mui_canvas_set_font(p_canvas, u8g2_font_wqy12_t_gb2312a);
+        static const uint16_t labels[2][4] = {
+            {_L_RECOVERY_READ_ONLY, 0, _L_RECOVERY_BACKUP_ONLY, _L_RECOVERY_EXIT_HINT},
+            {_L_RECOVERY_EXIT_ASK, _L_RECOVERY_EXIT_WRITES, 0, _L_RECOVERY_EXIT_CANCEL}
+        };
+        bool choice = p_status_view->page >= 2;
+        uint16_t dynamic_label;
+        if (choice) {
+            dynamic_label = p_status_view->page == 3 ? _L_RECOVERY_EXIT_BUSY : _L_DE3_SAVE_CONFIRM;
+        } else {
+            p_status_view->drawn_link_state = ble_link_state_get();
+            dynamic_label = p_status_view->drawn_link_state == BLE_LINK_CONNECTED ? _L_DE3_BLE_CONNECTED :
+                p_status_view->drawn_link_state == BLE_LINK_INACTIVE ? _L_DE3_BLE_RESTART : _L_DE3_BLE_VISIBLE;
+        }
+        for (uint8_t row = 0; row < 4; ++row) {
+            uint16_t label = labels[choice][row];
+            mui_canvas_draw_utf8(p_canvas, 2, 12 + 12 * row, getLangString(label ? label : dynamic_label));
+        }
+        if (choice && !p_status_view->recovery_choice_ready) {
+            p_status_view->recovery_choice_ready = true;
+            /* A queued gesture or one begun during LCD transfer must not
+             * authorize leaving write-protected recovery. */
+            mui_fence_input_after_frame();
+        }
+        return;
+    }
 #endif
     if (p_status_view->page == 1) {
         draw_qrcode(p_canvas, 39, 0, 50, "https://bluecyber81.github.io/pixl.js/");
@@ -47,6 +76,25 @@ static void ble_status_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) 
 
 static void ble_status_view_on_input(mui_view_t *p_view, mui_input_event_t *event) {
     ble_status_view_t *p_ble_status_view = p_view->user_data;
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+    if (vfs_packed_read_only()) {
+        if (p_ble_status_view->page >= 2) {
+            if (p_ble_status_view->recovery_choice_ready && event->type == INPUT_TYPE_SHORT) {
+                if (event->key == INPUT_KEY_CENTER && p_ble_status_view->event_cb)
+                    p_ble_status_view->event_cb(BLE_STATUS_VIEW_EXIT_READ_ONLY, p_ble_status_view);
+                else if (event->key == INPUT_KEY_LEFT || event->key == INPUT_KEY_RIGHT)
+                    ble_status_view_set_page(p_ble_status_view, 0);
+            }
+        } else if (event->key == INPUT_KEY_LEFT && event->type == INPUT_TYPE_LONG) {
+            ble_status_view_set_page(p_ble_status_view, 2);
+        } else if (event->key == INPUT_KEY_CENTER && event->type == INPUT_TYPE_SHORT && p_ble_status_view->event_cb) {
+            p_ble_status_view->event_cb(p_ble_status_view->drawn_link_state == BLE_LINK_INACTIVE ?
+                BLE_STATUS_VIEW_BLE_RESTART : BLE_STATUS_VIEW_BLE_DISABLE, p_ble_status_view);
+        }
+        mui_update(mui());
+        return;
+    }
+#endif
     if (event->type == INPUT_TYPE_SHORT || event->type == INPUT_TYPE_LONG) {
         switch (event->key) {
         case INPUT_KEY_LEFT:

@@ -356,6 +356,14 @@ int32_t settings_init() {
         return NRF_ERROR_INVALID_STATE;
     }
     startup_storage_checkpoint(STARTUP_MOUNT_READY);
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+    if (vfs_packed_read_only()) {
+        /* Keep RAM defaults and leave the legacy journal entirely untouched.
+         * A backup includes its original files; unchecked is not absent. */
+        startup_storage_checkpoint(STARTUP_JOURNAL_READY);
+        return VFS_ERR_READONLY;
+    }
+#endif
 #ifdef VFS_PACKED_LFS_ENABLE
     if (vfs_packed_recovery_required()) return NRF_ERROR_INVALID_STATE;
 #endif
@@ -455,6 +463,9 @@ int32_t settings_save() {
 settings_data_t *settings_get_data() { return &m_settings_data; }
 
 int32_t settings_reset() {
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+    if (vfs_packed_read_only()) return VFS_ERR_READONLY;
+#endif
     vfs_driver_t *p_driver = vfs_get_default_driver();
     if (p_driver == NULL || !p_driver->mounted()) {
         return NRF_ERROR_INVALID_STATE;

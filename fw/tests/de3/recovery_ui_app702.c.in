@@ -1,0 +1,90 @@
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#define CHECK(x) do { if(!(x)) { fprintf(stderr,"CHECK %d: %s\n",__LINE__,#x); exit(71); } } while(0)
+typedef enum { INPUT_KEY_LEFT, INPUT_KEY_CENTER, INPUT_KEY_RIGHT } input_key_t;
+typedef enum { INPUT_TYPE_PRESS, INPUT_TYPE_RELEASE, INPUT_TYPE_SHORT, INPUT_TYPE_LONG, INPUT_TYPE_REPEAT } input_type_t;
+typedef struct { input_key_t key;input_type_t type; } mui_input_event_t;
+typedef struct { unsigned unused; } mui_canvas_t;
+typedef struct mui_view_s mui_view_t;
+struct mui_view_s { void *user_data; void(*draw_cb)(mui_view_t*,mui_canvas_t*);void(*input_cb)(mui_view_t*,mui_input_event_t*);void(*enter_cb)(mui_view_t*);void(*exit_cb)(mui_view_t*); };
+enum { u8g2_font_wqy12_t_gb2312a,u8g2_font_siji_t_6x10 };
+enum { BLE_LINK_INACTIVE,BLE_LINK_ADVERTISING,BLE_LINK_CONNECTED,BLE_LINK_HOST_CONNECTED,BLE_LINK_DISCONNECTING };
+#define MINI_APP_ID_BLE 6
+#define NRF_SUCCESS 0
+#define NRF_LOG_ERROR(...) do { if (0) fprintf(stderr, __VA_ARGS__); } while (0)
+typedef unsigned ret_code_t;
+@STRINGS@
+static unsigned updates,boundaries,fences,allocations,draws,qrs,disables,kills,restarts,resets,prepares,cancels;
+static bool read_only=true,required=true,df_idle=true,handles_idle=true,prepare_ok=true,retained=true,deny_alloc;
+static unsigned reset_result,link_state=BLE_LINK_CONNECTED;
+static const char*getLangString(unsigned id){(void)id;return "test";}
+static void *mui(void){return NULL;}
+static void mui_update(void*p){(void)p;updates++;}
+static void mui_input_modal_boundary(void){boundaries++;}
+static void mui_fence_input_after_frame(void){fences++;}
+static void mui_canvas_set_font(mui_canvas_t*c,unsigned n){(void)c;(void)n;}
+static void mui_canvas_draw_glyph(mui_canvas_t*c,int x,int y,int g){(void)c;(void)x;(void)y;(void)g;}
+static void mui_canvas_draw_utf8(mui_canvas_t*c,int x,int y,const char*s){(void)c;(void)x;(void)y;CHECK(s);draws++;}
+static void draw_qrcode(mui_canvas_t*c,int x,int y,int n,const char*s){(void)c;(void)x;(void)y;(void)n;CHECK(s);qrs++;}
+static void*mui_mem_malloc(size_t n){allocations++;return deny_alloc?NULL:malloc(n);}
+static void mui_mem_free(void*p){free(p);}
+static mui_view_t*mui_view_create(void){return mui_mem_malloc(sizeof(mui_view_t));}
+static void mui_view_free(mui_view_t*p){mui_mem_free(p);}
+static bool vfs_packed_read_only(void){return read_only;}
+static bool vfs_packed_recovery_required(void){return required;}
+static unsigned ble_link_state_get(void){return link_state;}
+static bool df_proto_vfs_is_idle(void){return df_idle;}
+static bool vfs_packed_handles_idle(void){return handles_idle;}
+static bool system_prepare_reset(void){prepares++;return prepare_ok;}
+static void cache_request_read_only(bool r){retained=r;}
+static ret_code_t sd_nvic_SystemReset(void){CHECK(!retained&&read_only);resets++;return reset_result;}
+static void system_cancel_reset(void){cancels++;}
+static void ble_disable(void){disables++;}
+static bool ble_restart_advertising(void){restarts++;return true;}
+static void*mini_app_launcher(void){return NULL;}
+static void mini_app_launcher_kill(void*p,unsigned id){(void)p;CHECK(id==MINI_APP_ID_BLE);kills++;}
+@HEADER@
+@VIEW@
+@LEAVE@
+@SCENE@
+static void send(ble_status_view_t*v,unsigned key,unsigned type){mui_input_event_t e={key,type};v->p_view->input_cb(v->p_view,&e);}
+static void draw(ble_status_view_t*v){draws=0;v->p_view->draw_cb(v->p_view,NULL);CHECK(draws==4&&!qrs);}
+static void open(ble_status_view_t*v){send(v,INPUT_KEY_LEFT,INPUT_TYPE_LONG);CHECK(v->page==2&&!v->recovery_choice_ready);CHECK(boundaries==1);}
+int main(int argc,char**argv){
+    CHECK(argc==2);unsigned test=atoi(argv[1]);
+    ble_status_view_t*v=ble_status_view_create();CHECK(v&&v->p_view&&!v->recovery_choice_ready);
+    ble_status_view_set_event_cb(v,ble_scene_connect_status_view_event_cb);
+    unsigned allocated=allocations;deny_alloc=true;
+    if(test==9){
+        read_only=required=false;draw(v);send(v,INPUT_KEY_RIGHT,INPUT_TYPE_SHORT);CHECK(v->page==1);send(v,INPUT_KEY_LEFT,INPUT_TYPE_SHORT);CHECK(!v->page);
+        send(v,INPUT_KEY_CENTER,INPUT_TYPE_SHORT);CHECK(disables==1&&kills==1&&!resets&&!boundaries&&!fences);
+    }else{
+        draw(v);CHECK(v->drawn_link_state==BLE_LINK_CONNECTED);open(v);
+        /* A direct gesture before the first visible frame must be harmless,
+         * independently of whether it arrived through a queued UI source. */
+        send(v,INPUT_KEY_CENTER,INPUT_TYPE_SHORT);CHECK(!resets&&!prepares&&!cancels);
+        draw(v);CHECK(v->recovery_choice_ready&&fences==1);
+        if(test==0||test==1)df_idle=false;
+        if(test==2)handles_idle=false;
+        if(test==3)prepare_ok=false;
+        if(test==4||test==5){reset_result=test==4?NRF_SUCCESS:8;}
+        if(test<=5){
+            send(v,INPUT_KEY_CENTER,INPUT_TYPE_SHORT);CHECK(v->page==3&&!v->recovery_choice_ready&&retained&&read_only);
+            CHECK(resets==(test>=4));CHECK(cancels==(test>=4));CHECK(prepares==(test>=3));CHECK(boundaries==2);
+            unsigned before=resets;send(v,INPUT_KEY_CENTER,INPUT_TYPE_SHORT);CHECK(resets==before);
+            draw(v);CHECK(fences==2&&v->recovery_choice_ready);
+            df_idle=handles_idle=prepare_ok=true;send(v,INPUT_KEY_CENTER,INPUT_TYPE_SHORT);CHECK(resets==before+1&&retained&&read_only);
+        }else if(test==6||test==7){
+            send(v,test==6?INPUT_KEY_LEFT:INPUT_KEY_RIGHT,INPUT_TYPE_SHORT);CHECK(v->page==0&&!v->recovery_choice_ready&&boundaries==2&&!resets);
+        }else if(test==8){
+            for(unsigned type=INPUT_TYPE_PRESS;type<=INPUT_TYPE_REPEAT;type++)if(type!=INPUT_TYPE_SHORT)send(v,INPUT_KEY_CENTER,type);
+            send(v,INPUT_KEY_LEFT,INPUT_TYPE_LONG);CHECK(v->page==2&&v->recovery_choice_ready&&!resets&&boundaries==1);
+        }
+        CHECK(!kills&&!disables&&!restarts);
+    }
+    CHECK(allocations==allocated);ble_status_view_free(v);printf("PASS recovery UI scenario %u\n",test);return 0;
+}

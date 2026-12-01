@@ -32,6 +32,9 @@ static void amiibo_detail_view_draw_notes(amiibo_detail_view_t *view, mui_canvas
 static void amiibo_detail_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
     char buff[64];
     amiibo_detail_view_t *p_amiibo_detail_view = p_view->user_data;
+#if defined(BOARD_LCD)
+    if (amiibo_uid_notice_draw(&p_amiibo_detail_view->uid_notice, p_canvas)) return;
+#endif
     ntag_t *ntag = p_amiibo_detail_view->ntag;
     if (p_amiibo_detail_view->info_page == 3) {
         amiibo_detail_view_draw_notes(p_amiibo_detail_view, p_canvas);
@@ -115,6 +118,13 @@ static void amiibo_detail_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canva
 
 static void amiibo_detail_view_on_input(mui_view_t *p_view, mui_input_event_t *event) {
     amiibo_detail_view_t *p_amiibo_detail_view = p_view->user_data;
+#if defined(BOARD_LCD)
+    if (amiibo_uid_notice_active(&p_amiibo_detail_view->uid_notice)) {
+        if (amiibo_uid_notice_retry_input(&p_amiibo_detail_view->uid_notice, event) && p_amiibo_detail_view->event_cb)
+            p_amiibo_detail_view->event_cb(AMIIBO_DETAIL_VIEW_EVENT_UID_RETRY, p_amiibo_detail_view);
+        return;
+    }
+#endif
     if (p_amiibo_detail_view->info_page == 3) {
         if (event->key == INPUT_KEY_CENTER &&
             (event->type == INPUT_TYPE_SHORT || event->type == INPUT_TYPE_LONG)) {

@@ -6,6 +6,46 @@
 #include "packed_fs.h"
 #include "vfs_packed_identity.h"
 #include <string.h>
+#ifdef BOARD_LCD
+#include "hal_spi_flash.h"
+#include "cache.h"
+#include "vfs_persist.h"
+static bool read_only_recovery;
+static uint8_t read_only_journal_state;
+static int32_t read_only_journal_result;
+
+bool vfs_packed_read_only(void) { return read_only_recovery; }
+int32_t vfs_packed_begin_read_only(void) {
+    if (read_only_recovery) return VFS_OK;
+    /* The product only selects this before mount. Do not silently lock an
+     * active writer or replay a journal while changing modes. */
+    if (vfs_driver_fs.mounted() || !vfs_packed_handles_idle()) return VFS_ERR_FAIL;
+    hal_spi_flash_lock_writes();
+    read_only_recovery = true;
+    return VFS_OK;
+}
+void vfs_packed_probe_read_only_journal(void) {
+    if (!read_only_recovery) return;
+    read_only_journal_result = vfs_persist_inspect((vfs_driver_t *)&vfs_driver_fs,
+                                                 &read_only_journal_state);
+}
+bool vfs_packed_read_only_diagnostic(uint8_t *out, size_t capacity) {
+    if (!out || capacity < VFS_PACKED_READ_ONLY_SIZE) return false;
+    memset(out, 0, VFS_PACKED_READ_ONLY_SIZE);
+    memcpy(out, "PXRO", 4);
+    out[4] = 1; out[5] = VFS_PACKED_READ_ONLY_SIZE;
+    out[6] = (read_only_recovery ? 1 : 0) | (vfs_driver_fs.mounted() ? 2 : 0) |
+             (vfs_packed_geometry_valid() ? 4 : 0) | (hal_spi_flash_writes_locked() ? 8 : 0) |
+             (read_only_journal_state ? 16 : 0) |
+             ((read_only_journal_state == 2 || read_only_journal_state == 3) ? 32 : 0) |
+             (read_only_journal_state >= 4 ? 64 : 0);
+    out[7] = read_only_journal_state;
+    uint32_t result = (uint32_t)read_only_journal_result;
+    for (unsigned i = 0; i < 4; ++i) out[8+i] = (uint8_t)(result >> (8*i));
+    out[12] = cache_read_only_requested() ? 1 : 0;
+    return true;
+}
+#endif
 
 static bool recovery_latched;
 static const uint8_t engine_sha256[32] = PIXL_PACKED_ENGINE_SHA256_BYTES;
@@ -15,7 +55,7 @@ static void put32(uint8_t *p, uint32_t x) {
     put16(p, (uint16_t)x); put16(p + 2, (uint16_t)(x >> 16));
 }
 bool vfs_packed_recovery_required(void) {
-    return recovery_latched || !vfs_driver_fs.mounted() || vfs_packed_import_pending();
+    return vfs_packed_read_only() || recovery_latched || !vfs_driver_fs.mounted() || vfs_packed_import_pending();
 }
 void vfs_packed_latch_recovery(void) {
     if (!vfs_driver_fs.mounted() || vfs_packed_import_pending()) recovery_latched = true;

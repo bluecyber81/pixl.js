@@ -42,6 +42,11 @@ int pfs_format(
     pfs_t *fs); /* explicit destructive format + empty packed store */
 bool pfs_mounted(const pfs_t *fs);
 bool pfs_poisoned(const pfs_t *fs);
+#define PFS_ERR_READ_ONLY (-30)
+/* Foreground, allocation/I/O-free, one-way per object. Existing readers may
+ * remain; writer/transaction forbid activation. Reapply to each new object. */
+int pfs_lock_read_only(pfs_t *fs);
+bool pfs_read_only(const pfs_t *fs);
 /* A pre-mutation check which observes failed I/O must retain the same
  * write lockout as a failed transaction. Logical lookup misses pass through. */
 int pfs_guard_read_result(pfs_t *fs, int result);

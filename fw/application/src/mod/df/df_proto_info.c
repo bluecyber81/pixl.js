@@ -7,6 +7,9 @@
 #include "../runtime_diag.h"
 #include "../boot_diag.h"
 #include "boards.h"
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+#include "vfs_packed_runtime.h"
+#endif
 #ifdef LCD_SCREEN
 #include "../fault_note.h"
 #include "hal_spi_flash.h"
@@ -52,6 +55,9 @@ void df_proto_handler_info_enter_dfu(df_event_t *evt) {
         /* Flush and reserve the exact current owner before acknowledging.
          * Errors and superseded requests must never reset on TX_READY. */
         dfu_pending = evt->df->length == 0 && evt->df->status == 0 && evt->df->chunk == 0 &&
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+                      !vfs_packed_read_only() &&
+#endif
                       df_proto_vfs_file_transfer_closed() && system_prepare_reset();
         df_frame_t out;
         OUT_FRAME_NO_DATA(out, DF_PROTO_CMD_INFO_ENTER_DFU, dfu_pending ? DF_STATUS_OK : DF_STATUS_ERR);

@@ -21,6 +21,9 @@ bool system_reset_prepared(void);
 void system_cancel_reset(void);
 bool enter_dfu(void);
 bool system_reboot(void);
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+bool system_leave_read_only_recovery(void);
+#endif
 void go_sleep();
 
 #endif /* UTILS_H_ */

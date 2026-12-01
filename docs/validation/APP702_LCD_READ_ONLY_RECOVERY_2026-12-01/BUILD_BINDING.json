@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "scope": "software-qualified LCD development source",
+  "board": "LCD",
+  "version": "2.22.0-DE4.4-t8",
+  "counter": 702,
+  "sourceId": "fee7617ec5610ea792291d5ac02eeb181466d22ea12881c3716c0ba44729f9d2",
+  "productionInputs": 731,
+  "binaryBytes": 360436,
+  "binarySha256": "f374c034bbcdcb3f92b79b9a72d85a3202060498ae368982f627b52c7eb720bf",
+  "engineSha256": "4162e0d97331e85a6213d94bccec61b4a1c7b1c56633ad74bb9dce3a4c958579",
+  "wasmSha256": "33d89ca50485a174b01db8522d40230f542a6cd7f9cb5580ba3c93219690b2f8",
+  "sourceBaseCommit": "6a7dc22c41b3e1dee2c79e5f072dbd8e02e28315",
+  "sourceBaseUrl": "https://github.com/bluecyber81/pixl.js/commit/6a7dc22c41b3e1dee2c79e5f072dbd8e02e28315",
+  "historicalLocalApp701Build": "10b0afdf38a309b750e82328563c0b82c9b03c01",
+  "historicalLocalApp701Restore": "3a5114173f3535aad3e99f9895c2ac8c789e0b41",
+  "publicBaseRelation": "730 production input hashes and App701 BIN reproduced; local commit IDs are not public references",
+  "linkerBudget": {
+    "binary_bytes": 360436,
+    "linker_flash_used_bytes": 360436,
+    "observed": {
+      "flash_reserve_bytes": 12300,
+      "heap_stack_gap_bytes": 1600,
+      "stack_reserved_bytes": 8192
+    },
+    "minimum": {
+      "flash_reserve_bytes": 12288,
+      "heap_stack_gap_bytes": 1536,
+      "stack_reserved_bytes": 8192
+    }
+  },
+  "deviceAccess": false,
+  "physicalApp702Acceptance": "not performed",
+  "compiler": {
+    "compiler": "arm-none-eabi-gcc (Arm GNU Toolchain 12.2.Rel1 (Build arm-12.24)) 12.2.1 20221205",
+    "compiler_sha256": "a3c5b9d3b1d05160462b6c86e46f3a3471db314f6406f0e6a98973524ab00da3",
+    "make": "GNU Make 4.4.1",
+    "sdk_archive_sha256": "f726a4e717a0d8e00fe3de9f1e76b19a0c9646291de00097a75cda44c4bcd6d6",
+    "sdk_copy_patched": true,
+    "input_sdk_modified": false,
+    "environment_policy": "PATH/HOME/TMPDIR only; fixed locale and build variables"
+  },
+  "hardwareBootloader": "Z21 unchanged",
+  "softDevice": "S112 7.3.0 unchanged",
+  "productionCRC": "unchanged from App701",
+  "productionSPI": "unchanged from App701"
+}
