@@ -15,12 +15,45 @@
 #include "string.h"
 #include "utils2.h"
 #include "mini_app_launcher.h"
+#if defined(BOARD_LCD)
+#include "app_timer.h"
+#endif
 
 ret_code_t utils_rand_bytes(uint8_t rand[], uint8_t bytes) {
+#if defined(BOARD_LCD)
+    /* LCD callers run in the main loop, after the SoftDevice is enabled.
+     * Reject every exception or masked context before the first SVC: checking
+     * only after a shortage would still permit an illegal SVC to fault. Do
+     * not change masks or infer that a particular IRQ can safely wait here.
+     */
+    if (__get_IPSR() || __get_PRIMASK() || __get_BASEPRI() || __get_FAULTMASK())
+        return NRF_ERROR_INVALID_STATE;
+
+    /* This is a responsiveness budget, not an entropy-generation guarantee:
+     * Nordic explicitly specifies no maximum time per random byte. A depleted
+     * S112 pool leaves the whole output unchanged and returns NOT_ENOUGH_VALUES.
+     * Preserve that error so callers keep their previous tag and can retry.
+     * No partial reads, deterministic fallback, allocation or scheduler reentry.
+     */
+    enum { retry_timeout_ms = 100, max_attempts = 4096 };
+    ret_code_t err = sd_rand_application_vector_get(rand, bytes);
+    if (err != NRF_ERROR_SOC_RAND_NOT_ENOUGH_VALUES) return err;
+
+    uint32_t started = app_timer_cnt_get();
+    for (uint32_t attempts = 1; attempts < max_attempts; ++attempts) {
+        if (app_timer_cnt_diff_compute(app_timer_cnt_get(), started) >=
+            APP_TIMER_TICKS(retry_timeout_ms)) return err;
+        err = sd_rand_application_vector_get(rand, bytes);
+        if (err != NRF_ERROR_SOC_RAND_NOT_ENOUGH_VALUES) return err;
+    }
+    /* A stopped RTC must not turn a recoverable RNG shortage into a hang. */
+    return err;
+#else
     ret_code_t err;
     while ((err = sd_rand_application_vector_get(rand, bytes)) == NRF_ERROR_SOC_RAND_NOT_ENOUGH_VALUES) {
     };
     return err;
+#endif
 }
 
 void utils_get_device_id(uint8_t *p_device_id) {
