@@ -85,6 +85,11 @@ void ble_status_state_observe(ble_link_state_handler_t handler);
 /* Foreground only; resumes visibility without restarting services or an
  * established link. A concurrent connection is a harmless false result. */
 bool ble_restart_advertising(void);
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+/* Recovery file UI only: resume an expired advertisement or queue the normal
+ * PIXLJS setup after explicit Off. Active owners/links/cleanup are untouched. */
+bool ble_file_restart(void);
+#endif
 
 
 void ble_nus_set_handler(nus_rx_data_handler_t rx_data_handler, nus_tx_ready_handler_t tx_ready_handler);

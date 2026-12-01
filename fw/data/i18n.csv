@@ -1,4 +1,4 @@
-CODE,en_US,zh_Hans,zh_TW,es_ES,hu_HU,de_DE,fr_FR,nl_NL,pt_BR,ja_JP,pt_PT,it_IT,ru_RU,pl_PL,sv_SE
+CODE,en_US,zh_Hans,zh_TW,es_ES,hu_HU,de_DE,fr_FR,nl_NL,pt_BR,ja_JP,pt_PT,it_IT,ru_RU,pl_PL,sv_SE,BOARD
 _L_ON,ON,开,開,SI,BE,AN,ACTIVÉ,AAN,LIGADO,オン,SIM,SI,Включено,WŁ,PÅ
 _L_OFF,OFF,关,關,NO,KI,AUS,DÉSACTIVÉ,UIT,DESLIGADO,オフ,NÃO,NO,Выключено,WYŁ,AV
 _L_ON_F,[ON],[开],[開],[SI],[BE],[AN],[ACTIVÉ],[AAN],[LIGADO],[オン],[SIM],[SI],[Вкл],[WŁ],[PÅ]
@@ -273,3 +273,14 @@ _L_APP_SWITCH2_WAKE,Switch2 Wake,,,,,Switch 2 wecken,,,,,,,,,
 _L_APP_BLE_STREAM,BLE Stream,,,,,BLE-Bildempfang,,,,,,,,,
 _L_PLAYER_LOOP,Loop,,,,,Endlosschleife,,,,,,,,,
 _L_PLAYER_COUNTER,Frame counter,,,,,Bildzähler,,,,,,,,,
+_L_RECOVERY_READ_ONLY,Recovery: Read only,,,,,Recovery: Nur lesen,,,,,,,,,,LCD
+_L_RECOVERY_BACKUP_ONLY,"Backup only, no write",,,,,"Nur sichern, nie schr.",,,,,,,,,,LCD
+_L_RECOVERY_EXIT_HINT,Hold left: Exit,,,,,Links lang: Beenden,,,,,,,,,,LCD
+_L_RECOVERY_EXIT_ASK,Restart normal mode?,,,,,Normal neu starten?,,,,,,,,,,LCD
+_L_RECOVERY_EXIT_WRITES,Write lock will end,,,,,Schreibschutz endet,,,,,,,,,,LCD
+_L_RECOVERY_EXIT_CANCEL,Left/Right: Cancel,,,,,Links/Rechts: Nein,,,,,,,,,,LCD
+_L_RECOVERY_EXIT_BUSY,Busy / restart failed,,,,,Belegt/Neustartfehler,,,,,,,,,,LCD
+_L_UID_UPDATE_FAILED,UID update failed,,,,,UID nicht erneuert,,,,,,,,,,LCD
+_L_UID_OLD_TAG_KEPT,Previous tag kept,,,,,Alte Figur bleibt,,,,,,,,,,LCD
+_L_UID_RETRY,Center: retry,,,,,Mitte: erneut,,,,,,,,,,LCD
+_L_UID_KEEP,Left: keep tag,,,,,Links: behalten,,,,,,,,,,LCD

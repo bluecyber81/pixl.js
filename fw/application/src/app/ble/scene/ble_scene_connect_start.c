@@ -29,6 +29,10 @@ void ble_scene_connect_status_view_event_cb(ble_status_view_event_t event, ble_s
 #endif
         mini_app_launcher_kill(mini_app_launcher(), MINI_APP_ID_BLE);
     } else if (event == BLE_STATUS_VIEW_BLE_RESTART) {
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+        if (vfs_packed_read_only()) (void)ble_file_restart();
+        else
+#endif
         (void)ble_restart_advertising();
         mui_update(mui());
     }

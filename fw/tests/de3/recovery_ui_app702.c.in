@@ -37,6 +37,7 @@ static void mui_view_free(mui_view_t*p){mui_mem_free(p);}
 static bool vfs_packed_read_only(void){return read_only;}
 static bool vfs_packed_recovery_required(void){return required;}
 static unsigned ble_link_state_get(void){return link_state;}
+static unsigned ble_status_state_get(void){return link_state;}
 static bool df_proto_vfs_is_idle(void){return df_idle;}
 static bool vfs_packed_handles_idle(void){return handles_idle;}
 static bool system_prepare_reset(void){prepares++;return prepare_ok;}
@@ -45,6 +46,7 @@ static ret_code_t sd_nvic_SystemReset(void){CHECK(!retained&&read_only);resets++
 static void system_cancel_reset(void){cancels++;}
 static void ble_disable(void){disables++;}
 static bool ble_restart_advertising(void){restarts++;return true;}
+static bool ble_file_restart(void){restarts++;return true;}
 static void*mini_app_launcher(void){return NULL;}
 static void mini_app_launcher_kill(void*p,unsigned id){(void)p;CHECK(id==MINI_APP_ID_BLE);kills++;}
 @HEADER@

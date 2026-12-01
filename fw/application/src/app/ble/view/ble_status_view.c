@@ -23,9 +23,15 @@ static void ble_status_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) 
         if (choice) {
             dynamic_label = p_status_view->page == 3 ? _L_RECOVERY_EXIT_BUSY : _L_DE3_SAVE_CONFIRM;
         } else {
-            p_status_view->drawn_link_state = ble_link_state_get();
-            dynamic_label = p_status_view->drawn_link_state == BLE_LINK_CONNECTED ? _L_DE3_BLE_CONNECTED :
-                p_status_view->drawn_link_state == BLE_LINK_INACTIVE ? _L_DE3_BLE_RESTART : _L_DE3_BLE_VISIBLE;
+            static const uint16_t status_labels[] = {
+                [BLE_LINK_INACTIVE] = _L_DE3_BLE_INACTIVE,
+                [BLE_LINK_ADVERTISING] = _L_DE3_BLE_VISIBLE,
+                [BLE_LINK_CONNECTED] = _L_DE3_BLE_CONNECTED,
+                [BLE_LINK_HOST_CONNECTED] = _L_DE3_BLE_WAIT_CLIENT,
+                [BLE_LINK_DISCONNECTING] = _L_DE3_BLE_CLOSING
+            };
+            p_status_view->drawn_link_state = ble_status_state_get();
+            dynamic_label = status_labels[p_status_view->drawn_link_state];
         }
         for (uint8_t row = 0; row < 4; ++row) {
             uint16_t label = labels[choice][row];
@@ -87,7 +93,8 @@ static void ble_status_view_on_input(mui_view_t *p_view, mui_input_event_t *even
             }
         } else if (event->key == INPUT_KEY_LEFT && event->type == INPUT_TYPE_LONG) {
             ble_status_view_set_page(p_ble_status_view, 2);
-        } else if (event->key == INPUT_KEY_CENTER && event->type == INPUT_TYPE_SHORT && p_ble_status_view->event_cb) {
+        } else if (event->key == INPUT_KEY_CENTER && event->type == INPUT_TYPE_SHORT &&
+                   p_ble_status_view->drawn_link_state != BLE_LINK_DISCONNECTING && p_ble_status_view->event_cb) {
             p_ble_status_view->event_cb(p_ble_status_view->drawn_link_state == BLE_LINK_INACTIVE ?
                 BLE_STATUS_VIEW_BLE_RESTART : BLE_STATUS_VIEW_BLE_DISABLE, p_ble_status_view);
         }

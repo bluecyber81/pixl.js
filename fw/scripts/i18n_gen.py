@@ -2,8 +2,10 @@
 #
 # Only the languages listed in fw/data/i18n_languages.txt are generated and
 # compiled into the firmware, unless I18N_LANGS selects a different subset.
-# Every other column of i18n.csv is ignored and its generated .c file (if any)
-# is removed. Configured order is retained because language IDs are persisted.
+# Other language columns are ignored and their generated .c files (if any)
+# are removed. Configured order is retained because language IDs are persisted.
+# Optional final BOARD metadata scopes strings to LCD/OLED without changing
+# their CSV order or adding these strings to the other board.
 
 import csv
 import os
@@ -13,6 +15,7 @@ class I18nFile:
     def __init__(self):
         self.avaliable_languages = list()
         self.i18n_items = list()
+        self.item_boards = dict()
 
 
 def get_prorject_directory():
@@ -34,9 +37,23 @@ def read_i18n_from_csv():
         for r in csv.reader(f):
             if first_line:
                 first_line = False
-                i18n.avaliable_languages = r[1:]
+                has_board = r[-1] == "BOARD"
+                i18n.avaliable_languages = r[1:-1] if has_board else r[1:]
+                if "BOARD" in i18n.avaliable_languages:
+                    raise ValueError("i18n.csv: BOARD metadata must be the final column")
             else:
-                i18n.i18n_items.append(r)
+                columns = 1 + len(i18n.avaliable_languages)
+                if len(r) < columns:
+                    raise ValueError("i18n.csv: missing language columns")
+                board = r[columns] if has_board and len(r) > columns else ""
+                if board not in ("", "LCD", "OLED"):
+                    raise ValueError("i18n.csv: unknown BOARD '%s'" % board)
+                if any(r[columns + int(has_board):]):
+                    raise ValueError("i18n.csv: unexpected extra columns")
+                if r[0] in i18n.item_boards:
+                    raise ValueError("i18n.csv: duplicate string ID '%s'" % r[0])
+                i18n.item_boards[r[0]] = board
+                i18n.i18n_items.append(r[:columns])
     return i18n
 
 
@@ -93,14 +110,29 @@ def language_to_enum_suffix(name):
     return name.upper()
 
 
+def write_scoped_items(f, i18n, render):
+    """Keep contiguous board guards and numeric string IDs stable across regen."""
+    previous_board = ""
+    for item in i18n.i18n_items:
+        board = i18n.item_boards[item[0]]
+        if board != previous_board:
+            if previous_board:
+                f.write('#endif\n')
+            if board:
+                f.write('#ifdef BOARD_%s\n' % board)
+            previous_board = board
+        f.write(render(item))
+    if previous_board:
+        f.write('#endif\n')
+
+
 def write_i18n_string_id_file(i18n):
     c_file = get_i18n_src_directory() + "/string_id.h"
     with open(c_file, "w+", newline="\n", encoding="utf8") as f:
         f.write('#ifndef LANGUAGE_STRING_ID_H\n')
         f.write('#define LANGUAGE_STRING_ID_H\n')
         f.write('typedef enum {\n')
-        for item in i18n.i18n_items:
-            f.write('    ' + item[0] + ',\n')
+        write_scoped_items(f, i18n, lambda item: '    ' + item[0] + ',\n')
         f.write('    _L_COUNT,\n')
         f.write('} L_StringID;\n')
         f.write('#endif\n')
@@ -129,8 +161,7 @@ def write_i18n_language_c(i18n, idx, lang):
     with open(c_file, "w+", newline="\n", encoding="utf8") as f:
         f.write('#include "string_id.h"\n')
         f.write('const char * const lang_' + lang + '[_L_COUNT] = {\n')
-        for item in i18n.i18n_items:
-            f.write('    [%s] = "%s",\n' % (item[0], item[idx]))
+        write_scoped_items(f, i18n, lambda item: '    [%s] = "%s",\n' % (item[0], item[idx]))
         f.write('};\n')
 
 

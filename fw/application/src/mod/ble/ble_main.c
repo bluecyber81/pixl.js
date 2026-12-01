@@ -1024,6 +1024,31 @@ bool ble_restart_advertising(void) {
     return result == NRF_SUCCESS;
 }
 
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+bool ble_file_restart(void) {
+    if (ble_miniapp_radio_busy()) return false;
+    bool started = false;
+    CRITICAL_REGION_ENTER();
+    /* A stale inactive frame must not replace a new peer/owner, nor admit
+     * another session before the old reader's deferred cleanup completes. */
+    if (m_ble_initialized && m_conn_handle == BLE_CONN_HANDLE_INVALID &&
+        !m_advertising_active && !m_mode_pending && ble_work_cleanup_complete()) {
+        if (m_sessions_enabled) {
+            if (m_file_mode) started = ble_restart_advertising();
+        } else {
+            /* Explicit Off disabled session admission. Use the normal,
+             * deferred file-mode setup; advertising alone cannot undo Off. */
+            ble_device_mode_prepare(BLE_DEVICE_MODE_PIXLJS);
+            ble_adv_start();
+            ble_nus_set_handler(ble_on_received_data, ble_on_transmit_ready);
+            started = true;
+        }
+    }
+    CRITICAL_REGION_EXIT();
+    return started;
+}
+#endif
+
 static void ble_stop_transport(void) {
     m_file_link_handoff = 0;
     m_session_generation++;
