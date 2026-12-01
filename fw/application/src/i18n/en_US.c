@@ -286,5 +286,7 @@ const char * const lang_en_US[_L_COUNT] = {
     [_L_UID_OLD_TAG_KEPT] = "Previous tag kept",
     [_L_UID_RETRY] = "Center: retry",
     [_L_UID_KEEP] = "Left: keep tag",
+    [_L_RECOVERY_ENTER_ACTION] = "Restart in read-only mode",
+    [_L_RECOVERY_ENTER_ASK] = "Restart without saving?",
 #endif
 };

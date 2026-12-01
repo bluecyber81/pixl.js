@@ -500,14 +500,22 @@ bool ntag_emu_session_used(void) {
 #endif
 }
 
-bool ntag_emu_remote_input_safe(void) {
+static bool ntag_emu_idle(bool pause) {
     bool safe;
     CRITICAL_REGION_ENTER();
     safe = !ntag_emu.field_on && !ntag_emu.dirty && !ntag_emu.pending &&
            !ntag_emu.busy && !ntag_emu.save_failed && !ntag_emu.delivering_write;
+    if (safe && pause) ntag_emu.paused = true;
     CRITICAL_REGION_EXIT();
     return safe;
 }
+
+bool ntag_emu_remote_input_safe(void) { return ntag_emu_idle(false); }
+#ifdef BOARD_LCD
+/* Reserve an idle tag without delivering a pending save callback. The check
+ * and pause share one critical section; subsequent RF commands cannot write. */
+bool ntag_emu_prepare_idle_change(void) { return ntag_emu_idle(true); }
+#endif
 
 bool ntag_emu_retry_save(void) {
     if (!ntag_emu_prepare_change()) return false;

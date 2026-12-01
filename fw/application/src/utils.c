@@ -19,6 +19,8 @@
 #include "vfs_packed_runtime.h"
 #include "df_proto_vfs.h"
 #include "cache.h"
+#include "ntag_emu.h"
+#include "mini_app_registry.h"
 #endif
 #if defined(BOARD_LCD)
 #include "app_timer.h"
@@ -128,18 +130,36 @@ bool system_reboot(void) {
 }
 
 #if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
-bool system_leave_read_only_recovery(void) {
-    if (!vfs_packed_read_only() || !df_proto_vfs_is_idle() ||
-        !vfs_packed_handles_idle() || !system_prepare_reset()) return false;
-    /* Explicit confirmed exit only. The live HAL/core locks are never lifted.
-     * A failed reset restores retention before returning to the recovery UI. */
-    cache_request_read_only(false);
+static bool system_read_only_reset(bool enter) {
+    if (__get_IPSR() || __get_PRIMASK() || __get_BASEPRI() || __get_FAULTMASK() ||
+        vfs_packed_read_only() == enter || !df_proto_vfs_is_idle() ||
+        !vfs_packed_handles_idle()) return false;
+    bool prepared = system_reset_prepared();
+    mini_app_launcher_t *launcher = mini_app_launcher();
+    mini_app_inst_t *inst = launcher->p_main_app_inst;
+    /* Only the foreground settings action may request the write-free entry;
+     * never trigger a foreign app's save callback or steal its reservation. */
+    if (enter && (launcher->exit_busy || (launcher->exit_prepared && !prepared) ||
+                  !inst || inst->state != APP_STATE_RUNNING || !inst->p_handle ||
+                  inst->p_app->id != MINI_APP_ID_SETTINGS)) return false;
+    if (enter && (cache_prepare_retention() != NRF_SUCCESS ||
+                  !ntag_emu_prepare_idle_change())) return false;
+    if (!system_prepare_reset()) {
+        if (enter && !prepared) ntag_emu_cancel_change();
+        return false;
+    }
+    /* No settings save and no live HAL/core unlock. Retain the selected mode
+     * before reset; preserve a pre-existing reservation if the SVC returns. */
+    bool previous = !enter || cache_read_only_requested();
+    cache_request_read_only(enter);
     ret_code_t err = sd_nvic_SystemReset();
-    cache_request_read_only(true);
-    NRF_LOG_ERROR("Recovery exit reset returned: %u", (unsigned)err);
-    system_cancel_reset();
+    cache_request_read_only(previous);
+    NRF_LOG_ERROR("Recovery reset returned: %u", (unsigned)err);
+    if (!prepared) system_cancel_reset();
     return false;
 }
+bool system_enter_read_only_recovery(void) { return system_read_only_reset(true); }
+bool system_leave_read_only_recovery(void) { return system_read_only_reset(false); }
 #endif
 
 void go_sleep() { nrf_pwr_mgmt_shutdown(NRF_PWR_MGMT_SHUTDOWN_GOTO_SYSOFF); }

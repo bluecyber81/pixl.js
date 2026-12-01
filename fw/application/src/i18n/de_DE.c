@@ -286,5 +286,7 @@ const char * const lang_de_DE[_L_COUNT] = {
     [_L_UID_OLD_TAG_KEPT] = "Alte Figur bleibt",
     [_L_UID_RETRY] = "Mitte: erneut",
     [_L_UID_KEEP] = "Links: behalten",
+    [_L_RECOVERY_ENTER_ACTION] = "Im Lesemodus neu starten",
+    [_L_RECOVERY_ENTER_ASK] = "Start ohne Speichern?",
 #endif
 };

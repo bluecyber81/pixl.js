@@ -1,6 +1,6 @@
 """Lossless LCD-only Recovery/UID i18n regeneration and board compile checks.
 
-The App703 generated files are golden inputs. Tests generate only temporary
+The original App703 IDs 0..284 remain pinned; App705 appends two LCD IDs. Tests generate only temporary
 trees, compile the actual generated DE/EN tables for both board macros and
 optionally ARM Cortex-M4, and never access a device or produce an OTA package.
 """
@@ -19,12 +19,13 @@ import unittest
 
 FW = Path(__file__).resolve().parents[2]
 SRC = FW / "application/src"
-GOLDEN = {
+BASE_GOLDEN = {
     "string_id.h": "a1f1de523797666d5418c6e120b2060ce542bacececa33167419c374ba945104",
     "language_list.h": "c05571904ffefb3b1f93af1160a857773d69e198d0fa1bd06f66c5b9967bbeff",
     "de_DE.c": "590750ba20abd0ed6f4fbb858e8d9d903f01e9556f22563c0f499a23a6195bf8",
     "en_US.c": "e91e6221299b88f0d2234593ea03367a1cd4e8e117661094f5187fc24664ab0f",
 }
+GOLDEN = {'string_id.h': '5e88fb3ad2982afc6820ffcd0ee8b00ff5764e44453e3265cdc719014c4200f6', 'language_list.h': 'c05571904ffefb3b1f93af1160a857773d69e198d0fa1bd06f66c5b9967bbeff', 'de_DE.c': 'c061cc3ab9cdeb681ba989f5c5455064a4d0ac6ea730fce1bf7999910f57828a', 'en_US.c': '9f26426222be45651e33f321138efead1c2fe33df62b275e5381b781d4c86a49'}
 LCD_TEXTS = (
     ("_L_RECOVERY_READ_ONLY", "Recovery: Read only", "Recovery: Nur lesen"),
     ("_L_RECOVERY_BACKUP_ONLY", "Backup only, no write", "Nur sichern, nie schr."),
@@ -37,6 +38,8 @@ LCD_TEXTS = (
     ("_L_UID_OLD_TAG_KEPT", "Previous tag kept", "Alte Figur bleibt"),
     ("_L_UID_RETRY", "Center: retry", "Mitte: erneut"),
     ("_L_UID_KEEP", "Left: keep tag", "Links: behalten"),
+    ("_L_RECOVERY_ENTER_ACTION", "Restart in read-only mode", "Im Lesemodus neu starten"),
+    ("_L_RECOVERY_ENTER_ASK", "Restart without saving?", "Start ohne Speichern?"),
 )
 BATTERY_FILES = (
     "app/settings/scene/settings_scene_main.c",
@@ -91,7 +94,7 @@ def csv_rows():
 
 
 def ids_source(board):
-    # Pin all 274 pre-existing common numeric IDs, then the 11 LCD-only IDs.
+    # Pin all 274 pre-existing common numeric IDs, then the 13 LCD-only IDs.
     header = (SRC / "i18n/string_id.h").read_text()
     common = [line.strip().removesuffix(",") for line in header.split("#ifdef BOARD_LCD")[0].splitlines()
               if line.strip().startswith("_L_")]
@@ -118,7 +121,17 @@ class I18nScopeTests(unittest.TestCase):
         for name, expected in GOLDEN.items():
             self.assertEqual(sha((out / name).read_bytes()), expected, name)
 
-    def test_csv_has_all_eleven_exact_lcd_rows(self):
+    def test_original_285_ids_and_texts_remain_byte_identical(self):
+        for name, expected in BASE_GOLDEN.items():
+            lines = (SRC / "i18n" / name).read_text().splitlines(keepends=True)
+            if name == "string_id.h":
+                lines = [line for line in lines if "_L_RECOVERY_ENTER_" not in line]
+            elif name in ("de_DE.c", "en_US.c"):
+                lines = [line for line in lines if not any(text in line for text in
+                    ("Im Lesemodus neu starten", "Start ohne Speichern?", "Restart in read-only mode", "Restart without saving?"))]
+            self.assertEqual(sha("".join(lines).encode()), expected, name)
+
+    def test_csv_has_all_thirteen_exact_lcd_rows(self):
         rows = csv_rows()
         self.assertEqual(rows[0][-1], "BOARD")
         scoped = [row for row in rows[1:] if len(row) == len(rows[0]) and row[-1]]
@@ -192,8 +205,8 @@ class I18nScopeTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=20)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                DETAILS.append({"host_board": board, "numeric_ids": 285 if board == "LCD" else 274,
-                                "de_en_table_assertions": 24 if board == "LCD" else 2, "exit_code": result.returncode})
+                DETAILS.append({"host_board": board, "numeric_ids": 287 if board == "LCD" else 274,
+                                "de_en_table_assertions": 28 if board == "LCD" else 2, "exit_code": result.returncode})
 
     def test_oled_cannot_reference_lcd_only_id(self):
         with tempfile.TemporaryDirectory(prefix="app704-i18n-") as temp:

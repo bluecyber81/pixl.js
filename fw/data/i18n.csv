@@ -284,3 +284,5 @@ _L_UID_UPDATE_FAILED,UID update failed,,,,,UID nicht erneuert,,,,,,,,,,LCD
 _L_UID_OLD_TAG_KEPT,Previous tag kept,,,,,Alte Figur bleibt,,,,,,,,,,LCD
 _L_UID_RETRY,Center: retry,,,,,Mitte: erneut,,,,,,,,,,LCD
 _L_UID_KEEP,Left: keep tag,,,,,Links: behalten,,,,,,,,,,LCD
+_L_RECOVERY_ENTER_ACTION,Restart in read-only mode,,,,,Im Lesemodus neu starten,,,,,,,,,,LCD
+_L_RECOVERY_ENTER_ASK,Restart without saving?,,,,,Start ohne Speichern?,,,,,,,,,,LCD

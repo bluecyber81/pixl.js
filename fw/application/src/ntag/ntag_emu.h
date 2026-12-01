@@ -45,6 +45,10 @@ bool ntag_emu_session_used(void);
  * A true result is not a reservation against a later RF interrupt. Normal
  * tag/owner changes must still use the existing prepare_change safeguards. */
 bool ntag_emu_remote_input_safe(void);
+#ifdef BOARD_LCD
+/* Main context: atomically pause only a clean idle tag, without flushing it. */
+bool ntag_emu_prepare_idle_change(void);
+#endif
 bool ntag_emu_retry_save(void);
 /* Explicit UI confirmation only. Leaves persisted bytes untouched. */
 bool ntag_emu_discard_changes(void);

@@ -22,6 +22,7 @@ void system_cancel_reset(void);
 bool enter_dfu(void);
 bool system_reboot(void);
 #if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+bool system_enter_read_only_recovery(void);
 bool system_leave_read_only_recovery(void);
 #endif
 void go_sleep();

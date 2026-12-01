@@ -14,6 +14,13 @@ struct mui_view_s { void *user_data; void(*draw_cb)(mui_view_t*,mui_canvas_t*);v
 enum { u8g2_font_wqy12_t_gb2312a,u8g2_font_siji_t_6x10 };
 enum { BLE_LINK_INACTIVE,BLE_LINK_ADVERTISING,BLE_LINK_CONNECTED,BLE_LINK_HOST_CONNECTED,BLE_LINK_DISCONNECTING };
 #define MINI_APP_ID_BLE 6
+#define MINI_APP_ID_SETTINGS 7
+#define APP_STATE_RUNNING 1
+typedef struct {unsigned id;} mini_app_t;
+typedef struct {mini_app_t *p_app;unsigned state;void *p_handle;} mini_app_inst_t;
+typedef struct {bool exit_busy,exit_prepared;mini_app_inst_t *p_main_app_inst;} mini_app_launcher_t;
+static mini_app_launcher_t launcher;
+static mini_app_launcher_t *mini_app_launcher(void);
 #define NRF_SUCCESS 0
 #define NRF_LOG_ERROR(...) do { if (0) fprintf(stderr, __VA_ARGS__); } while (0)
 typedef unsigned ret_code_t;
@@ -41,13 +48,22 @@ static unsigned ble_status_state_get(void){return link_state;}
 static bool df_proto_vfs_is_idle(void){return df_idle;}
 static bool vfs_packed_handles_idle(void){return handles_idle;}
 static bool system_prepare_reset(void){prepares++;return prepare_ok;}
+static bool system_reset_prepared(void){return false;}
+static unsigned __get_IPSR(void){return 0;}
+static unsigned __get_PRIMASK(void){return 0;}
+static unsigned __get_BASEPRI(void){return 0;}
+static unsigned __get_FAULTMASK(void){return 0;}
+static int cache_prepare_retention(void){return NRF_SUCCESS;}
+static bool ntag_emu_prepare_idle_change(void){return true;}
+static void ntag_emu_cancel_change(void){}
+static bool cache_read_only_requested(void){return retained;}
 static void cache_request_read_only(bool r){retained=r;}
 static ret_code_t sd_nvic_SystemReset(void){CHECK(!retained&&read_only);resets++;return reset_result;}
 static void system_cancel_reset(void){cancels++;}
 static void ble_disable(void){disables++;}
 static bool ble_restart_advertising(void){restarts++;return true;}
 static bool ble_file_restart(void){restarts++;return true;}
-static void*mini_app_launcher(void){return NULL;}
+static mini_app_launcher_t*mini_app_launcher(void){return &launcher;}
 static void mini_app_launcher_kill(void*p,unsigned id){(void)p;CHECK(id==MINI_APP_ID_BLE);kills++;}
 @HEADER@
 @VIEW@

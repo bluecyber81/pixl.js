@@ -39,7 +39,8 @@ enum settings_main_menu_t {
     SETTINGS_MAIN_MENU_LCD_DIM,
     SETTINGS_MAIN_MENU_PROFILES,
     SETTINGS_MAIN_MENU_LOAD_STATE,
-    SETTINGS_MAIN_MENU_BATTERY_DETAILS
+    SETTINGS_MAIN_MENU_BATTERY_DETAILS,
+    SETTINGS_MAIN_MENU_RECOVERY
 };
 
 static void settings_scene_main_reload(void *user_data);
@@ -70,6 +71,25 @@ static void settings_scene_main_save_error(app_settings_t *app) {
     mui_msg_box_set_error(app->p_msg_box, _T(DE3_STORAGE_IO_ERROR), settings_scene_main_close_error);
     mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, SETTINGS_VIEW_ID_MSG_BOX);
 }
+
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+static void settings_scene_main_recovery_choice(mui_msg_box_event_t event, mui_msg_box_t *box) {
+    if (event != MUI_MSG_BOX_EVENT_SELECT_LEFT) {
+        settings_scene_main_close_error(event, box);
+    } else if (!system_enter_read_only_recovery()) {
+        mui_msg_box_set_error(box, _T(RECOVERY_EXIT_BUSY), settings_scene_main_close_error);
+    }
+}
+
+static void settings_scene_main_recovery_open(app_settings_t *app) {
+    mui_msg_box_set_header(app->p_msg_box, _T(RECOVERY_READ_ONLY));
+    mui_msg_box_set_message(app->p_msg_box, _T(RECOVERY_ENTER_ASK));
+    mui_msg_box_set_btn_text(app->p_msg_box, _T(CONFIRM), NULL, _T(CANCEL));
+    mui_msg_box_set_btn_focus(app->p_msg_box, MUI_MSG_BOX_EVENT_SELECT_RIGHT);
+    mui_msg_box_set_event_cb(app->p_msg_box, settings_scene_main_recovery_choice);
+    mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, SETTINGS_VIEW_ID_MSG_BOX);
+}
+#endif
 
 /* Only the Home/Exit save failure offers a confirmed discard. A failed reset,
  * reboot or DFU request must not turn into an implicit destructive action. */
@@ -287,6 +307,12 @@ static void settings_scene_main_list_view_on_selected(mui_list_view_event_t even
         if (!system_reboot()) mui_toast_view_show(app->p_toast_view, _T(ERR));
         break;
 
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+    case SETTINGS_MAIN_MENU_RECOVERY:
+        settings_scene_main_recovery_open(app);
+        break;
+#endif
+
     case SETTINGS_MAIN_MENU_RESET_DEFAULT: {
         mui_msg_box_set_header(app->p_msg_box, _T(APP_SET_RESET_DEFAULT));
         mui_msg_box_set_message(app->p_msg_box, _T(APP_SET_RESET_DEFAULT_CONFIRM));
@@ -413,6 +439,9 @@ static void settings_scene_main_reload(void *user_data) {
         {0xe1c9, _L_APP_SET_GO_SLEEP, SETTINGS_MAIN_MENU_GO_SLEEP},
         {0xe1ca, _L_APP_SET_DFU, SETTINGS_MAIN_MENU_DFU},
         {0xe1cb, _L_APP_SET_REBOOT, SETTINGS_MAIN_MENU_REBOOT},
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+        {0xe1cb, _L_RECOVERY_ENTER_ACTION, SETTINGS_MAIN_MENU_RECOVERY},
+#endif
         {0xe1ce, _L_APP_SET_RESET_DEFAULT, SETTINGS_MAIN_MENU_RESET_DEFAULT},
         {0xe1cf, _L_APP_SET_ABOUT, SETTINGS_MAIN_MENU_ABOUT},
     };

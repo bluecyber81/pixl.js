@@ -287,6 +287,8 @@ typedef enum {
     _L_UID_OLD_TAG_KEPT,
     _L_UID_RETRY,
     _L_UID_KEEP,
+    _L_RECOVERY_ENTER_ACTION,
+    _L_RECOVERY_ENTER_ASK,
 #endif
     _L_COUNT,
 } L_StringID;

@@ -15,7 +15,7 @@ def source():
     code=(HERE/'recovery_ui_app702.c.in').read_text()
     paths={'HEADER':'app/ble/view/ble_status_view.h','VIEW':'app/ble/view/ble_status_view.c','STRINGS':'i18n/string_id.h'}
     for key,path in paths.items():code=code.replace('@'+key+'@',strip((SRC/path).read_text()))
-    code=code.replace('@LEAVE@',function((SRC/'utils.c').read_text(),'system_leave_read_only_recovery'))
+    code=code.replace('@LEAVE@','\n'.join(function((SRC/'utils.c').read_text(), name) for name in ('system_read_only_reset','system_leave_read_only_recovery')))
     code=code.replace('@SCENE@',function((SRC/'app/ble/scene/ble_scene_connect_start.c').read_text(),'ble_scene_connect_status_view_event_cb'))
     return code
 
