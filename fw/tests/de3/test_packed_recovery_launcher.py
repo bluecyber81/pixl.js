@@ -25,6 +25,9 @@ static cache_data_t cache;
 static bool recovery=true;
 static unsigned reason=4,cleared,tag_calls,cache_calls;
 const ntag_t default_ntag215={0};
+/* Initialization API boundary; byte identity is covered by the App703 golden test. */
+#define ntag_store_default(p) memcpy((p), &default_ntag215, sizeof(*(p)))
+#define ntag_emu_init_default() ntag_emu_init(&default_ntag215)
 static bool vfs_packed_recovery_required(void){return recovery;}
 static settings_data_t *settings_get_data(void){return &settings;}
 static uint32_t nrf_power_resetreas_get(void){return reason;}

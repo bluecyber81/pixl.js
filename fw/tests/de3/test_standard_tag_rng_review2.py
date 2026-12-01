@@ -39,7 +39,7 @@ static ret_code_t utils_rand_bytes(uint8_t*out,uint8_t n){
 def store_functions(src):
     store = (src / 'ntag/ntag_store.c').read_text()
     start = store.index('const ntag_t default_ntag215 =')
-    return RANDOM + store[start:store.index('};', start) + 2] + '\n' + '\n'.join(
+    return '#include \"ntag_default.h\"\n' + RANDOM + store[start:store.index('};', start) + 2] + '\n' + '\n'.join(
         actual(store, name) for name in ['ntag_store_set_uuid', 'ntag_store_uuid_rand', 'ntag_store_new_rand'])
 
 

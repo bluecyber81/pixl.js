@@ -105,6 +105,9 @@ static ntag_t tag;
 /* This fixture checks the established normal shutdown GPIO path. Recovery
  * cache/NFC behavior is covered by the separate recovery integration tests. */
 static const ntag_t default_ntag215 = {{0}};
+/* Initialization API boundary; byte identity is covered by the App703 golden test. */
+#define ntag_store_default(p) memcpy((p), &default_ntag215, sizeof(*(p)))
+#define ntag_emu_init_default() ntag_emu_init(&default_ntag215)
 static bool vfs_packed_recovery_required(void) { return false; }
 static int save_result;
 static void nrf_pwr_mgmt_cancel_shutdown(void) {}

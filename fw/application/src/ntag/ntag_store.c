@@ -6,12 +6,14 @@
  */
 
 #include "ntag_store.h"
+#include "ntag_default.h"
 // #include "fds.h"
 #include "nrf_log.h"
 #include "utils2.h"
 
 #include "vfs.h"
 
+#if !defined(BOARD_LCD)
 const ntag_t default_ntag215 = {
     .data = {0x04, 0x68, 0x95, 0x71, 0xfa, 0x5c, 0x64, 0x80, 0x42, 0x48, 0x00, 0x00, 0xe1, 0x10, 0x3e, 0x00, 0x03,
              0x00, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -48,9 +50,11 @@ const ntag_t default_ntag215 = {
     .type = NTAG_215,
 };
 
+#endif
+
 ret_code_t ntag_store_generate(uint8_t idx, ntag_t *ntag) {
     // always 215
-    memcpy(ntag, &default_ntag215, sizeof(ntag_t));
+    ntag_store_default(ntag);
     ntag->data[7] = idx;
     // ntag->index = idx;
     //  BCC 0 is always equal to UID0 ⊕ UID 1 ⊕ UID 2 ⊕ 0x88
@@ -126,7 +130,7 @@ ret_code_t ntag_store_new_rand(ntag_t *ntag) {
     uint8_t uuid[7] = {0x04};
     ret_code_t err_code = utils_rand_bytes(uuid + 1, sizeof(uuid) - 1);
     if (err_code != NRF_SUCCESS) return err_code;
-    memcpy(ntag, &default_ntag215, sizeof(*ntag));
+    ntag_store_default(ntag);
     ntag_store_set_uuid(ntag, uuid);
     return NRF_SUCCESS;
 }

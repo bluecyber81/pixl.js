@@ -146,8 +146,7 @@ void app_amiibo_on_run(mini_app_inst_t *p_app_inst) {
     mui_view_dispatcher_attach(p_app_handle->p_view_dispatcher_toast, MUI_LAYER_TOAST);
     mui_view_dispatcher_switch_to_view(p_app_handle->p_view_dispatcher_toast, AMIIBO_VIEW_ID_TOAST);
 
-    extern const ntag_t default_ntag215;
-    APP_ERROR_CHECK(ntag_emu_init(&default_ntag215));
+    APP_ERROR_CHECK(ntag_emu_init_default());
 
     settings_data_t *p_settings = settings_get_data();
 

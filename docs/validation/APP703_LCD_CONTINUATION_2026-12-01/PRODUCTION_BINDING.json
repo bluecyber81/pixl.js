@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "scope": "software-qualified candidate binding; physical App703 acceptance remains pending",
+  "board": "LCD",
+  "version": "2.22.0-DE4.4-t9",
+  "counter": 703,
+  "sourceId": "812dd391d3e510c4e19f45e1785a69b6c5cd64377f0e6a58e39581601261c5b1",
+  "sourceInputs": 732,
+  "sourceBaseCommit": "560f65f7edb00575c1f0f1d830e8001092ea8f9d",
+  "binaryBytes": 359604,
+  "binarySha256": "5d9a23d29a95194c6f99e61e45b39524c70f54b4f9ba9e224d54a71fdc4fd7e1",
+  "hexSha256": "c04e533d3dfcc667b66488a55b1ea3aa2b6a730a332fed359dc4f86741acc1a7",
+  "linkerBudget": {
+    "binary_bytes": 359604,
+    "linker_flash_used_bytes": 359604,
+    "observed": {
+      "flash_reserve_bytes": 13132,
+      "heap_stack_gap_bytes": 1600,
+      "stack_reserved_bytes": 8192
+    },
+    "minimum": {
+      "flash_reserve_bytes": 12288,
+      "heap_stack_gap_bytes": 1536,
+      "stack_reserved_bytes": 8192
+    }
+  },
+  "engineSha256": "4162e0d97331e85a6213d94bccec61b4a1c7b1c56633ad74bb9dce3a4c958579",
+  "wasmFilename": "lfs-capacity-app702.wasm",
+  "wasmSha256": "33d89ca50485a174b01db8522d40230f542a6cd7f9cb5580ba3c93219690b2f8",
+  "stackReservedBytes": 8192,
+  "hardwareAcceptance": "pending",
+  "lastPhysicallyConfirmedFirmware": "App701 / DE4.4-t7; owner export and owner NFC confirmation",
+  "privateWebSourceIncluded": false,
+  "signedOtaIncluded": false,
+  "privateKeyIncluded": false
+}

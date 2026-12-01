@@ -1,0 +1,78 @@
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "mui_view.h"
+#define BOARD_LCD 1
+#define PIXL_RUNTIME_DIAGNOSTICS 1
+#include "bat.h"
+enum { LANGUAGE_DE_DE, LANGUAGE_EN_US };
+enum { SETTINGS_VIEW_ID_MAIN, SETTINGS_VIEW_ID_DEVICE_TEST };
+typedef struct {
+    void *p_view_dispatcher;
+    mui_view_t device_test;
+    uint8_t device_test_page;
+    uint32_t backlight_error;
+} app_settings_t;
+static unsigned language, active, read_calls, restore_calls;
+static mui_view_t *registered;
+static bat_details_t sample;
+static int getLanguage(void) { return language; }
+static uint32_t mui_u8g2_backlight_restore(void) { ++restore_calls; return 0; }
+void bat_get_details(bat_details_t *out) { ++read_calls; *out = sample; }
+static void mui_view_dispatcher_add_view(void *d, unsigned id, mui_view_t *v) {
+    assert(d && id == SETTINGS_VIEW_ID_DEVICE_TEST); registered = v;
+}
+static void mui_view_dispatcher_switch_to_view(void *d, unsigned id) { assert(d); active=id; }
+static unsigned line;
+static const char **expected;
+static uint8_t checked_text(mui_canvas_t *canvas, uint8_t x, uint8_t y, const char *text) {
+    const unsigned ys[]={10,21,31,41,51,62};
+    assert(line < 6);
+    if(strcmp(text,expected[line])) { fprintf(stderr,"line %u got [%s] expected [%s]\n",line,text,expected[line]); exit(71); }
+    assert(x==4 && y==ys[line++]);
+    assert(x+mui_canvas_get_utf8_width(canvas,text)<=128);
+    for (const unsigned char *p=(const unsigned char*)text;*p;++p)assert(u8g2_IsGlyph(canvas->fb,*p));
+    return mui_canvas_draw_utf8(canvas,x,y,text);
+}
+#define mui_canvas_draw_utf8 checked_text
+/* PRODUCTION */
+#undef mui_canvas_draw_utf8
+
+static void key(unsigned key,unsigned type) {
+    mui_input_event_t event={.key=key,.type=type};registered->input_cb(registered,&event);
+}
+int main(int argc,char **argv) {
+    static const u8x8_display_info_t display={.tile_width=16,.tile_height=8,.pixel_width=128,.pixel_height=64};
+    static uint8_t pixels[1024];
+    u8g2_t u={0};mui_canvas_t canvas={.fb=&u};app_settings_t app={.p_view_dispatcher=&app};
+    u.u8x8.display_info=&display;
+    u8g2_SetupBuffer(&u,pixels,8,u8g2_ll_hvline_vertical_top_lsb,U8G2_R0);
+    mui_canvas_set_frame(&canvas,0,0,128,64);
+    const char *labels[6];char raw[32],filtered[32],age[32],charging[32];
+    for(unsigned rotation=0;rotation<2;++rotation) for(language=0;language<2;++language) for(unsigned state=0;state<4;++state) {
+        u8g2_SetDisplayRotation(&u,rotation?U8G2_R2:U8G2_R0);
+        app.device_test_page=2;unsigned restores=restore_calls;
+        settings_battery_open(&app);assert(restore_calls==restores+1 && app.device_test_page==0);
+        assert(registered==&app.device_test && registered->draw_cb==settings_battery_draw && !registered->exit_cb && !registered->enter_cb);
+        sample=(bat_details_t){.filtered_mv=4012,.raw_mv=4020,.age_ms=250,.valid=true,.lipo=true,.charging=false};
+        if(state==1)sample=(bat_details_t){.age_ms=UINT16_MAX,.lipo=true};
+        if(state==2){sample.age_ms=UINT16_MAX;sample.charging=true;}
+        if(state==3){sample.lipo=false;sample.filtered_mv=2700;sample.raw_mv=2696;sample.age_ms=3000;}
+        labels[0]=language?"Battery snapshot":"Akku-Momentbild";
+        if(state==1){strcpy(filtered,language?"Filtered: --":"Filter: --");strcpy(raw,language?"Raw: --":"Roh: --");}
+        else {snprintf(filtered,sizeof(filtered),"%s: %u mV",language?"Filtered":"Filter",state==3?2700:4012);snprintf(raw,sizeof(raw),"%s: %u mV",language?"Raw":"Roh",state==3?2696:4020);}
+        if(state==1||state==2)snprintf(age,sizeof(age),"%s: --",language?"Age":"Alter");
+        else snprintf(age,sizeof(age),"%s: %u ms",language?"Age":"Alter",state==3?3000:250);
+        snprintf(charging,sizeof(charging),"%s / %s: %s",state==3?"VDD":"LiPo",language?"Charge":"Laden",state==1?"--":state==2?(language?"on":"an"):state==3?"n/a":(language?"off":"aus"));
+        labels[1]=filtered;labels[2]=raw;labels[3]=age;labels[4]=charging;labels[5]=language?"L:back M:redraw":"L:zurueck M:Anzeige neu";
+        expected=labels;line=0;memset(pixels,0,sizeof(pixels));unsigned reads=read_calls;
+        registered->draw_cb(registered,&canvas);assert(line==6 && read_calls==reads+1);
+        unsigned lit=0;for(unsigned i=0;i<sizeof(pixels);++i)lit+=pixels[i]!=0;assert(lit>100);
+        key(INPUT_KEY_CENTER,INPUT_TYPE_SHORT);key(INPUT_KEY_LEFT,INPUT_TYPE_LONG);key(99,INPUT_TYPE_SHORT);assert(active==SETTINGS_VIEW_ID_DEVICE_TEST && read_calls==reads+1);
+        key(INPUT_KEY_LEFT,INPUT_TYPE_SHORT);assert(active==SETTINGS_VIEW_ID_MAIN);
+        if(argc>1){char path[512];snprintf(path,sizeof(path),"%s/ui_%s_r%u_state%u.pbm",argv[1],language?"en":"de",rotation,state);FILE*f=fopen(path,"w");assert(f);fputs("P1\n128 64\n",f);for(unsigned y=0;y<64;y++){for(unsigned x=0;x<128;x++)fprintf(f,"%u ",(pixels[(y/8)*128+x]>>(y%8))&1);fputc('\n',f);}fclose(f);}
+        printf("PASS battery UI %s rotation%u state%u\n",language?"en":"de",rotation,state);
+    }
+    return 0;
+}

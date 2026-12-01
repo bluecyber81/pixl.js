@@ -23,6 +23,17 @@ uint8_t bat_get_level(void);
 uint16_t bat_get_voltage_mv(void);
 bool bat_has_reading(void);
 bool bat_is_low(void);
+#if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
+typedef struct {
+    uint16_t filtered_mv, raw_mv;
+    /* Milliseconds at query, or UINT16_MAX if invalid/delayed/unknown. */
+    uint16_t age_ms;
+    bool valid, lipo, charging;
+} bat_details_t;
+/* Copies cached data only. No ADC, GPIO, timer start/stop, storage or allocation.
+ * The running application RTC counter is read to determine the bounded age. */
+void bat_get_details(bat_details_t *out);
+#endif
 void chrg_init(void);
 bool get_stats(void);
 void chrg_set_callback(chrg_data_cb_t cb);

@@ -38,7 +38,8 @@ enum settings_main_menu_t {
     SETTINGS_MAIN_MENU_DEVICE_TEST,
     SETTINGS_MAIN_MENU_LCD_DIM,
     SETTINGS_MAIN_MENU_PROFILES,
-    SETTINGS_MAIN_MENU_LOAD_STATE
+    SETTINGS_MAIN_MENU_LOAD_STATE,
+    SETTINGS_MAIN_MENU_BATTERY_DETAILS
 };
 
 static void settings_scene_main_reload(void *user_data);
@@ -179,6 +180,9 @@ static void settings_scene_main_list_view_on_selected(mui_list_view_event_t even
         break;
 #endif
 #if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
+    case SETTINGS_MAIN_MENU_BATTERY_DETAILS:
+        settings_battery_open(app);
+        break;
     case SETTINGS_MAIN_MENU_DEVICE_TEST:
         settings_device_test_open(app);
         break;
@@ -417,6 +421,9 @@ static void settings_scene_main_reload(void *user_data) {
                                (void *)(uintptr_t)actions[i].action);
     }
 #if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
+    mui_list_view_add_item(app->p_list_view, 0xe08f,
+                           p_settings->language == LANGUAGE_DE_DE ? "Akkudetails" : "Battery details",
+                           (void *)SETTINGS_MAIN_MENU_BATTERY_DETAILS);
     mui_list_view_add_item(app->p_list_view, 0xe1c7,
                            p_settings->language == LANGUAGE_DE_DE ? "Gerätetest" : "Device test",
                            (void *)SETTINGS_MAIN_MENU_DEVICE_TEST);

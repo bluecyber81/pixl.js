@@ -1,0 +1,99 @@
+/* New App703 local LCD battery checks against complete production bat.c.
+ * SDK ADC/RTC are modeled; no physical voltage/current/device observation. */
+#define CHECK(x) do { if (!(x)) { fprintf(stderr, "CHECK %d: %s\n", __LINE__, #x); return 71; } } while (0)
+
+static unsigned io_count(void) {
+    return (unsigned)(init_calls + channel_calls + sample_calls + uninit_calls +
+                      channel_uninit_calls + gpio_reads + gpio_configs + diagnostic_calls);
+}
+static void advance_ms(uint32_t ms) { mock_tick = (mock_tick + (uint64_t)ms * 16384u / 1000u) & 0x00ffffffu; }
+static void tick(void) { advance_ms(1000); chrg_read(NULL); }
+static void fresh(void) { reset(true); mock_tick = 12345; }
+static int checks(unsigned which) {
+    bat_details_t a, b;
+    fresh();
+    switch (which) {
+    case 0: { /* No sample, idempotent copy, no I/O or callbacks. */
+        unsigned before = io_count();
+        bat_get_details(NULL); bat_get_details(&a); bat_get_details(&b);
+        CHECK(!a.valid && a.lipo && !a.charging && !a.filtered_mv && !a.raw_mv && a.age_ms == UINT16_MAX);
+        CHECK(!b.valid && b.age_ms == UINT16_MAX && io_count() == before && critical_depth == 0);
+        break;
+    }
+    case 1: { /* Completion time, raw vs existing EMA, bounded millisecond age. */
+        adc_sample = 800; bat_measure();
+        advance_ms(250); unsigned before = io_count(); bat_get_details(&a);
+        CHECK(a.valid && a.lipo && !a.charging && a.filtered_mv == 4081 && a.raw_mv == 4081 && a.age_ms == 250);
+        CHECK(io_count() == before);
+        adc_sample = 780; tick(); bat_get_details(&b);
+        CHECK(b.valid && b.raw_mv == 3979 && b.filtered_mv == 4056 && b.age_ms == 0);
+        break;
+    }
+    case 2: { /* A permitted idle skip ages the same sample, never its timestamp. */
+        adc_sample = 800; allow_idle = true; chrg_set_idle_policy(fake_idle);
+        chrg_init(); tick(); tick(); tick(); bat_get_details(&a);
+        CHECK(a.valid && a.age_ms == 0);
+        int samples = sample_calls; tick(); bat_get_details(&b);
+        CHECK(idle_skipped && b.valid && b.age_ms == 1000 && sample_calls == samples);
+        tick(); bat_get_details(&b);
+        CHECK(!idle_skipped && b.valid && b.age_ms == 0 && sample_calls == samples + 1);
+        break;
+    }
+    case 3: { /* ADC busy/error clears validity, even across many counter wraps. */
+        bat_measure(); sample_result = 1;
+        for (unsigned i = 0; i < 4097; ++i) tick();
+        bat_get_details(&a);
+        CHECK(!a.valid && !a.raw_mv && !a.filtered_mv && !a.charging && a.age_ms == UINT16_MAX);
+        sample_result = 0; tick(); bat_get_details(&b);
+        CHECK(b.valid && b.age_ms == 0 && b.raw_mv == 3918);
+        break;
+    }
+    case 4: { /* Normal single wrap around the most recent successful sample. */
+        mock_tick = 0x00ffffffu - 4095u; bat_measure(); advance_ms(500); bat_get_details(&a);
+        CHECK(a.valid && a.age_ms == 500 && mock_tick == 4096);
+        break;
+    }
+    case 5: { /* No UI polling for four wraps: periodic successful ADCs continue. */
+        adc_sample = 800; allow_idle = true; chrg_set_idle_policy(fake_idle); chrg_init();
+        for (unsigned i = 0; i < 4098; ++i) tick();
+        bat_get_details(&a);
+        CHECK(a.valid && a.age_ms == (idle_skipped ? 1000 : 0) && a.raw_mv == 4081);
+        CHECK(diag_skips > 2000 && diag_attempts > 2000);
+        break;
+    }
+    case 6: { /* Mode changes cannot relabel a valid cached reading from another mode. */
+        bat_measure(); settings.bat_mode = false; bat_get_details(&a);
+        CHECK(!a.valid && !a.lipo && !a.charging && !a.raw_mv && !a.filtered_mv && a.age_ms == UINT16_MAX);
+        adc_sample = 768; tick(); bat_get_details(&a);
+        CHECK(a.valid && !a.lipo && !a.charging && a.raw_mv == 2700 && a.age_ms == 0);
+        settings.bat_mode = true; bat_get_details(&b); CHECK(!b.valid && b.lipo);
+        break;
+    }
+    case 7: { /* CHRG debounce, failure and retry preserve old policy. */
+        adc_sample = 800; bat_measure(); charge_pin = 0;
+        tick(); bat_get_details(&a); CHECK(a.valid && !a.charging);
+        tick(); bat_get_details(&a); CHECK(a.charging);
+        init_result = 1; tick(); bat_get_details(&a); CHECK(!a.valid && !a.charging);
+        init_result = 0; tick(); bat_get_details(&a); CHECK(a.valid && a.charging);
+        break;
+    }
+    case 8: { /* Delayed timer does not claim precise age beyond the local window. */
+        bat_measure(); advance_ms(3000); bat_get_details(&a); CHECK(a.valid && a.age_ms == 3000);
+        advance_ms(1); bat_get_details(&a); CHECK(a.valid && a.age_ms == UINT16_MAX);
+        break;
+    }
+    case 9: { /* System OFF/reset starts a new BSS lifetime, no retained age. */
+        bat_measure(); uint16_t old_raw = last_raw_mv; advance_ms(4000);
+        reset(true); mock_tick = 0; sample_tick = 0; bat_get_details(&a);
+        CHECK(!a.valid && !a.raw_mv && a.age_ms == UINT16_MAX && old_raw);
+        init_result = 1; chrg_init(); bat_get_details(&a); CHECK(!a.valid && a.age_ms == UINT16_MAX);
+        init_result = 0; tick(); bat_get_details(&a); CHECK(a.valid && a.age_ms == 0);
+        break;
+    }
+    default: return 99;
+    }
+    CHECK(critical_depth == 0);
+    printf("PASS battery cache case %u\n", which);
+    return 0;
+}
+int main(int argc, char **argv) { return checks(argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) : 0); }

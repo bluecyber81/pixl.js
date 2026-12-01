@@ -245,6 +245,9 @@ static const ntag_t *ntag_emu_get_current_tag(void) {
     return &tag;
 }
 const ntag_t default_ntag215 = {{0}};
+/* Initialization API boundary; byte identity is covered by the App703 golden test. */
+#define ntag_store_default(p) memcpy((p), &default_ntag215, sizeof(*(p)))
+#define ntag_emu_init_default() ntag_emu_init(&default_ntag215)
 static void cache_save(void) { ++cache_saves; record(E_CACHE_SAVE); }
 static int32_t settings_save(void) { ++settings_saves; record(E_SETTINGS_SAVE); return settings_save_result; }
 static void mui_deinit(void *p) { assert(p == mui()); ++ui_deinits; record(E_UI_DEINIT); }

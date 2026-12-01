@@ -106,7 +106,7 @@ def main():
     helper = (src / 'amiibo_helper.c').read_text()
     store = (src / 'ntag/ntag_store.c').read_text()
     utils = (src / 'utils.c').read_text()
-    constants = '\n'.join(line for line in helper.splitlines() if line.startswith('#define '))
+    constants = '#include \"ntag_default.h\"\n' + '\n'.join(line for line in helper.splitlines() if line.startswith('#define '))
     constants += '\n' + '\n'.join(re.findall(r'static const uint8_t .*?\};', helper, re.S))
     start = store.index('const ntag_t default_ntag215 =')
     constants += '\n' + store[start:store.index('};', start) + 2]

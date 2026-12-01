@@ -18,6 +18,13 @@ typedef enum {
 
 typedef void (*ntag_update_cb_t)(ntag_event_type_t type, void* context, ntag_t* ntag);
 ret_code_t ntag_emu_init(const ntag_t* tag);
+#if defined(BOARD_LCD)
+/* Install the default only after the previous owner has committed safely. */
+ret_code_t ntag_emu_init_default(void);
+#else
+extern const ntag_t default_ntag215;
+#define ntag_emu_init_default() ntag_emu_init(&default_ntag215)
+#endif
 void ntag_emu_uninit(void);
 /* Main context only. Complete old writes before changing an app's tag buffer or
  * persistence target. Reception stays paused until set_tag/set_update_cb. */

@@ -58,6 +58,7 @@ typedef enum { SETTINGS_VIEW_ID_MAIN, SETTINGS_VIEW_ID_PROGRESS_BAR, SETTINGS_VI
 
 #if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
 void settings_device_test_open(app_settings_t *app);
+void settings_battery_open(app_settings_t *app);
 void settings_device_test_restore(app_settings_t *app);
 #endif
 

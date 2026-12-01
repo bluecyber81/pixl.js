@@ -76,6 +76,7 @@
 #include "ntag_emu.h"
 
 #include "ntag_store.h"
+#include "ntag_default.h"
 
 #include "bat.h"
 #include "mod/runtime_diag.h"
@@ -236,9 +237,8 @@ static bool shutdown_handler(nrf_pwr_mgmt_evt_t event) {
         if (vfs_packed_recovery_required()) {
             /* NFC was intentionally not initialized. Do not mark its zeroed
              * RAM as a valid retained tag for the first normal restart. */
-            extern const ntag_t default_ntag215;
             memset(p_cache_data, 0, sizeof(*p_cache_data));
-            memcpy(&p_cache_data->ntag, &default_ntag215, sizeof(ntag_t));
+            ntag_store_default(&p_cache_data->ntag);
         } else
 #endif
         {
@@ -309,8 +309,7 @@ static uint32_t check_wakeup_src(void) {
         tag_emulation_sense_run();
     } else {
 
-        extern const ntag_t default_ntag215;
-        ret_code_t err_code = ntag_emu_init(&default_ntag215);
+        ret_code_t err_code = ntag_emu_init_default();
         APP_ERROR_CHECK(err_code);
 
         if (cache_valid()) {

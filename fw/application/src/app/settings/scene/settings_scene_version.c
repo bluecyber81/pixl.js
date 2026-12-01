@@ -8,6 +8,7 @@
 #include "runtime_diag.h"
 #include "ble_main.h"
 #include "ble_remote.h"
+#include "bat.h"
 
 #if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
 static const char *device_test_remote_status(bool de) {
@@ -157,6 +158,54 @@ static void device_test_input(mui_view_t *view, mui_input_event_t *event) {
             app->backlight_error = mui_u8g2_backlight_preview(app->backlight_target);
         }
     }
+}
+
+/* A cached snapshot, refreshed by normal redraw/input. Its age is the age at
+ * that draw, not a live elapsed-time counter. No extra sample or timer is made. */
+static void settings_battery_draw(mui_view_t *view, mui_canvas_t *canvas) {
+    (void)view;
+    bat_details_t sample;
+    bat_get_details(&sample);
+    bool de = getLanguage() == LANGUAGE_DE_DE;
+    char text[32];
+    mui_canvas_set_font(canvas, MUI_FONT_NORMAL);
+    mui_canvas_draw_utf8(canvas, 4, 10, de ? "Akku-Momentbild" : "Battery snapshot");
+    const char *names[] = {de ? "Filter" : "Filtered", de ? "Roh" : "Raw"};
+    const uint16_t values[] = {sample.filtered_mv, sample.raw_mv};
+    for (unsigned row = 0; row < 2; ++row) {
+        if (sample.valid) snprintf(text, sizeof(text), "%s: %u mV", names[row], (unsigned)values[row]);
+        else snprintf(text, sizeof(text), "%s: --", names[row]);
+        mui_canvas_draw_utf8(canvas, 4, 21 + 10 * row, text);
+    }
+    if (sample.age_ms != UINT16_MAX)
+        snprintf(text, sizeof(text), "%s: %u ms", de ? "Alter" : "Age", (unsigned)sample.age_ms);
+    else snprintf(text, sizeof(text), "%s: --", de ? "Alter" : "Age");
+    mui_canvas_draw_utf8(canvas, 4, 41, text);
+    const char *charge = !sample.valid ? "--" : !sample.lipo ? "n/a" :
+        sample.charging ? (de ? "an" : "on") : (de ? "aus" : "off");
+    snprintf(text, sizeof(text), "%s / %s: %s", sample.lipo ? "LiPo" : "VDD",
+             de ? "Laden" : "Charge", charge);
+    mui_canvas_draw_utf8(canvas, 4, 51, text);
+    mui_canvas_set_font(canvas, MUI_FONT_SMALL);
+    mui_canvas_draw_utf8(canvas, 4, 62, de ? "L:zurueck M:Anzeige neu" : "L:back M:redraw");
+}
+
+static void settings_battery_input(mui_view_t *view, mui_input_event_t *event) {
+    app_settings_t *app = view->user_data;
+    if (event->type != INPUT_TYPE_SHORT) return;
+    if (event->key == INPUT_KEY_LEFT)
+        mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, SETTINGS_VIEW_ID_MAIN);
+    /* The normal input dispatcher redraws the current view, including center.
+     * A redraw is deliberately not a measurement request or settings change. */
+}
+
+void settings_battery_open(app_settings_t *app) {
+    settings_device_test_restore(app);
+    app->device_test_page = 0;
+    app->device_test = (mui_view_t){.user_data = app, .draw_cb = settings_battery_draw,
+                                    .input_cb = settings_battery_input};
+    mui_view_dispatcher_add_view(app->p_view_dispatcher, SETTINGS_VIEW_ID_DEVICE_TEST, &app->device_test);
+    mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, SETTINGS_VIEW_ID_DEVICE_TEST);
 }
 
 void settings_device_test_open(app_settings_t *app) {

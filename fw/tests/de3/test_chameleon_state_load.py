@@ -64,6 +64,9 @@ class ChameleonStateTests(unittest.TestCase):
 typedef int ret_code_t;typedef struct{unsigned value;}ntag_t;
 typedef struct{ntag_t ntag;}cache_data_t;
 const ntag_t default_ntag215={215};static cache_data_t cache={{99}};
+/* Initialization API boundary; byte identity is covered by the App703 golden test. */
+#define ntag_store_default(p) memcpy((p), &default_ntag215, sizeof(*(p)))
+#define ntag_emu_init_default() ntag_emu_init(&default_ntag215)
 static uint32_t reason;static bool default_valid,init_ok,cached,data_ready;
 static unsigned init_calls,irq,sense,ntag,cache_set,clean,clear;
 static uint32_t nrf_power_resetreas_get(void){return reason;}

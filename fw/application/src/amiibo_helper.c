@@ -1,4 +1,5 @@
 #include "amiibo_helper.h"
+#include "ntag_default.h"
 #include "db_header.h"
 #include "nfc3d/amiibo.h"
 #include "nrf_log.h"
@@ -273,17 +274,16 @@ static ret_code_t amiibo_helper_generate_amiibo_ntag215(uint32_t head, uint32_t 
     if (err_code != NRF_SUCCESS) return err_code;
 
     // encrypt
-    extern const ntag_t default_ntag215;
 #if defined(BOARD_LCD)
     /* Do not replace the live tag or its metadata until packing succeeds. */
     uint8_t staged[NTAG215_SIZE];
-    memcpy(staged, default_ntag215.data, sizeof(staged));
+    ntag_store_default_data(staged);
     err_code = nfc3d_amiibo_pack(&amiibo_keys, modified, staged, false);
     if (err_code != NRF_SUCCESS) return err_code;
-    memcpy(ntag, &default_ntag215, sizeof(*ntag));
+    ntag_store_default(ntag);
     memcpy(ntag->data, staged, sizeof(staged));
 #else
-    memcpy(ntag, &default_ntag215, sizeof(*ntag));
+    ntag_store_default(ntag);
     nfc3d_amiibo_pack(&amiibo_keys, modified, ntag->data, false);
 #endif
 

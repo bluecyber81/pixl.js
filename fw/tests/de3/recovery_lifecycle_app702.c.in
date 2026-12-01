@@ -30,6 +30,9 @@ typedef struct { uint8_t bytes[32]; } ntag_t;
 typedef struct { int32_t enabled,id;ntag_t ntag;uint8_t retain_data[16]; } cache_data_t;
 typedef struct { int lcd_backlight,sleep_timeout_sec; } settings_data_t;
 const ntag_t default_ntag215={{4,2,7}};
+/* Initialization API boundary; byte identity is covered by the App703 golden test. */
+#define ntag_store_default(p) memcpy((p), &default_ntag215, sizeof(*(p)))
+#define ntag_emu_init_default() ntag_emu_init(&default_ntag215)
 static cache_data_t m_cache_data;
 static int32_t m_cache_crc32;
 static volatile uint32_t m_read_only_magic,m_read_only_inverse;

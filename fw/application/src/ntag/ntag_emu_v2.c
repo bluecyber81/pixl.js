@@ -6,6 +6,7 @@
  */
 
 #include "ntag_emu.h"
+#include "ntag_default.h"
 
 #include "app_util_platform.h"
 #include "app_timer.h"
@@ -590,7 +591,11 @@ void ntag_emu_process_pending(void) {
     if (action) action(context);
 }
 
+#if defined(BOARD_LCD)
+static ret_code_t ntag_emu_init_internal(const ntag_t *ntag, bool use_default) {
+#else
 ret_code_t ntag_emu_init(const ntag_t *ntag) {
+#endif
     uint32_t err_code;
 
     if (!ntag_emu_set_update_cb(NULL, NULL)) return NRF_ERROR_BUSY;
@@ -600,11 +605,28 @@ ret_code_t ntag_emu_init(const ntag_t *ntag) {
     err_code = hal_nfc_setup(nfc_callback, NULL);
     APP_ERROR_CHECK(err_code);
 
+#if defined(BOARD_LCD)
+    if (use_default) {
+        /* The update owner is detached and RF stopped. Reuse its existing
+         * target buffer; never allocate another full-size tag on the stack. */
+        ntag_store_default(&ntag_emu.ntag);
+        ntag = &ntag_emu.ntag;
+    }
+#endif
     ntag_emu_set_tag(ntag);
     err_code = hal_nfc_start();
     APP_ERROR_CHECK(err_code);
     return NRF_SUCCESS;
 }
+
+#if defined(BOARD_LCD)
+ret_code_t ntag_emu_init(const ntag_t *ntag) {
+    return ntag_emu_init_internal(ntag, false);
+}
+ret_code_t ntag_emu_init_default(void) {
+    return ntag_emu_init_internal(NULL, true);
+}
+#endif
 
 void ntag_emu_uninit(void) {
     if (!ntag_emu_set_update_cb(NULL, NULL)) return;

@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "ntag_def.h"
+#include "ntag_default.h"
 typedef uint32_t ret_code_t;
 typedef enum { NTAG_EVENT_TYPE_WRITTEN, NTAG_EVENT_TYPE_READ } ntag_event_type_t;
 typedef void (*ntag_update_cb_t)(ntag_event_type_t, void *, ntag_t *);

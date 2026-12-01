@@ -119,8 +119,7 @@ void app_amiidb_on_run(mini_app_inst_t *p_app_inst) {
 
     app_amiidb_try_mount_drive(p_app_handle);
 
-    extern const ntag_t default_ntag215;
-    APP_ERROR_CHECK(ntag_emu_init(&default_ntag215));
+    APP_ERROR_CHECK(ntag_emu_init_default());
 
     if (!app_amiidb_restore_cache(p_app_handle, p_app_inst->p_retain_data))
         mui_scene_dispatcher_next_scene(p_app_handle->p_scene_dispatcher, AMIIDB_SCENE_MAIN);

@@ -7,6 +7,9 @@
 #include "nrf_gpio.h"
 #include "settings.h"
 #include "mod/runtime_diag.h"
+#if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
+#include "app_util_platform.h"
+#endif
 #include <stddef.h>
 
 #define ADC_CHANNEL 0
@@ -34,6 +37,11 @@ static uint8_t charge_samples;
 static bool (*idle_policy)(void);
 static bool idle_skipped;
 static uint16_t last_raw_mv;
+#if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
+/* Completion of the latest successful conversion; never advanced by an idle
+ * skip or a failed conversion. System OFF wakes through startup/BSS reset. */
+static uint32_t sample_tick;
+#endif
 void chrg_set_idle_policy(bool (*policy)(void)) { idle_policy = policy; idle_skipped = false; }
 
 static void saadc_callback(nrf_drv_saadc_evt_t const *p_event) { (void)p_event; }
@@ -147,6 +155,9 @@ static void bat_measure(void) {
                                          : (raw * 225u + 32u) / 64u);
     last_raw_mv = millivolts;
     bat_update_voltage(millivolts, !sample_valid);
+#if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
+    sample_tick = app_timer_cnt_get();
+#endif
     sample_valid = true;
 }
 
@@ -156,6 +167,29 @@ uint8_t bat_get_level(void) { return bat_has_reading() ? chrg.level : 0; }
 bool get_stats(void) { return bat_has_reading() && sample_lipo && chrg.stats == 0; }
 bool bat_is_low(void) { return bat_has_reading() && low_voltage && !get_stats(); }
 void chrg_set_callback(chrg_data_cb_t cb) { chrg.callback = cb; }
+
+#if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
+void bat_get_details(bat_details_t *out) {
+    if (!out) return;
+    uint32_t ticks;
+    CRITICAL_REGION_ENTER();
+    out->valid = bat_has_reading();
+    out->lipo = !!settings_get_data()->bat_mode;
+    out->charging = out->valid && sample_lipo && chrg.stats == 0;
+    out->filtered_mv = out->valid ? voltage_mv : 0;
+    out->raw_mv = out->valid ? last_raw_mv : 0;
+    ticks = app_timer_cnt_diff_compute(app_timer_cnt_get(), sample_tick);
+    CRITICAL_REGION_EXIT();
+    /* The existing 1 s timer keeps running until System OFF/reset. Each ADC
+     * failure invalidates the sample; an idle decision can skip only once.
+     * Thus valid samples span at most two regular ticks, including RTC wrap.
+     * Do not turn a delayed/stopped timer into a purported precise old age.
+     * This is sample age at this query, not a live LCD clock or ADC trigger. */
+    out->age_ms = out->valid && ticks <= APP_TIMER_TICKS(3000)
+        ? (uint16_t)(ticks * 1000u / (APP_TIMER_CLOCK_FREQ / (APP_TIMER_CONFIG_RTC_FREQUENCY + 1u)))
+        : UINT16_MAX;
+}
+#endif
 
 static void bat_diagnostic_sample(void) {
     runtime_diag_power_sample_ex(bat_get_voltage_mv(), bat_has_reading(), settings_get_data()->bat_mode,
