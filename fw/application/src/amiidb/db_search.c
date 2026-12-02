@@ -27,8 +27,8 @@ const db_link_t* get_link_by_id(uint8_t game_id, uint32_t head, uint32_t tail){
     if (!amiibo) return NULL;
     size_t index = (size_t)(amiibo - amiibo_list);
     const db_link_t *link = link_list;
-    while(link->game_id > 0){
-        if(link->game_id == game_id && link->amiibo_index == index){
+    while(db_link_game_id(link) > 0){
+        if(db_link_game_id(link) == game_id && db_link_amiibo_index(link) == index){
             return link;
         }
         link += 1;

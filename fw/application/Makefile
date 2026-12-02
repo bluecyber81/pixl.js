@@ -694,6 +694,15 @@ CFLAGS += -DPIXL_CATALOG_COMPRESSED=1
 else ifneq ($(LCD_CATALOG_PROFILE),0)
 $(error Invalid or missing LCD catalog profile header)
 endif
+# This separate ROM-link profile does not change catalog names or the OLED ABI.
+override LCD_LINK_PROFILE := $(shell sed -n 's/^\#define PIXL_LCD_LINK_PROFILE //p' $(PROJ_DIR)/amiidb/db_link_profile.h)
+ifeq ($(LCD_LINK_PROFILE),1)
+SRC_FILES := $(filter-out $(PROJ_DIR)/amiidb/db_link.c,$(SRC_FILES))
+SRC_FILES += $(PROJ_DIR)/amiidb/db_link_compact.c
+CFLAGS += -DPIXL_CATALOG_PACKED_LINKS=1
+else ifneq ($(LCD_LINK_PROFILE),0)
+$(error Invalid or missing LCD ROM-link profile header)
+endif
 # Share PackedFS's byte-wise CRC with LittleFS on LCD only. The pinned vendor
 # implementation remains untouched and stays selected for the OLED build.
 SRC_FILES := $(filter-out $(COMP_DIR)/littlefs/lfs_util.c,$(SRC_FILES))
@@ -821,6 +830,14 @@ endef
 endif
 
 .PHONY: check_source_id
+ifeq ($(BOARD),LCD)
+ifeq ($(LCD_LINK_PROFILE),1)
+.PHONY: check_compact_links
+check_source_id: check_compact_links
+check_compact_links:
+	@python3 ../scripts/catalog_link_pack.py --check
+endif
+endif
 $(OUTPUT_DIRECTORY)/production_id.h: check_source_id | $(OUTPUT_DIRECTORY)
 	@python3 ../scripts/production_id.py --header $@ --manifest $(OUTPUT_DIRECTORY)/production-inputs.json
 $(OUTPUT_DIRECTORY)/pixljs/version2.c.o: $(OUTPUT_DIRECTORY)/production_id.h

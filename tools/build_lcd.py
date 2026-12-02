@@ -274,6 +274,14 @@ def main(argv=None):
                     raise ValueError("LCD laboratory profile requires --min-flash-reserve 12288 or higher")
                 subprocess.run([sys.executable, "-B", str(root / "fw/scripts/catalog_compress_lab.py"), "--check"],
                                check=True, timeout=120)
+        link_profile = root / "fw/application/src/amiidb/db_link_profile.h"
+        if link_profile.exists():
+            selected = re.findall(r"^#define PIXL_LCD_LINK_PROFILE ([01])$", link_profile.read_text(), re.M)
+            if len(selected) != 1:
+                raise ValueError("Invalid LCD ROM-link profile")
+            if selected[0] == "1":
+                subprocess.run([sys.executable, "-B", str(root / "fw/scripts/catalog_link_pack.py"), "--check"],
+                               check=True, timeout=30)
         packed_engine = check_packed_identity(root)
         if args.backend == "docker" and shutil.which("docker") is None:
             raise RuntimeError("Docker CLI is required. Install/configure it separately; this helper installs nothing.")

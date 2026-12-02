@@ -32,7 +32,8 @@ static int32_t filtered_mv_q8;
 static uint16_t voltage_mv;
 static uint8_t charge_candidate;
 static uint8_t charge_samples;
-/* Only the LCD desktop installs a fresh foreground idle policy. A skipped
+/* LCD installs this policy during foreground startup. Periodic sampling calls
+ * it from RTC1 IRQ, so it only inspects state and must remain IRQ-safe. A skipped
  * conversion is allowed at most once between real conversions. */
 static bool (*idle_policy)(void);
 static bool idle_skipped;

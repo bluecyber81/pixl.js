@@ -83,15 +83,40 @@ typedef struct {
 #define DB_NOTE_IT(text) text
 #endif
 
+/* Internal ROM links are never persisted in tags, favorites or slot files.
+ * The LCD profile uses explicit bytes, not packed C bitfields or unaligned
+ * integer loads. Raw/OLED catalogs retain their full-width original layout. */
+#ifdef PIXL_CATALOG_PACKED_LINKS
 typedef struct _db_link_t {
-    /* Internal ROM indices, independent of tag/slot formats. */
+    uint8_t bytes[3];
+} db_link_t;
+_Static_assert(sizeof(db_link_t) == 3, "unexpected compact ROM link padding");
+static inline uint16_t db_link_amiibo_index(const db_link_t *link) {
+    return (uint16_t)link->bytes[0] | ((uint16_t)(link->bytes[1] & 3u) << 8);
+}
+static inline uint8_t db_link_game_id(const db_link_t *link) {
+    return (uint8_t)((link->bytes[1] >> 2) | ((link->bytes[2] & 1u) << 6));
+}
+static inline db_note_index_t db_link_note_index(const db_link_t *link) {
+    return (db_note_index_t)(link->bytes[2] >> 1);
+}
+#else
+typedef struct _db_link_t {
     uint16_t amiibo_index;
     uint8_t game_id;
     db_note_index_t note_index;
-    
 } db_link_t;
-
 _Static_assert(sizeof(db_link_t) == 2 + 2 * sizeof(db_note_index_t), "unexpected ROM link padding");
+static inline uint16_t db_link_amiibo_index(const db_link_t *link) {
+    return link->amiibo_index;
+}
+static inline uint8_t db_link_game_id(const db_link_t *link) {
+    return link->game_id;
+}
+static inline db_note_index_t db_link_note_index(const db_link_t *link) {
+    return link->note_index;
+}
+#endif
 
 typedef struct _db_v3_t {
     uint32_t head;

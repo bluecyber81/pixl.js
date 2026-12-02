@@ -100,7 +100,7 @@ static const char *amiibo_view_usage(const amiibo_view_t *view, char *translated
     }
     const db_link_t *link = get_link_by_id(game, head, tail);
     if (!link) return "";
-    const db_notes_t *notes = &db_usage_notes[link->note_index];
+    const db_notes_t *notes = &db_usage_notes[db_link_note_index(link)];
     if (isChineseLanguage()) return notes->cn;
     return getLanguage() == LANGUAGE_DE_DE ? amiibo_usage_de(notes->en, translated, AMIIBO_USAGE_DE_BUFFER_BYTES) : notes->en;
 }
@@ -152,7 +152,7 @@ static void amiibo_view_draw_catalog_card(amiibo_view_t *view, mui_canvas_t *can
     uint8_t text_width = width;
     if (hint) {
         const db_link_t *link = get_link_by_id(view->game_id, entry->head, entry->tail);
-        const char *en = link ? db_usage_notes[link->note_index].en : "";
+        const char *en = link ? db_usage_notes[db_link_note_index(link)].en : "";
         text = german ? amiibo_usage_de(en, translated, AMIIBO_USAGE_DE_BUFFER_BYTES) : en;
     } else if (width >= 96 && amiibo_info_portrait(canvas, entry->head, entry->tail, width - 32, 16)) {
         text_width = width - 34;

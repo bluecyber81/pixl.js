@@ -109,9 +109,9 @@ int32_t amiidb_api_db_search_window(const char *search, uint8_t game_id, uint32_
             uint8_t id = game->game_id;
             if (game_contains(game_id, id)) games[id / 8] |= 1u << (id % 8);
         }
-        for (const db_link_t *link = link_list; link->game_id; link++) {
-            size_t i = link->amiibo_index;
-            uint8_t id = link->game_id;
+        for (const db_link_t *link = link_list; db_link_game_id(link); link++) {
+            size_t i = db_link_amiibo_index(link);
+            uint8_t id = db_link_game_id(link);
             if (i < amiibo_list_size && (games[id / 8] & (1u << (id % 8))))
                 matches[i / 8] |= 1u << (i % 8);
         }
@@ -128,8 +128,8 @@ int32_t amiidb_api_db_search_window(const char *search, uint8_t game_id, uint32_
         }
         if (game_id && exact_id) {
             bool linked = false;
-            for (const db_link_t *link = link_list; !linked && link->game_id; link++) {
-                if (link->amiibo_index == i && game_contains(game_id, link->game_id)) linked = true;
+            for (const db_link_t *link = link_list; !linked && db_link_game_id(link); link++) {
+                if (db_link_amiibo_index(link) == i && game_contains(game_id, db_link_game_id(link))) linked = true;
             }
             if (!linked) continue;
         }

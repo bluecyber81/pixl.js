@@ -48,6 +48,7 @@ typedef db_notes_t db_link_t;
 #define note_cn cn
 #else
 typedef struct {uint16_t note_index;} db_link_t;
+static uint16_t db_link_note_index(const db_link_t *link) {return link->note_index;}
 #endif
 const db_amiibo_t *get_amiibo_by_id(uint32_t,uint32_t);
 ''')

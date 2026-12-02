@@ -36,8 +36,12 @@ void bat_get_details(bat_details_t *out);
 #endif
 void chrg_init(void);
 bool get_stats(void);
+/* Called synchronously by the charge-monitor timer (currently RTC1 IRQ).
+ * Keep callbacks short and IRQ-safe; defer rendering and filesystem work. */
 void chrg_set_callback(chrg_data_cb_t cb);
-/* Optional foreground-only policy; NULL retains one ADC conversion per second. */
+/* Optional policy called synchronously from battery sampling. Periodic calls
+ * run in RTC1 IRQ with APP_TIMER_CONFIG_USE_SCHEDULER=0; keep the policy short,
+ * read-only and IRQ-safe. NULL retains one ADC conversion per second. */
 void chrg_set_idle_policy(bool (*policy)(void));
 
 

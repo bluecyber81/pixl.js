@@ -10,7 +10,11 @@
 #include "db_amiibo.c"
 #include "db_game.c"
 #endif
+#ifdef PIXL_CATALOG_PACKED_LINKS
+#include "db_link_compact.c"
+#else
 #include "db_link.c"
+#endif
 
 #ifdef PIXL_CATALOG_POINTER_NAMES
 #define FIG_EN(a) ((a)->name_en)
@@ -53,12 +57,12 @@ int main(void) {
         printf("G %u %u %u %u ", g->game_id, g->parent_game_id, g->order, g->link_cnt);
         text_hex(GAME_EN(g)); text_hex(GAME_CN(g)); putchar('\n');
     }
-    for (const db_link_t *link = link_list; link->game_id; ++link) {
-        assert(link->amiibo_index < amiibo_list_size);
-        assert(link->note_index < sizeof(db_usage_notes) / sizeof(*db_usage_notes));
-        const db_amiibo_t *a = &amiibo_list[link->amiibo_index];
-        const db_notes_t *notes = &db_usage_notes[link->note_index];
-        printf("L %u %08" PRIx32 "%08" PRIx32 " ", link->game_id, a->head, a->tail);
+    for (const db_link_t *link = link_list; db_link_game_id(link); ++link) {
+        assert(db_link_amiibo_index(link) < amiibo_list_size);
+        assert(db_link_note_index(link) < sizeof(db_usage_notes) / sizeof(*db_usage_notes));
+        const db_amiibo_t *a = &amiibo_list[db_link_amiibo_index(link)];
+        const db_notes_t *notes = &db_usage_notes[db_link_note_index(link)];
+        printf("L %u %08" PRIx32 "%08" PRIx32 " ", db_link_game_id(link), a->head, a->tail);
         text_hex(notes->en); text_hex(notes->cn); text_hex(notes->it); putchar('\n');
     }
     return 0;

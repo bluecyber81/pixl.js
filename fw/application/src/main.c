@@ -411,7 +411,9 @@ int main(void) {
     APP_ERROR_CHECK(err_code);
     nrf_drv_clock_lfclk_request(NULL);
 
-    // Initialize timer module, making it use the scheduler
+    /* Initialize app timers. APP_TIMER_CONFIG_USE_SCHEDULER=0 runs timeout
+     * callbacks directly from RTC1; power shutdown uses its separate scheduler
+     * setting (NRF_PWR_MGMT_CONFIG_USE_SCHEDULER=1). */
     err_code = app_timer_init();
     APP_ERROR_CHECK(err_code);
 

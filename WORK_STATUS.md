@@ -1,3 +1,26 @@
+# Aktuelle Fortsetzung: LCD App707 / private beta.21
+
+Stand: 2. Dezember 2026. Der Nutzer hat reale Geräte- und elektrische Tests
+vorerst zurückgestellt. Die Softwarefortsetzung umfasst kompaktere interne
+LCD-Katalogverknüpfungen, korrekte RTC1-Kontextdokumentation und einen bewusst
+zu startenden lesenden Fallbericht im getrennten privaten Dateimanager.
+
+App707 / DE4.4-t13: 1.280 Byte weniger TotalFlashUsed, 13.836 Byte Flashreserve,
+2.048 Byte Heap-/Stack-Abstand, unveränderter 8.192-Byte-Stack. 25 gezielte
+Hostfälle, neun finale ARM-Gruppen, kompletter gelinkter Linktabellenvergleich
+und die separate Signatur-/Init-Prüfung sind bestanden. Frühere App706-Suites
+bleiben historische Nachweise; keine neue physische Abnahme wird behauptet.
+Die exakten Produktionspins, Prüfumfänge und Buildhinweise stehen in
+[README_APP707.md](README_APP707.md). Letzter realer Stand bleibt App705.
+
+Private beta.21, OLED und zusätzliche Gerätefunktionen bleiben getrennt.
+Die alten Originale und bereits gelieferten Pakete werden nicht überschrieben.
+Nächster Schritt: private Paketübergabe; Gerätetests später durch den Nutzer.
+
+---
+
+## Unveränderter vorheriger Arbeitsstand App706 / beta.20
+
 # Arbeitsstand: LCD App706 und privater Web-Dateimanager beta.20
 
 **2. Dezember 2026.** Dieser Stand gehört zu `work/lcd-app706-reconnect-20261202`, auf dem öffentlichen App705-Commit `579d63db7e620667a605fcf89315d29daaea36d2`. Die stabile Releasebeschreibung bleibt eigenständig. Firmware, OLED und der private Web-Dateimanager sind getrennte Ziele.
