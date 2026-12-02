@@ -8,11 +8,11 @@ DE4.4 uses the signed App707 for the ST7567 LCD with existing Packed LittleFS (P
 
 The smaller figure lookup table saves 1,280 bytes of program flash compared with App706. On one LCD, App707 mounted drive E and completed the diagnostic commands successfully in normal and recovery modes. Recovery reported its flash write lock. The 1,081-file upload time and a complete readback after an interrupted Bluetooth upload with this version pair remain unmeasured.
 
-## LCD App708 and File Manager beta.22 preview
+## LCD App708 and File Manager beta.22.1 preview
 
 The LCD preview adds a three-slot quick menu and an early rocker-switch recovery gesture. The file manager saves upload plans, retains read reports, and compares file contents and Raw128 metadata after an interruption. Back up `E:/settings.bin` before updating to retain settings compatible with App707.
 
-[Open the web preview](https://bluecyber81.github.io/pixl.js/test/app708/) · [Offline phone package](https://bluecyber81.github.io/pixl.js/test/app708-mobile/) · [Windows download](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0-beta.22) · [Signed App708](https://github.com/bluecyber81/pixl.js/releases/tag/de4.4-t14) · [Hardware checks and ten-minute result](docs/validation/APP708_BETA22.md)
+[Open the web preview](https://bluecyber81.github.io/pixl.js/test/app708/) · [Offline phone package](https://bluecyber81.github.io/pixl.js/test/app708-mobile/) · [Windows download](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0-beta.22.1) · [Signed App708](https://github.com/bluecyber81/pixl.js/releases/tag/de4.4-t14) · [Hardware checks and ten-minute result](docs/validation/APP708_BETA22.md)
 
 ## Archive · LCD test firmware DE4.3-b7 / App688
 

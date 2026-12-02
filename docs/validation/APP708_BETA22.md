@@ -1,6 +1,6 @@
 # LCD App708 · Gerätetest / hardware check
 
-Am 2. Dezember 2026 wurde ein ST7567-LCD mit PFS1, Bootloader Z21 und S112 7.3.0 über Windows Chrome von App707 auf App708 aktualisiert. Der Dateitest lief mit der Projektfassung des Dateimanagers 3.69.0-beta.22. Die öffentliche Webausgabe verwendet dieselbe Versionsnummer und hat eine eigene Buildkennung.
+Am 2. Dezember 2026 wurde ein ST7567-LCD mit PFS1, Bootloader Z21 und S112 7.3.0 über Windows Chrome von App707 auf App708 aktualisiert. Der Dateitest lief mit der Projektfassung des Dateimanagers 3.69.0-beta.22. Die erste öffentliche Webausgabe beta.22 trägt eine eigene Buildkennung. Ihr Nachfolger ist beta.22.1.
 
 | Prüfung / check | Ergebnis / result |
 |---|---|
@@ -13,6 +13,8 @@ Am 2. Dezember 2026 wurde ein ST7567-LCD mit PFS1, Bootloader Z21 und S112 7.3.0
 | Start / startup | App707 erreichte die erste Anwendungsaktion in 2.109 ms, App708 in 2.122 ms. Der PackedFS-Scan dauerte jeweils 1.986 ms und las jeweils 937.728 Byte in 3.663 Zugriffen. Je ein Start bei vergleichbarem Datenbestand. |
 | Speicher und Funk / memory and radio | Nach der gezielten Nachlieferung meldete App708 mindestens 3.736 Byte freien Stack. Nach dem Großtest und dessen Bereinigung betrug der gemessene Tiefstwert 3.280 Byte bei 8.192 Byte Reservierung. Keine gemeldeten Überläufe, Zeitüberschreitungen, Zuweisungs- oder VFS-Fehler. Die Funkverbindung meldete zu Beginn 15 ms und nach der Belastung 30 ms Intervall, jeweils BLE 2M in beide Richtungen. Der abschließende LiPo-Messwert betrug 4.095 mV. Eine Stromstärke wurde nicht gemessen. |
 
+Im Großtest blieb der Zähler im Ziel bei drei Stichproben zwischen 390 und 450 Sekunden auf 469 Dateien. Im selben Zeitraum wuchs der Zwischenbestand von 7 über 15 auf 22 Dateien. Als nächster kurzer Vergleich bietet sich deshalb an, bei einer einzelnen solchen Gruppe die Zeit bis zur Bestätigung im endgültigen Ordner getrennt von der Übertragungszeit zu messen.
+
 Beim Laden einer vorhandenen 26-Byte-Einstellungsdatei behielt die LCD-Implementierung im separaten Rechnervergleich alle bisherigen Einstellungen bei. Erst beim Speichern entstand das 28-Byte-Format. Vor dem Gerätetest wurde die alte Datei gesichert.
 
 **English.** An ST7567 LCD completed the signed App708 update and subsequently reported the expected source ID. A fresh comparison recovered a previously interrupted upload by sending the five missing originals. Reading all 13 files back confirmed the content hashes, all Raw128 metadata and the absence of extra files. In a separate transfer, 580 of 1,081 files had been confirmed in the destination after ten minutes. The test stopped at that point. These measurements cover one LCD.
@@ -20,3 +22,7 @@ Beim Laden einer vorhandenen 26-Byte-Einstellungsdatei behielt die LCD-Implement
 Die kombinierte Spitzenlast aus NFC, BLE, Interrupts und FPU, das Spielverhalten, die frühen Wippengesten, der vollständige Schlaf-/Aufwachablauf und der Stromverbrauch benötigen weitere Geräteprüfungen. Auch der seltene Zeitablauf am Ende eines S112-Funkzeitfensters ist offen. Die gemessene Startzeit umfasst den Abschnitt von der Anwendungs-Speicherinitialisierung bis zur ersten Aktion. Für den Start ab Einschalten fehlt eine externe Zeitmessung.
 
 [Firmware und Signatur](https://github.com/bluecyber81/pixl.js/releases/tag/de4.4-t14) · [Test-Dateimanager](https://bluecyber81.github.io/pixl.js/test/app708/) · [Funkzeitfenster](https://github.com/bluecyber81/pixl.js/blob/6e3918621f86cea8544593c44b7000de04d0ae86/docs/APP708_S112_BOUNDARY.md)
+
+Der öffentliche Web-Updater in **3.69.0-beta.22.1** zeigt die App708-Quelle für das gewählte Testpaket. Er prüft vor dem Übertragen auch den Bootloaderstand und verhindert das unbeabsichtigte Zurückstufen einer neueren Anwendung. Bei fehlenden oder veralteten Gerätedaten fordert er eine neue Prüfung an. Die Standardauswahl ist weiterhin App707. Ein separater Chrome-Test bestand auf den drei gebauten Ausgaben für Windows, GitHub Pages und den Handy-Starter jeweils in 10 von 10 Fällen. Er kontrollierte die deutsche und englische Paketzuordnung, die signierten Paketbytes und die Freigabe oder Sperre vor der Übertragung. Der Handy-Starter bestand sieben weitere Prüfungen in Windows-Chrome mit Handy-Fenstergröße. Dazu gehörten der Wechsel von beta.22 bei geöffneter Sitzung, der Offlinestart und das Abweisen eines beschädigten Pakets.
+
+Public web update **3.69.0-beta.22.1** corrects the App708 updater checks and the source link. The hardware measurements above used the original beta.22 project build.
