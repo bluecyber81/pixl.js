@@ -1017,6 +1017,23 @@
       "standalone_notice_found": true
     },
     {
+      "name": "fake-indexeddb",
+      "version": "6.2.8",
+      "declared_license": "Apache-2.0",
+      "author": "Jeremy Scheff <jdscheff@gmail.com> (https://dumbmatter.com/)",
+      "repository": {
+        "type": "git",
+        "url": "git://github.com/dumbmatter/fakeIndexedDB.git"
+      },
+      "notice_files": [
+        {
+          "file": "licenses/fake-indexeddb-6.2.8/LICENSE",
+          "sha256": "0c2e77addd3045b932ae0de86b7cf66aa1eeed4248d4dab37e851f9e5499d85e"
+        }
+      ],
+      "standalone_notice_found": true
+    },
+    {
       "name": "fdir",
       "version": "6.5.0",
       "declared_license": "MIT",

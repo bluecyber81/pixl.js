@@ -2,6 +2,20 @@
   "schema": 1,
   "packages": [
     {
+      "id": "de4.4-lcd-app",
+      "version": "2.22.0-DE4.4-t13",
+      "counter": 707,
+      "file": "Allmiibo_LCD_DE4_4_App707_NUR_APP.zip",
+      "bytes": 261529,
+      "sha256": "df828f94c10371e43bf1394f08ea11188a49e1c241cdd5da1105bd0a65eaefc7",
+      "board": "LCD",
+      "storage": "PFS1",
+      "bootloader": "Z21",
+      "softDevice": "S112 7.3.0",
+      "applicationOnly": true,
+      "migrationRequired": false
+    },
+    {
       "id": "de4.2-lcd-app",
       "version": "2.22.0-DE4.2-b2",
       "counter": 680,

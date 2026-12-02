@@ -1,0 +1,27 @@
+// Identifiers retained for compatible installed LCD firmware.
+export const lcdTest706 = Object.freeze({
+  "board": "LCD",
+  "firmwareVersion": "2.22.0-DE4.4-t12",
+  "applicationCounter": 706,
+  "chipPart": 337970,
+  "sourceId": "27c1e5f108244b485a3c50c46823957ff94ab1d65a0c7aa54b7a132cc28cd2c6",
+  "sourceBaseCommit": "579d63db7e620667a605fcf89315d29daaea36d2",
+  "productionInputFiles": 732,
+  "applicationBytes": 360156,
+  "applicationBinSha256": "d83f22626cc9b9c2a1cadcf0aafebeed1dbfb017fca4f4f96b1a58fb8d68af84",
+  "otaBytes": 260639,
+  "otaSha256": "47d5fadbe75cf24546ff36f02a3a56ba1de7ed576008491664db627b378abe77",
+  "engineSha256": "5b1173b018589cf92f66d2d99e0e408f94c83c3275702cd7d584355bd2b254f8",
+  "wasmSha256": "809d7e77e9f8052743beeedcd8c8441da84051addd95bd7788874b649cd9b1cc",
+  "artifactStatus": "experimental-signed-application",
+  "hardwareAcceptance": "pending",
+  "groupCreateMembers": 8,
+  "guardedWindowCredits": 2,
+  "stagedWindowCredits": 2,
+  "sourceCommit": "c6bfbb471a6bcab631d463cec244047914ef0754",
+  "sourceCommitScope": "public-production-source",
+  "publicSourceCommit": "c6bfbb471a6bcab631d463cec244047914ef0754",
+  "publicSourceUrl": "https://github.com/bluecyber81/pixl.js/commit/c6bfbb471a6bcab631d463cec244047914ef0754",
+  "publicSourceBranch": "work/lcd-app706-reconnect-20261202",
+  "productionTree": "553bb4366a7992237be84c133dc850718b0a69b2"
+});

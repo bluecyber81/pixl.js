@@ -1,0 +1,14 @@
+Allmiibo Dateimanager 3.69.0 · LCD DE4.4 / App707
+2. Dezember 2026
+
+Öffne Start-Dateimanager.cmd unter Windows oder die reguläre Homepage.
+Im Menü Update steht die signierte Nur-App-ZIP für ein LCD mit PFS1, Bootloader Z21 und S112 7.3.0. Die Geräteanzeige lautet 2.22.0-DE4.4-t13.
+Für ein bereits laufendes App707 ist kein erneuter Flash nötig. Die Anleitungen erläutern die getrennte Speicherumstellung und den Android-Weg für ältere LCDs.
+Die diagnostische Sicherung des unterbrochenen Testuploads arbeitet auf E:/Q2128A0. Sie startet auf Wunsch und speichert den Bericht lokal. Der Bericht kann vollständige Dateiinhalte enthalten.
+Homepage und Anleitung: https://bluecyber81.github.io/pixl.js/guide/
+Versionshinweise: https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0
+
+Open Start-Dateimanager.cmd on Windows or use the regular website.
+The Update section provides the signed LCD application for PFS1, Z21 and S112 7.3.0. The device reports 2.22.0-DE4.4-t13. A device already running App707 has the release installed.
+The read-only interrupted-upload report uses the E:/Q2128A0 test folder. It starts on request and the local export can contain complete file contents.
+English guide: https://bluecyber81.github.io/pixl.js/guide/en.html

@@ -1,0 +1,27 @@
+// Identifiers retained for compatible installed LCD firmware.
+export const lcdTest702 = Object.freeze({
+  "board": "LCD",
+  "firmwareVersion": "2.22.0-DE4.4-t8",
+  "applicationCounter": 702,
+  "chipPart": 337970,
+  "sourceId": "fee7617ec5610ea792291d5ac02eeb181466d22ea12881c3716c0ba44729f9d2",
+  "sourceBaseCommit": "6a7dc22c41b3e1dee2c79e5f072dbd8e02e28315",
+  "productionInputFiles": 731,
+  "applicationBytes": 360436,
+  "applicationBinSha256": "f374c034bbcdcb3f92b79b9a72d85a3202060498ae368982f627b52c7eb720bf",
+  "otaBytes": 259319,
+  "otaSha256": "c9331b3f553b49255adae49cfb0bd3c47338611426b9531a662c1bd5ec05524e",
+  "engineSha256": "4162e0d97331e85a6213d94bccec61b4a1c7b1c56633ad74bb9dce3a4c958579",
+  "wasmSha256": "33d89ca50485a174b01db8522d40230f542a6cd7f9cb5580ba3c93219690b2f8",
+  "artifactStatus": "experimental-signed-application",
+  "hardwareAcceptance": "pending",
+  "groupCreateMembers": 8,
+  "guardedWindowCredits": 2,
+  "stagedWindowCredits": 2,
+  "sourceCommit": "560f65f7edb00575c1f0f1d830e8001092ea8f9d",
+  "sourceCommitScope": "public-production-source",
+  "publicSourceCommit": "560f65f7edb00575c1f0f1d830e8001092ea8f9d",
+  "publicSourceUrl": "https://github.com/bluecyber81/pixl.js/commit/560f65f7edb00575c1f0f1d830e8001092ea8f9d",
+  "publicSourceBranch": "work/lcd-recovery-app702-20261201",
+  "productionTree": "558c9e48a15b3d9e49156a54e452a02d841fc6bb"
+});

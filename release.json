@@ -1,18 +1,30 @@
 {
   "schema": 1,
   "application": "allmiibo-dateimanager",
-  "version": "3.68.0-beta.6",
+  "version": "3.69.0",
+  "webBuildIdentity": {
+    "schemaVersion": 1,
+    "scope": "compiled-web-production-inputs",
+    "status": "compiled",
+    "sourceId": "4ef0af18a8cb18b9058b76078b55b83730b511ddd4f64662e277afaef54d83b8",
+    "applicationVersion": "3.69.0",
+    "inputFiles": 879,
+    "basePath": "/pixl.js/",
+    "mode": "production",
+    "buildLabel": "Öffentliche Ausgabe"
+  },
   "base": "/pixl.js/",
-  "sourceTag": "web3.68.0-beta.6",
-  "channel": "prerelease",
-  "packageManifestSha256": "8a5d43e54aee64e3366184a5853a79022226219e639d55ddb2b7765f2630c4e4",
+  "sourceTag": "web3.69.0",
+  "sourceDistribution": "public-build",
+  "channel": "stable",
+  "packageManifestSha256": "840765cca1504fc141e2e5f93d3caf5f00a8b531fcc2d3d628a29071e19679eb",
   "firmware": {
-    "id": "de4.2-lcd-app",
-    "version": "2.22.0-DE4.2-b2",
-    "counter": 680,
-    "path": "firmware/Allmiibo_LCD_DE4_2_App680_NUR_APP.zip",
-    "bytes": 257040,
-    "sha256": "4348e1757224b076064039feda58b86329b4db0d84681f15fcb22918f148f7ca"
+    "id": "de4.4-lcd-app",
+    "version": "2.22.0-DE4.4-t13",
+    "counter": 707,
+    "path": "firmware/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip",
+    "bytes": 261529,
+    "sha256": "df828f94c10371e43bf1394f08ea11188a49e1c241cdd5da1105bd0a65eaefc7"
   },
   "optionalLcdFirmware": [
     {
@@ -97,6 +109,15 @@
       "engineSha256": "2265f1d8817d3f9b616d9920588154046dbeae8796c11944b40af688ef8638ac",
       "simulatorSha256": "b29a4dffedcd33462d64233e05a9c009a8c96b2e2bdd18e86158cb041a7fe359",
       "deviceAcceptance": "dfu-and-short-upload-content-raw128-and-stack-readback-on-one-lcd"
+    },
+    {
+      "id": "de4.2-lcd-app",
+      "version": "2.22.0-DE4.2-b2",
+      "counter": 680,
+      "path": "firmware/Allmiibo_LCD_DE4_2_App680_NUR_APP.zip",
+      "bytes": 257040,
+      "sha256": "4348e1757224b076064039feda58b86329b4db0d84681f15fcb22918f148f7ca",
+      "sourceTag": "de4.2"
     }
   ]
 }

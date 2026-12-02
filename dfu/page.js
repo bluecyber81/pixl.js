@@ -1,17 +1,19 @@
+import {lcdFinal707, lcdFinal707Package} from './lcd-app707-reference.mjs?v=3.69.0';
 /* Allmiibo DFU page binding. MIT license; see LICENSE.txt. */
 import { lcdTest676 } from './lcd-app676-reference.mjs';
 import { lcdTest677 } from './lcd-app677-reference.mjs';
-import { lcdFinal680, lcdFinal680Package } from './lcd-app680-reference.mjs?v=3.68.0-beta.6';
+import { lcdFinal680, lcdFinal680Package } from './lcd-app680-reference.mjs?v=3.69.0';
+import { lcdTest690, lcdTest690Package } from './lcd-app690-reference.mjs?v=3.69.0';
 import { lcdTest683Package } from './lcd-app683-reference.mjs';
 import { lcdTest688Package } from './lcd-app688-reference.mjs';
 import { lcdTest685Package } from './lcd-app685-reference.mjs';
 import { lcdTest684Package } from './lcd-app684-reference.mjs';
 import { lcdTest679, lcdTest679Package } from './lcd-app679-reference.mjs';
 import { createScreenAwake } from './screen-awake.mjs';
-import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.68.0-beta.6';
+import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.69.0';
 import { bluetoothAccessIssue } from './bluetooth-access.mjs';
-import { lcdPreviews, lcdPreviewPackages } from './lcd-private-reference.mjs?v=3.68.0-beta.6';
-import { lcdRelease } from './lcd-release-reference.mjs?v=3.68.0-beta.6';
+import { lcdPreviews, lcdPreviewPackages } from './lcd-private-reference.mjs?v=3.69.0';
+import { lcdRelease } from './lcd-release-reference.mjs?v=3.69.0';
 
 const fileInput = document.getElementById('file'), selectButton = document.getElementById('button');
 const statusText = document.getElementById('status'), transferText = document.getElementById('transfer');
@@ -53,7 +55,7 @@ function refreshCapability() {
     setText(capabilityText, ...(capabilityMessages[issue] || ['']));
 }
 refreshCapability();
-const guardedTests = [lcdTest688Package, lcdTest685Package, lcdTest684Package, lcdTest683Package];
+const guardedTests = [lcdTest690Package, lcdTest688Package, lcdTest685Package, lcdTest684Package, lcdTest683Package];
 let bundled = null, latestState = { busy:false, loading:false, ready:false };
 const hexId = value => '0x' + value.toString(16).toUpperCase().padStart(4, '0');
 function recentBootReference() {
@@ -69,20 +71,21 @@ function targetDescription(target) {
     if (!target) return '';
     const lines = [choose(`Gewählte Anwendung · Zähler ${target.counter} · Hardwarefeld ${target.hardware} · erlaubte SoftDevice-FWIDs ${target.softDevices.map(hexId).join(', ')}.`,
         `Selected application · counter ${target.counter} · hardware field ${target.hardware} · accepted SoftDevice FWIDs ${target.softDevices.map(hexId).join(', ')}.`)];
-    if (target.counter === lcdFinal680Package.counter && !latestState.previewVersion) lines.unshift(choose('Finale LCD-Ausgabe DE4.2 / App680', 'Final LCD release DE4.2 / App680') + ' · ' + lcdFinal680.firmwareVersion);
+    if (target.counter === lcdFinal707Package.counter && !latestState.previewVersion) lines.unshift(choose('Finale LCD-Ausgabe DE4.4 / App707', 'Final LCD release DE4.4 / App707') + ' · ' + lcdFinal707.firmwareVersion);
     if (latestState.previewVersion) {
         const published = guardedTests.some(entry => entry.version === latestState.previewVersion) || AllmiiboFirmwareReleases.packages.some(entry => entry.board === 'LCD' &&
             entry.version === latestState.previewVersion && entry.channel === 'prerelease');
         const label = published ? choose('LCD-Testversion', 'LCD test release') : choose('Privates LCD-Prüfpaket', 'Private LCD test package');
         lines.unshift(label + ' · ' + latestState.previewVersion);
     }
+    if (target.counter === lcdTest690.applicationCounter) lines.push(choose('App690 ist eine lokale signierte Testausgabe. Die Geräteabnahme steht noch aus.', 'App690 is a locally supplied signed test build. Device acceptance is still pending.'));
     const ref = recentBootReference();
     if (guardedTests.some(entry => entry.counter === target.counter) && (!ref || handoffBoard !== 'LCD')) lines.push(choose(`Verbinde dein LCD zuerst im Dateimanager und öffne App${target.counter} von dort mit aktuellen Bootdaten.`, `Connect your LCD in the file manager first, then open App${target.counter} there with current boot details.`));
     if (ref) {
         const {app, bl, sd} = ref;
         lines.push(choose(`Zuletzt im Dateimanager gelesen · App-Zähler ${app} · Bootloader-Zähler ${bl} · SoftDevice ${hexId(sd)}.`,
             `Last read in the file manager · application counter ${app} · bootloader counter ${bl} · SoftDevice ${hexId(sd)}.`));
-        if ([679, 680, 683, 684, 685, 688].includes(target.counter) && (bl !== 21 || sd !== 0x0126 || app > target.counter)) {
+        if ([679, 680, 683, 684, 685, 688, 690, 707].includes(target.counter) && (bl !== 21 || sd !== 0x0126 || app > target.counter)) {
             lines.push(choose(`App${target.counter} erfordert ein LCD mit Z21, S112 7.3.0 und App-Zähler bis ${target.counter}.`, `App${target.counter} requires an LCD with Z21, S112 7.3.0 and an application counter of ${target.counter} or lower.`));
         } else if (app > target.counter) lines.push(boardSelect.value === 'OLED'
             ? choose('Die ausgewählte OLED-Anwendung ist älter als der ausgelesene Stand. Wähle ein aktuelleres OLED-Paket.', 'The selected OLED application is older than the version read from the device. Choose a newer OLED package.')
@@ -102,11 +105,11 @@ function selectedProfileMismatch(entry) {
 }
 function showSource(board, selectedVersion) {
     const oled = board === 'OLED';
-    const preview = !oled && [lcdFinal680, lcdRelease, lcdTest679, lcdTest677, lcdTest676, ...lcdPreviews].find(item => item.firmwareVersion === selectedVersion);
+    const preview = !oled && [lcdFinal707, lcdTest690, lcdFinal680, lcdRelease, lcdTest679, lcdTest677, lcdTest676, ...lcdPreviews].find(item => item.firmwareVersion === selectedVersion);
     const previous = !oled && selectedVersion === '2.22.0-DE3.102';
-    const revision = oled ? 'de3.87-oled-t6' : ([lcdTest679, lcdFinal680, lcdRelease].includes(preview) || guardedTests.some(entry => entry.counter === preview?.applicationCounter)) ? preview.releaseTag : preview ? preview.sourceCommit : previous ? 'release/lcd-de3102-app675' : 'de4.2';
+    const revision = oled ? 'de3.87-oled-t6' : preview === lcdTest690 ? lcdTest690.sourceCommit : ([lcdFinal707, lcdTest679, lcdFinal680, lcdRelease].includes(preview) || guardedTests.some(entry => entry.counter === preview?.applicationCounter)) ? preview.releaseTag : preview ? preview.sourceCommit : previous ? 'release/lcd-de3102-app675' : 'de4.4';
     const sourceLink = document.getElementById('profile-source');
-    const name = oled ? 'OLED DE3.87 Test 6' : preview ? 'LCD ' + preview.firmwareVersion.replace('2.22.0-', '') + ' / App' + preview.applicationCounter : previous ? 'LCD DE3.102 / App675' : 'LCD DE4.2 / App680';
+    const name = oled ? 'OLED DE3.87 Test 6' : preview ? 'LCD ' + preview.firmwareVersion.replace('2.22.0-', '') + ' / App' + preview.applicationCounter : previous ? 'LCD DE3.102 / App675' : 'LCD DE4.4 / App707';
     sourceLink.setAttribute('href', 'https://github.com/bluecyber81/pixl.js/tree/' + revision);
     setText(sourceLink, 'Quellcode ' + name, name + ' source code');
 }
@@ -119,7 +122,7 @@ function controls() {
     const boardConflict = boardHints.length > 1 || handoffBoard && handoffBoard !== boardSelect.value;
     const ref = recentBootReference();
     const target = latestState.target;
-    const transferCandidate = [...guardedTests, lcdTest679Package, lcdFinal680Package].find(entry => target?.counter === entry.counter);
+    const transferCandidate = [...guardedTests, lcdTest679Package, lcdFinal680Package, lcdFinal707Package].find(entry => target?.counter === entry.counter);
     const unknownTestDevice = guardedTests.some(entry => entry.counter === target?.counter) && (!ref || handoffBoard !== 'LCD');
     const candidateConflict = unknownTestDevice || transferCandidate && ref && (selectedProfileMismatch(transferCandidate) || ref.app > target.counter);
     const targetConflict = candidateConflict || target && ref && (!target.softDevices.includes(ref.sd) ||
@@ -136,7 +139,7 @@ function controls() {
     const packageBlocked = entry => Boolean(boardConflict || bundledSelect.disabled || !entry ||
         entry.board !== boardSelect.value || selectedProfileMismatch(entry) || ref && ref.app > entry.counter);
     loadBundled.disabled = packageBlocked(selected);
-    loadPreview.disabled = packageBlocked(bundled?.catalog.packages.find(entry => entry.id === lcdFinal680Package.id));
+    loadPreview.disabled = packageBlocked(bundled?.catalog.packages.find(entry => entry.id === lcdFinal707Package.id));
     if (downgrade) setText(bundledInfo, 'Die gelesene Anwendung hat einen höheren Zähler. Wähle eine gleich neue oder neuere Version.', 'The installed application has a higher counter. Choose the same or a newer version.');
     if (mismatch) setText(bundledInfo, `Dieses Paket setzt ${selected.bootloader} und ${selected.softDevice} voraus. Die zuletzt gelesenen Bootdaten weichen davon ab.`, `This package requires ${selected.bootloader} and ${selected.softDevice}. The most recent boot readings differ from this profile.`);
     if (boardConflict) setText(bundledInfo, 'Die Displayauswahl widerspricht dem Gerätelink. Öffne die DFU-Seite vom passenden Gerät erneut.',
@@ -235,7 +238,7 @@ function transferEstimate(state, now) {
 }
 const updater = new AllmiiboDfuUpdater({
     Package: SecureDfuPackage,
-    validatePackage: candidate => AllmiiboBundledPackages.validatePackage(candidate, boardSelect.value, bundled?.catalog || {packages:[]}, [lcdFinal680, lcdRelease, lcdTest679, ...lcdPreviews]),
+    validatePackage: candidate => AllmiiboBundledPackages.validatePackage(candidate, boardSelect.value, bundled?.catalog || {packages:[]}, [lcdFinal707, lcdTest690, lcdFinal680, lcdRelease, lcdTest679, ...lcdPreviews]),
     createDfu: () => new SecureDfu(CRC32.buf, undefined, 0, { extendCrc32: CRC32.buf, probeInitPacket: boardSelect.value === 'LCD',
         windowedFirmwareWrites: boardSelect.value === 'LCD' }),
     onStatus: (de, en) => setText(statusText, de, en),
@@ -287,7 +290,7 @@ function populateCatalog(id) {
             `${entry.version} · ${preview ? 'test release' : entry === current ? 'stable release' : 'earlier stable release'} · ${entry.bootloader} · ${size}`);
         bundledSelect.appendChild(option);
     }
-    const selectedId = id === undefined && boardSelect.value === 'LCD' ? lcdFinal680Package.id : id;
+    const selectedId = id === undefined && boardSelect.value === 'LCD' ? lcdFinal707Package.id : id;
     const selected = entries.find(entry => entry.id === selectedId);
     if (selected) {
         bundledSelect.value = selected.id;
@@ -343,7 +346,7 @@ loadBundled.addEventListener('click', loadSelectedPackage);
 loadPreview.addEventListener('click', () => {
     controls();
     if (loadPreview.disabled) return;
-    bundledSelect.value = lcdFinal680Package.id;
+    bundledSelect.value = lcdFinal707Package.id;
     profileInfo();
     return loadSelectedPackage();
 });

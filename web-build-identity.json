@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "scope": "compiled-web-production-inputs",
+  "status": "compiled",
+  "sourceId": "4ef0af18a8cb18b9058b76078b55b83730b511ddd4f64662e277afaef54d83b8",
+  "applicationVersion": "3.69.0",
+  "inputFiles": 879,
+  "basePath": "/pixl.js/",
+  "mode": "production",
+  "buildLabel": "Öffentliche Ausgabe"
+}

@@ -1,3 +1,4 @@
+import {lcdFinal707, lcdFinal707Package} from './lcd-app707-reference.mjs';
 // Hand off the published application ZIP. Local files and device references stay in the browser.
 import { lcdTest683, lcdTest683Package } from './lcd-app683-reference.mjs';
 import { lcdTest688, lcdTest688Package } from './lcd-app688-reference.mjs';
@@ -7,7 +8,7 @@ import { lcdTest679, lcdTest679Package } from './lcd-app679-reference.mjs';
 import { lcdTest680, lcdTest680Package, lcdFinal680, lcdFinal680Package } from './lcd-app680-reference.mjs?v=3.67.1';
 
 export function nrfDfuLink(entry) {
-    const transferPackage = [[lcdTest688Package, lcdTest688], [lcdTest685Package, lcdTest685], [lcdTest684Package, lcdTest684], [lcdTest683Package, lcdTest683], [lcdTest679Package, lcdTest679], [lcdFinal680Package, lcdFinal680], [lcdTest680Package, lcdTest680]]
+    const transferPackage = [[lcdFinal707Package, lcdFinal707], [lcdTest688Package, lcdTest688], [lcdTest685Package, lcdTest685], [lcdTest684Package, lcdTest684], [lcdTest683Package, lcdTest683], [lcdTest679Package, lcdTest679], [lcdFinal680Package, lcdFinal680], [lcdTest680Package, lcdTest680]]
         .find(([item]) => entry?.id === item.id);
     if (transferPackage) {
         const [item, reference] = transferPackage;
