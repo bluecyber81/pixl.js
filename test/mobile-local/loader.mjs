@@ -1,5 +1,6 @@
 const APP = '/pixl.js/test/mobile-local/app/';
-const VERSION = '3.69.0-beta.20';
+const VERSION = '3.69.0-beta.21';
+const PREVIOUS_20_HASH = 'c3a9c3056c23df302b5fce6ca401a5de916ab75cbd1f078bcae4c99a07ed446b';
 const PREVIOUS_19_HASH = '0287d27dae86811e72ffd409a70ff4cd13a09f36398fadb2a3596684b14ae844';
 const PREVIOUS_18_HASH = '72aec9bffc16163b0a0503472516808d08e6c249bae4e9edd8613f4cce021fbb';
 const PREVIOUS_17_HASH = 'b846e57e39b976cae639c2558630cf7bcc77feb47c8a6773cb5e904cfbcf4286';
@@ -14,8 +15,8 @@ const PREVIOUS_8_HASH = '57389190a012dafee12ab2dc350f8d9d91d7a4a6e45d0e73254a793
 const PREVIOUS_7_HASH = '63de4d699a216273907d9f8b1fef840014c1424ce650b95d422aa9cd84b58623';
 const PREVIOUS_6_HASH = 'b0d2b285a857a06a211a5a4118b3281c5c7d5f56c492cf654a2dc2e4f484e75e';
 const PREVIOUS_HASH = '7af09f854a14913602b45b5e6931af63b1e90579da823afaa8a57599820732c8';
-const HASH = 'c3a9c3056c23df302b5fce6ca401a5de916ab75cbd1f078bcae4c99a07ed446b';
-const SIZE = 19912311;
+const HASH = '19b28aa4c1f2408f9bd4c370a176215f74e6ff039f654f3585351e2b6df0cb85';
+const SIZE = 20190767;
 const META = 'allmiibo-mobile-local-pointer-v1';
 const PREFIX = 'allmiibo-mobile-local-app-';
 const ORIGIN = globalThis.location?.origin;
@@ -31,7 +32,7 @@ export async function importPackage(file, {origin=ORIGIN,storage=caches,progress
   const json = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   assert(json.length<=32*1024*1024,'Paket ist zu groß.');
   const p=JSON.parse(json);
-  assert(p.schema===1 && p.application==='allmiibo-dateimanager' && p.version===VERSION && p.base===APP && Array.isArray(p.files) && p.files.length===448,'Falsches Handy-Paket.');
+  assert(p.schema===1 && p.application==='allmiibo-dateimanager' && p.version===VERSION && p.base===APP && Array.isArray(p.files) && p.files.length===455,'Falsches Handy-Paket.');
   const seen=new Set();
   for (const f of p.files) { assert(validName(f.path) && !seen.has(f.path) && Number.isSafeInteger(f.bytes) && f.bytes>=0 && /^[a-f0-9]{64}$/.test(f.sha256) && typeof f.data==='string','Ungültige Paketdatei.'); seen.add(f.path); }
   assert(seen.has('index.html') && seen.has('release.json'),'Startdatei fehlt.');
@@ -57,7 +58,7 @@ export async function activePackage({origin=ORIGIN,storage=caches}={}) {
   const meta=await storage.open(META); const entry=await meta.match(pointer(origin));
   const name=entry?await entry.text():'';
   if (!/^allmiibo-mobile-local-app-[a-f0-9]{64}-[a-f0-9-]{36}$/.test(name)) return false;
-  const activeVersion=name.startsWith(PREFIX+HASH+'-')?VERSION:name.startsWith(PREFIX+PREVIOUS_19_HASH+'-')?'3.69.0-beta.19':name.startsWith(PREFIX+PREVIOUS_18_HASH+'-')?'3.69.0-beta.18':name.startsWith(PREFIX+PREVIOUS_17_HASH+'-')?'3.69.0-beta.17':name.startsWith(PREFIX+PREVIOUS_16_HASH+'-')?'3.69.0-beta.16':name.startsWith(PREFIX+PREVIOUS_15_HASH+'-')?'3.69.0-beta.15':name.startsWith(PREFIX+PREVIOUS_14_HASH+'-')?'3.69.0-beta.14':name.startsWith(PREFIX+PREVIOUS_13_HASH+'-')?'3.69.0-beta.13':name.startsWith(PREFIX+PREVIOUS_12_HASH+'-')?'3.69.0-beta.12':name.startsWith(PREFIX+PREVIOUS_10_HASH+'-')?'3.69.0-beta.10':name.startsWith(PREFIX+PREVIOUS_9_HASH+'-')?'3.69.0-beta.9':name.startsWith(PREFIX+PREVIOUS_8_HASH+'-')?'3.69.0-beta.8':name.startsWith(PREFIX+PREVIOUS_7_HASH+'-')?'3.69.0-beta.7':name.startsWith(PREFIX+PREVIOUS_6_HASH+'-')?'3.69.0-beta.6':name.startsWith(PREFIX+PREVIOUS_HASH+'-')?'3.69.0-beta.5':null;
+  const activeVersion=name.startsWith(PREFIX+HASH+'-')?VERSION:name.startsWith(PREFIX+PREVIOUS_20_HASH+'-')?'3.69.0-beta.20':name.startsWith(PREFIX+PREVIOUS_19_HASH+'-')?'3.69.0-beta.19':name.startsWith(PREFIX+PREVIOUS_18_HASH+'-')?'3.69.0-beta.18':name.startsWith(PREFIX+PREVIOUS_17_HASH+'-')?'3.69.0-beta.17':name.startsWith(PREFIX+PREVIOUS_16_HASH+'-')?'3.69.0-beta.16':name.startsWith(PREFIX+PREVIOUS_15_HASH+'-')?'3.69.0-beta.15':name.startsWith(PREFIX+PREVIOUS_14_HASH+'-')?'3.69.0-beta.14':name.startsWith(PREFIX+PREVIOUS_13_HASH+'-')?'3.69.0-beta.13':name.startsWith(PREFIX+PREVIOUS_12_HASH+'-')?'3.69.0-beta.12':name.startsWith(PREFIX+PREVIOUS_10_HASH+'-')?'3.69.0-beta.10':name.startsWith(PREFIX+PREVIOUS_9_HASH+'-')?'3.69.0-beta.9':name.startsWith(PREFIX+PREVIOUS_8_HASH+'-')?'3.69.0-beta.8':name.startsWith(PREFIX+PREVIOUS_7_HASH+'-')?'3.69.0-beta.7':name.startsWith(PREFIX+PREVIOUS_6_HASH+'-')?'3.69.0-beta.6':name.startsWith(PREFIX+PREVIOUS_HASH+'-')?'3.69.0-beta.5':null;
   if(!activeVersion || !(await storage.has(name))) return false;
   const cache=await storage.open(name);
   const release=await cache.match(new URL(APP+'release.json',origin).href);
@@ -69,7 +70,7 @@ export async function workerReady() {
   assert(isSecureContext && 'serviceWorker' in navigator && 'caches' in globalThis,'Bitte HTTPS in Chrome verwenden.');
   // register() can resolve while a previous Worker is still active. Its old
   // global-pointer behavior must not serve a newly imported package mid-tab.
-  const script=APP+'sw.js?v=369beta20';
+  const script=APP+'sw.js?v=369beta21';
   const reg=await navigator.serviceWorker.register(script,{scope:APP,updateViaCache:'none'});
   const expected=new URL(script,ORIGIN).href;
   for(let i=0;i<100;i++){if(reg.active?.state==='activated' && reg.active.scriptURL===expected)return;await new Promise(r=>setTimeout(r,150));}
