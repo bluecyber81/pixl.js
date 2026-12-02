@@ -10,6 +10,11 @@ static void diagnostic(uint8_t *out) {
     CHECK(out[10]==0 && out[11]==0 && !(out[6]&8) && get32(out+52)==UINT32_MAX);
     CHECK(runtime_diag_last_vfs_error()==(int32_t)get32(out+20));
 }
+static void operation_diagnostic(uint8_t *out) {
+    uint8_t selector=1; sends=attempts=0;
+    request(6,&selector,1);finish_stream();
+    CHECK(merge(out,32,6)==32 && !memcmp(out,"PXVO",4) && out[4]==1 && out[5]==32 && out[31]==0);
+}
 static int32_t operation_error;
 static int32_t failing_noargs(void) { return operation_error; }
 static int32_t failing_path(const char *p) { (void)p; return operation_error; }
@@ -326,6 +331,51 @@ int main(int argc,char **argv) {
             CHECK(sends==1 && replies[0].status==1 && !replies[0].length);finish_stream();
         }
         diagnostic(out);
+    } else if(scenario==11) {
+        operation_diagnostic(out);CHECK(out[6]==0 && !get32(out+12));
+        uint8_t data[]={4,0,'E',':','/','x',18};
+        open_error=VFS_ERR_NOSPC;
+        sends=0;request(0x12,data,sizeof(data));finish_stream();
+        CHECK(replies[0].status==1 && replies[0].length==0);
+        operation_diagnostic(out);
+        CHECK(out[6]==7 && out[7]==0x12 && get32(out+8)==1 && get32(out+12)==1);
+        CHECK(get32(out+16)==1 && get32(out+20)==1 && (int32_t)get32(out+24)==VFS_ERR_NOSPC);
+        CHECK(get16(out+28)==0 && out[30]==0x12);
+        memcpy(before,out,32);
+        request(1,NULL,0);finish_stream();operation_diagnostic(out);CHECK(!memcmp(before,out,32));
+        request(0x10,NULL,0);finish_stream();operation_diagnostic(out);
+        CHECK(out[7]==0x10 && get32(out+12)==2 && get32(out+20)==1);
+        /* An error from cleanup after request replacement has no guessed owner. */
+        runtime_diag_vfs_error(0x13,VFS_ERR_FAIL);operation_diagnostic(out);
+        CHECK(out[6]==3 && !get32(out+16) && !get32(out+20) && !get16(out+28) && out[30]==0x13);
+        df_frame_t in={.cmd=0x12,.chunk=7};df_event_t event={.type=DF_EVENT_DATA_RECEVIED,.df=&in};
+        sends=attempts=0;df_core_on_event(&event);finish_stream();operation_diagnostic(out);
+        CHECK(out[6]==7 && get32(out+12)==3 && get32(out+20)==3 && get16(out+28)==7);
+        event.type=DF_EVENT_LINK_DISCONNECTED;event.df=NULL;df_core_on_event(&event);
+        operation_diagnostic(out);CHECK(out[6]==6 && out[7]==0 && get32(out+8)==2 && !get32(out+12));
+        CHECK(get32(out+16)==1 && get32(out+20)==3);
+        request(0x12,NULL,0);finish_stream();operation_diagnostic(out);
+        CHECK(out[6]==7 && get32(out+8)==2 && get32(out+12)==1 && get32(out+16)==2 && get32(out+20)==1);
+        vfs_operation.operation=UINT32_MAX-1;
+        request(0x12,NULL,0);finish_stream();operation_diagnostic(out);
+        CHECK(out[6]==11 && get32(out+12)==UINT32_MAX && !get32(out+20));
+        request(0x12,NULL,0);finish_stream();operation_diagnostic(out);CHECK(get32(out+12)==UINT32_MAX);
+        vfs_operation.session=UINT32_MAX;runtime_diag_wire_disconnect();
+        request(0x12,NULL,0);finish_stream();operation_diagnostic(out);
+        CHECK(out[6]==11 && get32(out+8)==UINT32_MAX && !get32(out+16) && !get32(out+20));
+        memset(out,0xa5,sizeof(out));CHECK(!runtime_diag_vfs_operation_snapshot(out,31));
+        for(unsigned j=0;j<sizeof(out);j++)CHECK(out[j]==0xa5);
+        CHECK(!runtime_diag_vfs_operation_snapshot(NULL,32));
+        for(unsigned field=0;field<4;field++){
+            in=(df_frame_t){.length=1};in.data[0]=1;
+            if(field==0)in.length=2;
+            if(field==1)in.status=1;
+            if(field==2)in.chunk=1;
+            if(field==3)in.data[0]=2;
+            event=(df_event_t){.type=DF_EVENT_DATA_RECEVIED,.df=&in};sends=attempts=0;
+            df_proto_handler_info_runtime_diagnostic(&event);finish_stream();CHECK(sends==1&&replies[0].status==1&&!replies[0].length);
+        }
+        diagnostic(out); /* v1 still preserves its 64-byte layout. */
     } else CHECK(false);
     if(scenario==3) {
         printf("WIRE ");for(unsigned i=0;i<64;i++)printf("%02x",out[i]);printf("\n");

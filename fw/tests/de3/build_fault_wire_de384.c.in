@@ -8,7 +8,7 @@ int main(void) {
         reset(mtus[i]); modern();
 #ifdef TEST_CAPABLE_LCD
         for (unsigned kind=0;kind<=3;++kind) {
-            note=(fault_note_t){kind, kind==1 ? UINT32_C(0xfedcba98) : 0, kind==1 ? 0x7ff43u : 0};
+            note=(fault_note_t){kind, kind==1 ? UINT32_C(0xfedcba98) : 0, kind==1 ? 0x7ff43u : 0, UINT32_C(0x02008201), UINT32_C(0x40000000)};
             for (unsigned again=0;again<2;++again) {
                 sends=0; request(12,NULL,0);finish_stream();
                 uint8_t out[80];
@@ -18,7 +18,13 @@ int main(void) {
                 CHECK(!memcmp(out+72,kind==1 ? "\x98\xba\xdc\xfe\x43\xff\x07\0" : "\0\0\0\0\0\0\0\0",8));
             }
         }
-        uint8_t bad=1;
+        uint8_t extended=1;
+        sends=0;request(12,&extended,1);finish_stream();
+        uint8_t newer[88];
+        CHECK(merge(newer,sizeof(newer),12)==88 && sends==(i ? 1 : 6));
+        CHECK(!memcmp(newer,"PXBI\2\130\1",7));
+        CHECK(!memcmp(newer+80,"\1\x82\0\2\0\0\0\x40",8));
+        uint8_t bad=2;
         sends=0;request(12,&bad,1);finish_stream();
         CHECK(sends==1&&replies[0].status==DF_STATUS_ERR&&!replies[0].length);
 #else

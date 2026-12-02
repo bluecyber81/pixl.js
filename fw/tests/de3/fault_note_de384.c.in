@@ -22,7 +22,7 @@ int main(void) {
         for (unsigned i=0; i<sizeof(pcs)/sizeof(*pcs); ++i) {
             m_cache_data.enabled = 1;
             trigger(kind, UINT32_MAX-i, pcs[i]);
-            assert(retained.magic == FAULT_NOTE_V1 && m_cache_data.enabled == -1);
+            assert(retained.magic == FAULT_NOTE_V2 && m_cache_data.enabled == -1 && retained.cfsr == SCB->CFSR && retained.hfsr == SCB->HFSR);
             retained_fault_t good = retained;
             /* Every one-bit corruption anywhere in the retained slot is rejected. */
             for (unsigned b=0; b<8*sizeof(good); ++b) {
@@ -35,6 +35,7 @@ int main(void) {
             fault_note_on_boot();
             const fault_note_t *view = fault_note_previous();
             assert(!retained.magic && view == fault_note_previous() && view->kind == kind);
+            assert(view->cfsr == SCB->CFSR && view->hfsr == SCB->HFSR);
             assert(view->sdk_id == (kind == FAULT_NOTE_SDK ? UINT32_MAX-i : 0));
             assert(view->pc == (kind == FAULT_NOTE_SDK && pcs[i]<0x80000 ? pcs[i] : 0));
             fault_note_on_boot();
@@ -42,12 +43,12 @@ int main(void) {
         }
     }
     /* Self-consistent but nonsensical records are still rejected. */
-    const fault_note_t invalid[] = {{4,0,0}, {0,0,0}, {1,0,0x80000}, {2,1,0}, {3,0,0x1001}};
+    const fault_note_t invalid[] = {{4,0,0,0,0}, {0,0,0,0,0}, {1,0,0x80000,0,0}, {2,1,0,0,0}, {3,0,0x1001,0,0}};
     for (unsigned i=0; i<sizeof(invalid)/sizeof(*invalid); ++i) {
         fault_note_t v = invalid[i];
-        retained = (retained_fault_t){FAULT_NOTE_V1,v.kind,v.sdk_id,v.pc,~v.kind,~v.sdk_id,~v.pc};
+        retained = (retained_fault_t){FAULT_NOTE_V2,v.kind,v.sdk_id,v.pc,~v.kind,~v.sdk_id,~v.pc,0,0,UINT32_MAX,UINT32_MAX};
         fault_note_on_boot(); assert(!fault_note_previous()->kind && !retained.magic);
     }
     assert(!io_calls && !crc_calls);
-    puts("PASS SDK/HardFault/exit, guarded PC, hostile metadata, single-boot retention, 4032 bit flips and invalid fields");
+    puts("PASS SDK/HardFault/exit, guarded PC, hostile metadata, single-boot retention, 6336 bit flips and invalid fields");
 }

@@ -703,6 +703,16 @@ CFLAGS += -DPIXL_CATALOG_PACKED_LINKS=1
 else ifneq ($(LCD_LINK_PROFILE),0)
 $(error Invalid or missing LCD ROM-link profile header)
 endif
+# The source-bound note profile removes columns only for the DE/EN LCD build.
+override LCD_NOTE_PROFILE := $(shell sed -n 's/^\#define PIXL_LCD_NOTE_PROFILE //p' $(PROJ_DIR)/amiidb/db_note_profile.h)
+ifeq ($(LCD_NOTE_PROFILE),1)
+ifneq ($(LCD_LINK_PROFILE),1)
+$(error EN-only LCD notes require compact-link generated initializers)
+endif
+CFLAGS += -DPIXL_CATALOG_EN_ONLY_NOTES=1
+else ifneq ($(LCD_NOTE_PROFILE),0)
+$(error Invalid or missing LCD note profile header)
+endif
 # Share PackedFS's byte-wise CRC with LittleFS on LCD only. The pinned vendor
 # implementation remains untouched and stays selected for the OLED build.
 SRC_FILES := $(filter-out $(COMP_DIR)/littlefs/lfs_util.c,$(SRC_FILES))
@@ -836,6 +846,7 @@ ifeq ($(LCD_LINK_PROFILE),1)
 check_source_id: check_compact_links
 check_compact_links:
 	@python3 ../scripts/catalog_link_pack.py --check
+	@python3 ../scripts/catalog_growth_report.py --check
 endif
 endif
 $(OUTPUT_DIRECTORY)/production_id.h: check_source_id | $(OUTPUT_DIRECTORY)

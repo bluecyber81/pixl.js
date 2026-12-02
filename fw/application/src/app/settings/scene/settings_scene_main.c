@@ -40,7 +40,8 @@ enum settings_main_menu_t {
     SETTINGS_MAIN_MENU_PROFILES,
     SETTINGS_MAIN_MENU_LOAD_STATE,
     SETTINGS_MAIN_MENU_BATTERY_DETAILS,
-    SETTINGS_MAIN_MENU_RECOVERY
+    SETTINGS_MAIN_MENU_RECOVERY,
+    SETTINGS_MAIN_MENU_QUICK_MENU
 };
 
 static void settings_scene_main_reload(void *user_data);
@@ -290,6 +291,11 @@ static void settings_scene_main_list_view_on_selected(mui_list_view_event_t even
         settings_scene_main_reload(app);
         break;
 
+#if defined(BOARD_LCD) && defined(LCD_SCREEN)
+    case SETTINGS_MAIN_MENU_QUICK_MENU:
+        mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, SETTINGS_SCENE_QUICK_MENU);
+        break;
+#endif
     case SETTINGS_MAIN_MENU_APP_MANAGEMENT:
         mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, SETTINGS_SCENE_APP_MANAGEMENT);
         break;
@@ -443,6 +449,9 @@ static void settings_scene_main_reload(void *user_data) {
         enum settings_main_menu_t action;
     } actions[] = {
         {0xe1d0, _L_APP_SET_APP_MGMT, SETTINGS_MAIN_MENU_APP_MANAGEMENT},
+#if defined(BOARD_LCD) && defined(LCD_SCREEN)
+        {0xe1d0, _L_APP_SET_QUICK_MENU, SETTINGS_MAIN_MENU_QUICK_MENU},
+#endif
         {0xe1c9, _L_APP_SET_GO_SLEEP, SETTINGS_MAIN_MENU_GO_SLEEP},
         {0xe1ca, _L_APP_SET_DFU, SETTINGS_MAIN_MENU_DFU},
         {0xe1cb, _L_APP_SET_REBOOT, SETTINGS_MAIN_MENU_REBOOT},

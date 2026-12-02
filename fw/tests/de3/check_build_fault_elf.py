@@ -54,7 +54,9 @@ def verify(folder, older=None):
     match = re.search(r'\.retained_fault\s+NOBITS\s+([0-9a-f]+)\s+[0-9a-f]+\s+([0-9a-f]+)', sections)
     assert match
     retained, length = (int(x, 16) for x in match.groups())
-    assert (retained, length) == (0x200035e0, 28) and s['__stop_noinit'] <= retained
+    extended = metadata['counter'] >= 708
+    assert (retained, length) == ((0x200035d0, 44) if extended else (0x200035e0, 28))
+    assert s['__stop_noinit'] <= retained
     top, low, cache = s['__StackTop'], s['__StackLimit'], s['m_cache_data']
     cpu = Uc(UC_ARCH_ARM, UC_MODE_MCLASS | UC_MODE_THUMB)
     cpu.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_M4)
@@ -63,6 +65,8 @@ def verify(folder, older=None):
     cpu.mem_protect(0, 0x80000, UC_PROT_READ | UC_PROT_EXEC)
     cpu.mem_map(0x20000000, 0x10000, UC_PROT_READ | UC_PROT_WRITE)
     cpu.mem_map(0xe000e000, 0x1000)
+    cfsr, hfsr = (0x02008201, 0x40000000) if extended else (0, 0)
+    cpu.mem_write(0xe000ed28, struct.pack('<II',cfsr,hfsr))
     replies, writes, states = [], [], []
     aircr = 0xe000ed0c
 
@@ -105,10 +109,12 @@ def verify(folder, older=None):
             assert cpu.reg_read(UC_ARM_REG_PC) == 0x100 and cpu.reg_read(UC_ARM_REG_MSP) == top, name
         return cpu.reg_read(UC_ARM_REG_R0)
 
-    def request(status=0, chunk=0, length=0, event_type=2):
+    def request(status=0, chunk=0, length=0, event_type=2, selector=0):
         event = s['__HeapBase']
         cpu.mem_write(event, struct.pack('<II', event_type, event+8 if event_type == 2 else 0))
-        cpu.mem_write(event+8, struct.pack('<BBH243xB', 12, status, chunk, length))
+        frame=bytearray(struct.pack('<BBH243xB', 12, status, chunk, length))
+        frame[4]=selector
+        cpu.mem_write(event+8,bytes(frame))
         replies.clear()
         call('df_proto_handler_info_build_fault', event)
         return replies.copy()
@@ -119,6 +125,11 @@ def verify(folder, older=None):
         note = call('fault_note_previous')
         assert struct.unpack('<III', cpu.mem_read(note, 12)) == (kind,sdk,pc)
         assert request() == request() == [(b'\x0c\x00\x00\x00', wire)]
+        if extended:
+            extra=struct.pack('<II',cfsr if kind else 0,hfsr if kind else 0)
+            assert bytes(cpu.mem_read(note+12,8))==extra
+            newwire=wire[:4]+bytes((2,88))+wire[6:]+extra
+            assert request(length=1,selector=1)==[(b'\x0c\x00\x00\x00',newwire)]
         if scenario:
             states.append(dict(scenario=scenario, payloadHex=wire.hex()))
 
@@ -134,7 +145,9 @@ def verify(folder, older=None):
         cpu.mem_write(cache, b'\1\0\0\0')
         call(function,*args,terminal=True,hard=kind==2)
         record = bytes(cpu.mem_read(retained, length))
-        assert struct.unpack('<7I', record) == (0x31465850,kind,sdk,pc,~kind&0xffffffff,~sdk&0xffffffff,~pc&0xffffffff)
+        expected=(0x32465850 if extended else 0x31465850,kind,sdk,pc,~kind&0xffffffff,~sdk&0xffffffff,~pc&0xffffffff)
+        if extended:expected+=(cfsr,hfsr,~cfsr&0xffffffff,~hfsr&0xffffffff)
+        assert struct.unpack('<'+'I'*(length//4),record)==expected
         call('cache_clean')
         assert cpu.mem_read(retained, length) == record
         call('fault_note_on_boot')
@@ -147,6 +160,9 @@ def verify(folder, older=None):
             cpu.mem_write(retained,bytes(broken))
             call('fault_note_on_boot')
             check_note(0)
+    if extended:
+        cpu.mem_write(retained,struct.pack('<I',0x31465850)+record[4:])
+        call('fault_note_on_boot');check_note(0,scenario='old-v1-rejected')
     assert cpu.mem_read(retained-4,4) == b'BEFR' and cpu.mem_read(retained+length,4) == b'AFTR'
     for arg in ({'status':1},{'chunk':256},{'length':1}):
         assert request(**arg) == [(b'\x0c\x01\x00\x00', b'')]
@@ -154,6 +170,7 @@ def verify(folder, older=None):
         assert request(event_type=event) == []
     return dict(sourceId=source_id, binSha256=hashlib.sha256(image).hexdigest(), states=states,
                 retainedAddress=hex(retained), retainedBytes=length, cacheEnd=hex(s['__stop_noinit']),
+                capturedCfsr=hex(cfsr),capturedHfsr=hex(hfsr),extended88ByteReplyVerified=extended,
                 oldFirmwareCounter=old['counter'] if older else None,
                 scope='Linked release code on emulated Cortex-M4, terminal AIRCR observed. No board, power loss or radio.')
 

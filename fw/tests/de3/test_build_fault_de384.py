@@ -19,6 +19,7 @@ class BuildFaultTests(unittest.TestCase):
         base = fault.FaultResetTests()
         source = base.code() + '\n#define PIXL_RUNTIME_DIAGNOSTICS 1\n#define BOARD_LCD 1\n'
         source += '#define __DMB() do {assert(irq);} while(0)\n'
+        source += 'static struct { uint32_t CFSR,HFSR; } mock_scb={0x02008201u,0x40000000u};\n#define SCB (&mock_scb)\n'
         source += f'#include "{(SRC/"app_error_handler.c").as_posix()}"\n'
         source += (HERE/"fault_note_de384.c.in").read_text()
         for debug in (False, True):

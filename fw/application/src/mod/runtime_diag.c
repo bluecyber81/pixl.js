@@ -60,6 +60,17 @@ typedef struct {
     uint32_t allocated, maximum_allocated, samples, vfs_errors;
 } runtime_diag_state_t;
 static runtime_diag_state_t state;
+/* Separate optional ABI: the legacy PXDG snapshot and its counters are intact.
+ * A number identifies one dispatched VFS wire request, including its chunk,
+ * not a whole file upload or an operation in another connection/application. */
+static struct {
+    uint32_t session, operation, failed_session, failed_operation;
+    int32_t error;
+    uint16_t chunk, failed_chunk;
+    uint8_t command, failed_command;
+    bool active;
+} vfs_operation;
+_Static_assert(sizeof(vfs_operation) <= 28, "VFS operation diagnostic RAM budget");
 _Static_assert(sizeof(state) <= 56, "runtime diagnostic RAM budget");
 /* Volatile observations, not retained reset history or a USB/VBUS detector.
  * The bootloader may already have cleared RESETREAS bits before main(). */
@@ -157,12 +168,34 @@ void runtime_diag_ble_disconnected(uint8_t hci_reason) {
     increment16(&state.disconnects);
     CRITICAL_REGION_EXIT();
 }
+void runtime_diag_wire_suspend(void) { vfs_operation.active = false; }
+void runtime_diag_wire_disconnect(void) {
+    vfs_operation.active = false;
+    increment32(&vfs_operation.session);
+    vfs_operation.operation = 0;
+    vfs_operation.command = 0;
+    vfs_operation.chunk = 0;
+}
+void runtime_diag_wire_begin(uint8_t command, uint16_t chunk) {
+    if (!vfs_operation.session) vfs_operation.session = 1;
+    increment32(&vfs_operation.operation);
+    vfs_operation.command = command;
+    vfs_operation.chunk = chunk;
+    vfs_operation.active = true;
+}
 void runtime_diag_vfs_error(uint8_t command, int32_t error) {
     if (error >= 0) return;
     CRITICAL_REGION_ENTER();
     state.vfs_command = command;
     state.vfs_error = error;
     increment32(&state.vfs_errors);
+    const bool bound = vfs_operation.active && command == vfs_operation.command &&
+                       vfs_operation.session != UINT32_MAX && vfs_operation.operation != UINT32_MAX;
+    vfs_operation.error = error;
+    vfs_operation.failed_command = command;
+    vfs_operation.failed_session = bound ? vfs_operation.session : 0;
+    vfs_operation.failed_operation = bound ? vfs_operation.operation : 0;
+    vfs_operation.failed_chunk = bound ? vfs_operation.chunk : 0;
     CRITICAL_REGION_EXIT();
 }
 
@@ -414,6 +447,30 @@ bool runtime_diag_power_snapshot(uint8_t *out, size_t capacity) {
 bool runtime_diag_power_snapshot_v2(uint8_t *out, size_t capacity) {
     return power_snapshot(out, capacity, true);
 }
+bool runtime_diag_vfs_operation_snapshot(uint8_t *out, size_t capacity) {
+    if (!out || capacity < VFS_OPERATION_DIAG_SIZE) return false;
+    /* The protocol lifecycle and VFS failures are serialized in foreground.
+     * Keep an atomic snapshot for callers also observing the legacy counters. */
+    CRITICAL_REGION_ENTER();
+    memset(out, 0, VFS_OPERATION_DIAG_SIZE);
+    memcpy(out, "PXVO", 4);
+    out[4] = 1;
+    out[5] = VFS_OPERATION_DIAG_SIZE;
+    out[6] = (vfs_operation.operation ? 1u : 0u) | (vfs_operation.error < 0 ? 2u : 0u) |
+             (vfs_operation.failed_operation ? 4u : 0u) |
+             (vfs_operation.session == UINT32_MAX || vfs_operation.operation == UINT32_MAX ? 8u : 0u);
+    out[7] = vfs_operation.command;
+    put32(out + 8, vfs_operation.session);
+    put32(out + 12, vfs_operation.operation);
+    put32(out + 16, vfs_operation.failed_session);
+    put32(out + 20, vfs_operation.failed_operation);
+    put32(out + 24, (uint32_t)vfs_operation.error);
+    put16(out + 28, vfs_operation.failed_chunk);
+    out[30] = vfs_operation.failed_command;
+    CRITICAL_REGION_EXIT();
+    return true;
+}
+
 bool runtime_diag_snapshot(uint8_t *out, size_t capacity) {
     if (out == NULL || capacity < RUNTIME_DIAG_SIZE) return false;
     /* Foreground-only query. Monitoring samples the pool without allocation. */

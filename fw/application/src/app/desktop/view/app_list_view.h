@@ -10,6 +10,9 @@ typedef struct app_list_view_s app_list_view_t;
 
 typedef enum {
     APP_LIST_ITEM_SELECTED,
+#ifdef BOARD_LCD
+    APP_LIST_QUICK_MENU,
+#endif
 } app_list_view_event_t;
 
 typedef void (*app_list_view_event_cb)(app_list_view_event_t event, app_list_view_t *p_view);

@@ -1442,5 +1442,38 @@
       "portableBytes": 14412789,
       "portableSha256": "ec2f96e267ac5df1ab81d386c55ff26349e71b72a084a6cefd450e59eb0f4acb"
     }
-  ]
+  ],
+  "firmware_development_app708": {
+    "version": "2.22.0-DE4.4-t14",
+    "counter": 708,
+    "board": "LCD",
+    "baseCommit": "949a1dc5454b28a9f8f339dcc834e7145204780d",
+    "sourceId": "eb5fc7708108d30894e4a7d57f033a1160bb0cfdab9ee592b7f4137d313f3be8",
+    "applicationSha256": "05dc697ad9acbf74e95193877781497951d091898107a24aaae2e11c45888e9f",
+    "applicationBytes": 359372,
+    "engineSha256": "5b1173b018589cf92f66d2d99e0e408f94c83c3275702cd7d584355bd2b254f8",
+    "otaFilename": "Allmiibo_LCD_DE4_4_t14_App708_NUR_APP_TEST.zip",
+    "otaBytes": 262570,
+    "otaSha256": "897f204aa751c43d452c9a8ea916dae4880c4c66be0524a8b68b5c0fd5f38727",
+    "productionInputFiles": 736,
+    "flashUsedBytes": 359396,
+    "flashReserveBytes": 13340,
+    "heapStackGapBytes": 1984,
+    "stackReservedBytes": 8192,
+    "finalArmGroups": 11,
+    "hostSignatureValidators": 2,
+    "z21CryptoCases": 7,
+    "z21InitCases": 5,
+    "qualifiedInSoftware": true,
+    "physicalDeviceAcceptance": false,
+    "publicPayloadPublicationByThisWork": false,
+    "settingsLayoutBytes": 28,
+    "settingsReadLayoutsBytes": [
+      24,
+      26,
+      28
+    ],
+    "app707ReadsV3Settings": false,
+    "scope": "Separate LCD development entry; historical top-level release fields retained. Explicit development build mode is required."
+  }
 }

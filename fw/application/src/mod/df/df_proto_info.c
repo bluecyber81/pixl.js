@@ -165,6 +165,11 @@ static void df_proto_handler_info_runtime_diagnostic(df_event_t *evt) {
         runtime_diag_snapshot(out.data, sizeof(out.data))) {
         out.status = DF_STATUS_OK;
         out.length = RUNTIME_DIAG_SIZE;
+    } else if (evt->df->length == 1 && evt->df->data[0] == 1 &&
+               !evt->df->status && !evt->df->chunk &&
+               runtime_diag_vfs_operation_snapshot(out.data, sizeof(out.data))) {
+        out.status = DF_STATUS_OK;
+        out.length = VFS_OPERATION_DIAG_SIZE;
     }
     df_core_send_frame(&out);
 }
@@ -239,19 +244,25 @@ static void df_proto_handler_info_build_fault(df_event_t *evt) {
     if (evt->type != DF_EVENT_DATA_RECEVIED) return;
     df_frame_t out = {0};
     OUT_FRAME_NO_DATA(out, DF_PROTO_CMD_INFO_BUILD_FAULT, DF_STATUS_ERR);
-    if (!evt->df->length && !evt->df->status && !evt->df->chunk) {
+    if (!evt->df->status && !evt->df->chunk &&
+        (!evt->df->length || (evt->df->length == 1 && evt->df->data[0] == 1))) {
+        const bool extended = evt->df->length != 0;
         const fault_note_t *note = fault_note_previous();
         memcpy(out.data, "PXBI", 4);
-        out.data[4] = 1;
-        out.data[5] = 80;
+        out.data[4] = extended ? 2 : 1;
+        out.data[5] = extended ? 88 : 80;
         out.data[6] = 1; /* compiled LCD profile */
         out.data[7] = (uint8_t)note->kind;
         memcpy(out.data + 8, version_get_source_id(), 64);
         for (unsigned i = 0; i < 4; ++i) {
             out.data[72+i] = (uint8_t)(note->sdk_id >> (8*i));
             out.data[76+i] = (uint8_t)(note->pc >> (8*i));
+            if (extended) {
+                out.data[80+i] = (uint8_t)(note->cfsr >> (8*i));
+                out.data[84+i] = (uint8_t)(note->hfsr >> (8*i));
+            }
         }
-        out.length = 80;
+        out.length = out.data[5];
         out.status = DF_STATUS_OK;
     }
     df_core_send_frame(&out);

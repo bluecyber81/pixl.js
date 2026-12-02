@@ -6,21 +6,23 @@
 #if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
 /* Zero validity before changing fields, write validity last. Retained SRAM
  * is untrusted after reset. The marker includes the record format version. */
-#define FAULT_NOTE_V1 UINT32_C(0x31465850)
+#define FAULT_NOTE_V2 UINT32_C(0x32465850)
 typedef struct {
     uint32_t magic, kind, id, pc, inverse_kind, inverse_id, inverse_pc;
+    uint32_t cfsr, hfsr, inverse_cfsr, inverse_hfsr;
 } retained_fault_t;
 static volatile retained_fault_t retained __attribute__((section(".pixl_fault"), aligned(4)));
-_Static_assert(sizeof(retained) == 28, "retained fault ABI");
+_Static_assert(sizeof(retained) == 44, "retained fault ABI v2");
 static fault_note_t previous;
 
 void fault_note_on_boot(void) {
     previous = (fault_note_t){0};
-    if (retained.magic == FAULT_NOTE_V1) {
-        fault_note_t note = {retained.kind, retained.id, retained.pc};
+    if (retained.magic == FAULT_NOTE_V2) {
+        fault_note_t note = {retained.kind, retained.id, retained.pc, retained.cfsr, retained.hfsr};
         if (note.kind >= FAULT_NOTE_SDK && note.kind <= FAULT_NOTE_EXIT &&
             retained.inverse_kind == ~note.kind && retained.inverse_id == ~note.sdk_id &&
-            retained.inverse_pc == ~note.pc && note.pc < UINT32_C(0x80000) &&
+            retained.inverse_pc == ~note.pc && retained.inverse_cfsr == ~note.cfsr &&
+            retained.inverse_hfsr == ~note.hfsr && note.pc < UINT32_C(0x80000) &&
             (note.kind == FAULT_NOTE_SDK || (!note.sdk_id && !note.pc)))
             previous = note;
     }
@@ -45,8 +47,14 @@ static __attribute__((used, noinline, noreturn)) void fault_stop(uint32_t kind, 
     retained.inverse_kind = ~kind;
     retained.inverse_id = ~id;
     retained.inverse_pc = ~pc;
+    /* Status register reads are safe with a damaged stack frame. These flags
+     * describe the captured fault state, not an inferred PC/LR or call stack. */
+    retained.cfsr = SCB->CFSR;
+    retained.hfsr = SCB->HFSR;
+    retained.inverse_cfsr = ~retained.cfsr;
+    retained.inverse_hfsr = ~retained.hfsr;
     __DMB();
-    retained.magic = FAULT_NOTE_V1;
+    retained.magic = FAULT_NOTE_V2;
 #else
     (void)kind;
     (void)id;

@@ -151,7 +151,7 @@ const char * const lang_en_US[_L_COUNT] = {
     [_L_APP_AMIIDB_SORT_FIELD] = "Sort Field",
     [_L_APP_AMIIDB_SORT_DEFAULT] = "Default",
     [_L_APP_AMIIDB_SORT_NAME] = "Name",
-    [_L_APP_AMIIDB_NOT_SUPPORT_V3] = "v3 amiibo is\nnot supported.",
+    [_L_APP_AMIIDB_NOT_SUPPORT_V3] = "V3: load full file.\nCannot create from ID.",
     [_L_APP_CHAMELEON] = "Card Emulator",
     [_L_APP_CHAMELEON_TAG_MF1_WRITE_NORMAL] = "Normal",
     [_L_APP_CHAMELEON_TAG_MF1_WRITE_DENIED] = "Deny",
@@ -288,5 +288,7 @@ const char * const lang_en_US[_L_COUNT] = {
     [_L_UID_KEEP] = "Left: keep tag",
     [_L_RECOVERY_ENTER_ACTION] = "Restart in read-only mode",
     [_L_RECOVERY_ENTER_ASK] = "Restart without saving?",
+    [_L_APP_SET_QUICK_MENU] = "Quick menu (hold L)",
+    [_L_APP_SET_QUICK_LIMIT] = "Up to 3 apps",
 #endif
 };

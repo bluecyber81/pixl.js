@@ -289,6 +289,8 @@ typedef enum {
     _L_UID_KEEP,
     _L_RECOVERY_ENTER_ACTION,
     _L_RECOVERY_ENTER_ASK,
+    _L_APP_SET_QUICK_MENU,
+    _L_APP_SET_QUICK_LIMIT,
 #endif
     _L_COUNT,
 } L_StringID;

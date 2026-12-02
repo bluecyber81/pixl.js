@@ -282,6 +282,15 @@ def main(argv=None):
             if selected[0] == "1":
                 subprocess.run([sys.executable, "-B", str(root / "fw/scripts/catalog_link_pack.py"), "--check"],
                                check=True, timeout=30)
+        note_profile = root / "fw/application/src/amiidb/db_note_profile.h"
+        if note_profile.exists():
+            selected_notes = re.findall(r"^#define PIXL_LCD_NOTE_PROFILE ([01])$", note_profile.read_text(), re.M)
+            if len(selected_notes) != 1:
+                raise ValueError("Invalid LCD note profile")
+            if selected_notes[0] == "1" and (not link_profile.exists() or selected != ["1"]):
+                raise ValueError("EN-only LCD notes require compact-link generated initializers")
+        subprocess.run([sys.executable, "-B", str(root / "fw/scripts/catalog_growth_report.py"), "--check"],
+                       check=True, timeout=30)
         packed_engine = check_packed_identity(root)
         if args.backend == "docker" and shutil.which("docker") is None:
             raise RuntimeError("Docker CLI is required. Install/configure it separately; this helper installs nothing.")

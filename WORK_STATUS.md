@@ -1,3 +1,52 @@
+# Aktuelle Fortsetzung: LCD App708 / DE4.4-t14
+
+Stand: 2. Dezember 2026. Eigenständige Testweiterentwicklung auf dem inzwischen
+als DE4.4 veröffentlichten App707-Quellcommit 949a1dc5. Der Nutzer hat App707
+normal und im lesenden Recovery-Zustand beobachtet. App708 wurde nicht auf
+ein Gerät übertragen; reale und elektrische Tests bleiben zurückgestellt.
+
+Die aktuelle vollständige Beschreibung steht in [README_APP708.md](README_APP708.md).
+Umgesetzt sind präzise V3-Texte, die frühe physische Ein-Wippen-Recoveryfolge,
+profilgebundene Notizzeiger, optionale VFS-/Crashdiagnosen, Formatwachstums-
+prüfungen und ein persistentes Schnellmenü mit höchstens drei vorhandenen
+Appzielen. Ein unabhängiger Review fand einen Late-v3-Pinmergefehler;
+dieser ist korrigiert und gezielt geprüft. Der letzte deutsche Menütitel
+wurde nach tatsächlicher Fontmessung von 117 auf 107 px gekürzt (115 px Platz).
+
+Finaler SourceID:
+`eb5fc7708108d30894e4a7d57f033a1160bb0cfdab9ee592b7f4137d313f3be8`
+
+BIN359372B, SHA256:
+`05dc697ad9acbf74e95193877781497951d091898107a24aaae2e11c45888e9f`
+
+736 Produktionsinputs; Flash 359396 / Reserve 13340 / Heap-Stack-Abstand 1984 /
+Stack 8192 Byte. Gates 12288/1536/8192 unverändert. Der tatsächliche finale
+Notizprofil-A/B-Vergleich spart 880 Byte netto bei unverändertem RAM.
+Elf finale ARM-Gruppen und die sechs neuen DE-/EN-Fontlabels sind bestanden;
+gezielte Host-/ASan-/UBSan-Prüfumfänge stehen im README. Die vorherigen
+`build_app708_final`-/Signaturartefakte sind durch `build_app708_final2`
+ersetzt und bleiben als Vorlauf erhalten.
+
+Wichtige Grenze: App708 liest 24-/26-/28-Byte-Einstellungen. Nach einem
+v3-Save liest App707 die 28-Byte-Datei nicht; es bewahrt sie und verwendet
+RAM-Standards. Eine frühere passende Sicherung ist für den geplanten
+Downgrade sinnvoll. Kein automatischer v3→v2-Konverter.
+
+A15 ist eine offene S112-Disable-Vertragsgrenze; kein beobachteter Ausfall,
+kein unbelegter Hardwarefallback. OLED kompiliert getrennt, verfehlt mit
+472 Byte Abstand die 1536-Byte-Grenze um 1064 Byte und erhält keine Payload.
+Die private Webfortsetzung beta.22 bleibt getrennt.
+
+Offen bleiben insbesondere der alte 8/13-Transfer, Rücklesen/Raw128,
+Originalreferenz und fünf unbestätigte Dateien, Collection-Bereinigung,
+1081 Dateien unter 600 s, physische App708-Bedienung sowie elektrische Werte.
+Nächster Schritt: koordinierter Quellen-/Paketabschluss und Gesamtübergabe;
+Gerätehandlungen später durch den Nutzer.
+
+---
+
+## Unveränderter historischer Arbeitsstand App707 / beta.21
+
 # Aktuelle Fortsetzung: LCD App707 / private beta.21
 
 Stand: 2. Dezember 2026. Der Nutzer hat reale Geräte- und elektrische Tests

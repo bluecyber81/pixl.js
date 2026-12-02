@@ -107,6 +107,12 @@ static void app_list_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
 static void app_list_view_on_input(mui_view_t *p_view, mui_input_event_t *event) {
     app_list_view_t *p_app_list_view = p_view->user_data;
     uint8_t size = p_app_list_view->item_count;
+#ifdef BOARD_LCD
+    if (event->type == INPUT_TYPE_LONG && event->key == INPUT_KEY_LEFT && p_app_list_view->event_cb) {
+        p_app_list_view->event_cb(APP_LIST_QUICK_MENU, p_app_list_view);
+        return;
+    }
+#endif
     if (event->type == INPUT_TYPE_SHORT) {
         switch (event->key) {
         case INPUT_KEY_RIGHT: {

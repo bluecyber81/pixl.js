@@ -61,17 +61,33 @@ static inline const char *db_game_name_cn(const db_game_t *item) {
 
 #endif
 
+/* Only the LCD's explicit EN-only note profile removes unused pointer columns.
+ * Raw/OLED and multilingual catalogs keep the complete original translations.
+ * These immutable ROM records are never serialized to files or NFC memory. */
+#ifdef BOARD_LCD
+#include "i18n/language_list.h"
+#endif
+#ifdef PIXL_CATALOG_EN_ONLY_NOTES
+#if !defined(BOARD_LCD) || !defined(PIXL_CATALOG_PACKED_LINKS) || defined(LANGUAGE_HAS_ZH_HANS) || defined(LANGUAGE_HAS_IT_IT)
+#error "EN-only notes require LCD compact links and no CN/IT note locale"
+#endif
+typedef struct { const char *en; } db_notes_t;
+#define DB_NOTE_ROW(en, cn, it) {en}
+static inline const char *db_note_cn(const db_notes_t *note) { (void)note; return ""; }
+static inline const char *db_note_it(const db_notes_t *note) { (void)note; return ""; }
+#else
 typedef struct {
     const char *en;
     const char *cn;
     const char *it;
 } db_notes_t;
-
-/* A desktop catalog includes every translation. The LCD embeds the ones its
- * language selector supports; German hints are translated from the English. */
-#ifdef BOARD_LCD
-#include "i18n/language_list.h"
+#define DB_NOTE_ROW(en, cn, it) {en, cn, it}
+static inline const char *db_note_cn(const db_notes_t *note) { return note->cn; }
+static inline const char *db_note_it(const db_notes_t *note) { return note->it; }
 #endif
+static inline const char *db_note_en(const db_notes_t *note) { return note->en; }
+
+/* German hints are translated from English at the point of display. */
 #if defined(BOARD_LCD) && !defined(LANGUAGE_HAS_ZH_HANS)
 #define DB_NOTE_CN(text) ""
 #else

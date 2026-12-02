@@ -35,6 +35,9 @@ typedef struct {
     settings_checkpoint_t entry_settings;
     uint32_t changed_fields;
     uint16_t changed_apps;
+#ifdef BOARD_LCD
+    bool quick_menu_config;
+#endif
 
     /* Session-only position of the parent menu, independent of submenu lists. */
     uint16_t main_focus;

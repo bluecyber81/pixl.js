@@ -37,6 +37,9 @@ typedef struct {
     bool no_sleep_mode; // don't enter sleep mode while emulating a card (all modes) or in BLE transfer mode
     bool flip_display;  // rotate the UI 180 degrees (for right-handed use)
     bool swap_buttons;  // swap left/right buttons (to match a flipped/rotated device)
+#ifdef BOARD_LCD
+    uint16_t quick_app_bits; /* LCD layout v3, appended after the unchanged 26-byte v2 prefix. */
+#endif
 } settings_data_t;
 
 /* User edits are remembered in RAM until a verified settings record is available.
@@ -44,6 +47,12 @@ typedef struct {
 void settings_set_byte(uint8_t offset, uint8_t value);
 void settings_toggle_byte(uint8_t offset);
 void settings_toggle_app(uint32_t app_id);
+#ifdef BOARD_LCD
+/* Six fixed launcher targets; at most three pins. No change to app enable bits. */
+#define SETTINGS_QUICK_ALLOWED_MASK UINT16_C(0x0ccc)
+#define SETTINGS_QUICK_DEFAULT_MASK UINT16_C(0x00c8)
+bool settings_toggle_quick_app(uint32_t app_id);
+#endif
 #define SETTINGS_SET(field, value) settings_set_byte(offsetof(settings_data_t, field), (value))
 #define SETTINGS_TOGGLE(field) settings_toggle_byte(offsetof(settings_data_t, field))
 
