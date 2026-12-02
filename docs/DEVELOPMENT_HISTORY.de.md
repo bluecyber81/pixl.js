@@ -1,5 +1,11 @@
 # Entwicklung der DE-Firmware und des Dateimanagers
 
+## LCD DE4.4 / App707 und Dateimanager 3.69.0 · 2. Dezember 2026
+
+Die kompaktere Figurentabelle spart gegenüber App706 1.280 Byte Programm-Flash. Auf einem LCD meldete App707 im Normalbetrieb und im Recovery ein eingebundenes Laufwerk E und fehlerfreie Diagnosebefehle. Im Recovery meldete das Gerät die Flash-Schreibsperre. Die Zeit für 1.081 Dateien sowie ein vollständiges Rücklesen nach Bluetooth-Abbruch mit diesem Versionspaar sind offen.
+
+[Signierte Handy-ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.4/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip) · [Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [Windows-Portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.69.0/Allmiibo_Dateimanager_3_69_0_Portable.zip) · [Prüfergebnisse](validation/DE4_4.json)
+
 ## LCD DE3.89 / App662 und Dateimanager 3.58.2 · 19.11.2026
 
 Die Firmware puffert den Inhalt jeder neuen kleinen Datei bis 572 Byte im RAM und prüft ihn nach dem Schreiben im Flash. Der Dateimanager kann einen unterbrochenen Ordnerauftrag auf demselben Gerät im offenen Browser-Tab fortsetzen. [LCD-Geräteprüfung](validation/DE3_89_LCD_READBACK.json) · [Firmware DE3.89](https://github.com/bluecyber81/pixl.js/releases/tag/de3.89) · [Dateimanager 3.58.2](https://github.com/bluecyber81/pixl.js/releases/tag/web3.58.2)

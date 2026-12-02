@@ -1,5 +1,13 @@
 # LCD- und OLED-Firmware, Bootloader und SoftDevice
 
+## LCD DE4.4 / App707 · 2. Dezember 2026
+
+DE4.4 verwendet die signierte App707 für das ST7567-LCD mit vorhandenem Packed LittleFS (PFS1), Z21 und Nordic S112 7.3.0 (FWID 0x0126). Unter **Gerät & Diagnose** erscheint weiterhin **2.22.0-DE4.4-t13 / App707**. Wer diesen Build bereits verwendet, kann direkt mit Dateimanager 3.69.0 weiterarbeiten.
+
+Die kompaktere Figurentabelle spart gegenüber App706 1.280 Byte Programm-Flash. Auf einem LCD meldete App707 im Normalbetrieb und im Recovery ein eingebundenes Laufwerk E und fehlerfreie Diagnosebefehle. Im Recovery meldete das Gerät die Flash-Schreibsperre. Die Zeit für 1.081 Dateien sowie ein vollständiges Rücklesen nach Bluetooth-Abbruch mit diesem Versionspaar sind offen.
+
+[App-ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.4/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip) · [Freigabe](https://github.com/bluecyber81/pixl.js/releases/tag/de4.4) · [Paket- und Gerätenachweise](validation/DE4_4.json)
+
 ## LCD DE4.3-b7 / App688 · Testversion · 28. November 2026
 
 Beim Neuaufbau eines Speicherblocks prüft und kopiert die App unveränderte Datensätze in einem Durchgang. Auf einem LCD dauerten zwei Uploads mit 13 Dateien und je 8.528 Nutzbytes 10,033 und 9,276 Sekunden. Alle Dateien und 15 Raw128-Metadatensätze wurden je Lauf zurückgelesen. Die App-ZIP setzt LCD, Packed LittleFS, Z21 und S112 7.3.0 voraus. [Handy-ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.3-b7-lcd-test1/Allmiibo_LCD_DE4_3_b7_App688_NUR_APP_TEST.zip) · [Testrelease](https://github.com/bluecyber81/pixl.js/releases/tag/de4.3-b7-lcd-test1).

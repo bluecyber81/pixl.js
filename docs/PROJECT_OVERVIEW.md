@@ -1,7 +1,9 @@
 # Allmiibo since DE3.10
 
-Highlights through LCD DE4.2 / App680 and File Manager 3.68.0-beta.4. [Deutsch](PROJEKTUEBERBLICK.md)
+Highlights through LCD DE4.4 / App707 and File Manager 3.69.0. [Deutsch](PROJEKTUEBERBLICK.md)
 
+- **More room in program flash.** App707 uses 1,280 fewer bytes than App706 by packing the figure lookup table.
+- **Recovery and diagnostics.** Diagnostics identify the flash write lock and voltage source for the active mode.
 - **Faster transfers.** Small figure files are read in batches. App680 stores up to four small files together when uploading to newly created subfolders. Reading the same 26 small BIN files took 10.29 seconds, down from 20.85 seconds.
 - **Bluetooth remote control.** Operate the device menu from a phone or PC. Capture the screen, rotate the image and save it as a PNG.
 - **Easier figure discovery.** Browse pictures, search across folders, filter by game and see QR codes and game notes in German and English. The catalogue covers 956 figure IDs.
@@ -13,4 +15,4 @@ Highlights through LCD DE4.2 / App680 and File Manager 3.68.0-beta.4. [Deutsch](
 - **Updates and diagnostics.** The file manager identifies matching updates and displays firmware, bootloader and connection information. Flash the signed LCD application by phone or browser. On one LCD, Windows transferred it in 50.2 seconds through final acknowledgement.
 - **File manager and OLED support.** The manager is available online and as a Windows portable ZIP. The three-button OLED has its own firmware, guides and updater profile. The current stable firmware release is for LCD.
 
-An LCD displaying **DE4.2-b2 / App680** already has the stable application installed. Both packages contain the same signed app. [Stable release and phone ZIP](https://github.com/bluecyber81/pixl.js/releases/tag/de4.2) · [File manager](https://bluecyber81.github.io/pixl.js/) · [Detailed history](DEVELOPMENT_HISTORY.md) · [Transfer timings](https://github.com/bluecyber81/pixl.js/releases/tag/web3.66.2)
+The LCD reports **DE4.4-t13 / App707**. [Release and phone ZIP](https://github.com/bluecyber81/pixl.js/releases/tag/de4.4) · [File manager](https://bluecyber81.github.io/pixl.js/) · [Detailed history](DEVELOPMENT_HISTORY.md) · [Historical transfer timings](https://github.com/bluecyber81/pixl.js/releases/tag/web3.66.2)

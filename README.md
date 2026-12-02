@@ -1,12 +1,20 @@
 # Allmiibo LCD and Pixl.js OLED
 
-## LCD test firmware DE4.3-b7 / App688
+## Final LCD DE4.4 / App707 and File Manager 3.69.0
+
+[Signed phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.4/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip) · [Open file manager](https://bluecyber81.github.io/pixl.js/) · [Windows portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.69.0/Allmiibo_Dateimanager_3_69_0_Portable.zip) · [Test evidence](docs/validation/DE4_4.json)
+
+DE4.4 uses the signed App707 for the ST7567 LCD with existing Packed LittleFS (PFS1), Z21 and Nordic S112 7.3.0 (FWID 0x0126). **Device & diagnostics** displays **2.22.0-DE4.4-t13 / App707**. If this build is already installed, you can start using File Manager 3.69.0 immediately.
+
+The smaller figure lookup table saves 1,280 bytes of program flash compared with App706. On one LCD, App707 mounted drive E and completed the diagnostic commands successfully in normal and recovery modes. Recovery reported its flash write lock. The 1,081-file upload time and a complete readback after an interrupted Bluetooth upload with this version pair remain unmeasured.
+
+## Archive · LCD test firmware DE4.3-b7 / App688
 
 File manager 3.68.0-beta.6 recognises App688 on an ST7567 LCD with Packed LittleFS (PFS1), Z21 and S112 7.3.0. During folder upload it groups up to four eligible new files of up to 572 bytes each. If App688 is already installed, connect and upload.
 
 When rebuilding a storage block, App688 copies existing records while checking their CRC. Two uploads of the same 13-file folder on one LCD took 10.033 and 9.276 seconds. All file contents and metadata matched after both runs. [Signed phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.3-b7-lcd-test1/Allmiibo_LCD_DE4_3_b7_App688_NUR_APP_TEST.zip) · [Test release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.3-b7-lcd-test1) · [Open the file manager](https://bluecyber81.github.io/pixl.js/)
 
-## Stable LCD firmware DE4.2 / App680 and earlier changes
+## Archive · LCD firmware DE4.2 / App680 and earlier changes
 
 When resuming a folder upload, the file manager checks whether device storage has changed since the comparison. If the device confirms every write group with a storage revision, a single revision check suffices at the end. If it detects an intervening change, the file manager asks you to compare the folder again. The fix requires no firmware update.
 
@@ -16,7 +24,7 @@ The catalogue now lists Noah’s and Mio’s costume rewards, including the jack
 
 On supported LCDs, the file manager groups checksums for small files during folder comparison. The figure catalogue loads on demand and includes eight new bilingual game notes. The upload dialog suggests shorter file names. The migration assistant can check available space directly for App680.
 
-**DE4.2 is the owner-confirmed final release** for the nRF52832 Allmiibo with an ST7567 LCD, existing Packed LittleFS (PFS1), Z21 bootloader and Nordic S112 7.3.0 (FWID 0x0126). **Device & diagnostics** shows **2.22.0-DE4.2-b2 / App680**. If you already see that version and counter, you have the final release. The signed application ZIP is byte-for-byte identical to the tested package.
+The owner confirmed **DE4.2-b2 / App680** on an nRF52832 ST7567 LCD with PFS1, Z21 and S112 7.3.0. The DE4.2 archive preserves the signed app from that release.
 
 [LCD phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.2/Allmiibo_LCD_DE4_2_App680_NUR_APP.zip) · [Update an LCD in the browser](https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.2-lcd-app#board=LCD) · [Verification kit with BIN and HEX](https://github.com/bluecyber81/pixl.js/releases/download/de4.2/Allmiibo_LCD_DE4_2_App680_Pruefpaket.zip) · [GitHub release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.2)
 
@@ -30,7 +38,7 @@ On supported LCDs, the file manager groups checksums for small files during fold
 
 ## OLED and older LCD devices
 
-**DE3.87 Test 6 / App86** is the separate release for the three-button SH1106 OLED. The historical two-stage Android package includes App662 for compatible older LCDs with a bootloader counter below 21. After completing both stages and confirming Z21 and S112 7.3.0, install the separate App680 LCD application. [OLED test release](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6) · [Installation requirements and storage migration](docs/INSTALLATION.md)
+**DE3.87 Test 6 / App86** is the separate release for the three-button SH1106 OLED. The historical two-stage Android package includes App662 for compatible older LCDs with a bootloader counter below 21. After completing both stages and confirming Z21 and S112 7.3.0, install the separate App707 LCD application. [OLED test release](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6) · [Installation requirements and storage migration](docs/INSTALLATION.md)
 
 ## Archive: LCD DE3.89 / App662
 

@@ -1,5 +1,11 @@
 # Improvements and fixed bugs in the DE series
 
+## LCD DE4.4 / App707 and File Manager 3.69.0 · 2 December 2026
+
+The smaller figure lookup table saves 1,280 bytes of program flash compared with App706. On one LCD, App707 mounted drive E and completed the diagnostic commands successfully in normal and recovery modes. Recovery reported its flash write lock. The 1,081-file upload time and a complete readback after an interrupted Bluetooth upload with this version pair remain unmeasured.
+
+[Signed phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.4/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip) · [Open file manager](https://bluecyber81.github.io/pixl.js/) · [Windows portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.69.0/Allmiibo_Dateimanager_3_69_0_Portable.zip) · [Test evidence](validation/DE4_4.json)
+
 ## LCD DE3.89 / App662 and file manager 3.58.2 · 19 November 2026
 
 The LCD application buffers each new file up to 572 bytes in RAM and verifies the contents from flash after writing. The file manager can continue an interrupted folder upload on the same device in the open browser tab. [LCD device checks](validation/DE3_89_LCD_READBACK.json) · [DE3.89 release](https://github.com/bluecyber81/pixl.js/releases/tag/de3.89) · [File manager 3.58.2](https://github.com/bluecyber81/pixl.js/releases/tag/web3.58.2)

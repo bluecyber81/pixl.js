@@ -1,12 +1,20 @@
 # Allmiibo LCD und Pixl.js OLED
 
-## LCD-Testfirmware DE4.3-b7 / App688
+## LCD-Finalversion DE4.4 / App707 und Dateimanager 3.69.0
+
+[Signierte Handy-ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.4/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip) · [Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [Windows-Portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.69.0/Allmiibo_Dateimanager_3_69_0_Portable.zip) · [Prüfergebnisse](docs/validation/DE4_4.json)
+
+DE4.4 verwendet die signierte App707 für das ST7567-LCD mit vorhandenem Packed LittleFS (PFS1), Z21 und Nordic S112 7.3.0 (FWID 0x0126). Unter **Gerät & Diagnose** erscheint weiterhin **2.22.0-DE4.4-t13 / App707**. Wer diesen Build bereits verwendet, kann direkt mit Dateimanager 3.69.0 weiterarbeiten.
+
+Die kompaktere Figurentabelle spart gegenüber App706 1.280 Byte Programm-Flash. Auf einem LCD meldete App707 im Normalbetrieb und im Recovery ein eingebundenes Laufwerk E und fehlerfreie Diagnosebefehle. Im Recovery meldete das Gerät die Flash-Schreibsperre. Die Zeit für 1.081 Dateien sowie ein vollständiges Rücklesen nach Bluetooth-Abbruch mit diesem Versionspaar sind offen.
+
+## Archiv · LCD-Testfirmware DE4.3-b7 / App688
 
 Der Dateimanager 3.68.0-beta.6 erkennt App688 auf dem ST7567-LCD mit Packed LittleFS (PFS1), Bootloader Z21 und S112 7.3.0. Beim Ordnerupload fasst er bis zu vier geeignete neue Dateien mit je höchstens 572 Byte zusammen. Wer App688 bereits nutzt, kann nach dem Verbinden sofort hochladen.
 
 App688 kopiert vorhandene Datensätze beim Neuaufbau eines Speicherblocks während der CRC-Prüfung. Zwei Uploads desselben Ordners mit 13 Dateien auf einem LCD dauerten 10,033 und 9,276 Sekunden. In beiden Läufen stimmten anschließend alle Dateiinhalte und Metadaten. [Signierte Handy-ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.3-b7-lcd-test1/Allmiibo_LCD_DE4_3_b7_App688_NUR_APP_TEST.zip) · [Testrelease](https://github.com/bluecyber81/pixl.js/releases/tag/de4.3-b7-lcd-test1) · [Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/)
 
-## Stabile LCD-Firmware DE4.2 / App680 und frühere Änderungen
+## Archiv · LCD-Firmware DE4.2 / App680 und frühere Änderungen
 
 Beim Fortsetzen eines Ordneruploads prüft der Dateimanager, ob sich der Gerätespeicher seit dem Vergleich geändert hat. Bei durchgehend bestätigten Schreibgruppen genügt am Ende eine einzige Abfrage der Speicherrevision. Erkennt der Dateimanager eine zwischenzeitliche Änderung, fordert er einen neuen Vergleich an. Die Korrektur benötigt kein Firmwareupdate.
 
@@ -16,7 +24,7 @@ Bei Noah und Mio nennt der Figurenkatalog jetzt die deutschen Spielnamen der Kos
 
 Der Dateimanager bündelt beim Ordnervergleich die Prüfsummen kleiner Dateien auf unterstützten LCDs. Der Figurenkatalog lädt bei Bedarf und ergänzt acht deutsch-englische Spielhinweise. Für lange Dateinamen gibt es Kurzvorschläge. Der Umstiegsassistent kann den Platzbedarf direkt für App680 prüfen.
 
-**DE4.2 ist die vom Besitzer bestätigte Finalversion** für das nRF52832-Allmiibo mit ST7567-LCD, vorhandenem Packed LittleFS (PFS1), Bootloader Z21 und Nordic S112 7.3.0 (FWID 0x0126). In **Gerät & Diagnose** steht **2.22.0-DE4.2-b2 / App680**. Wer diese Kennung bereits sieht, hat die Finalversion installiert. Die signierte App-ZIP ist bytegleich mit dem getesteten Paket.
+Der Besitzer bestätigte **DE4.2-b2 / App680** seinerzeit auf einem nRF52832-LCD mit ST7567, PFS1, Z21 und S112 7.3.0. Das DE4.2-Archiv enthält die damalige signierte App.
 
 [Handy-ZIP für LCD](https://github.com/bluecyber81/pixl.js/releases/download/de4.2/Allmiibo_LCD_DE4_2_App680_NUR_APP.zip) · [LCD im Browser aktualisieren](https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.2-lcd-app#board=LCD) · [Prüfpaket mit BIN und HEX](https://github.com/bluecyber81/pixl.js/releases/download/de4.2/Allmiibo_LCD_DE4_2_App680_Pruefpaket.zip) · [GitHub-Release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.2)
 
@@ -30,7 +38,7 @@ Der Dateimanager bündelt beim Ordnervergleich die Prüfsummen kleiner Dateien a
 
 ## OLED und ältere LCD-Geräte
 
-Für das dreitastige SH1106-OLED ist **DE3.87 Test 6 / App86** vorgesehen. Für ältere, kompatible LCDs mit Bootloader-Zähler unter 21 gibt es das historische Android-Komplettpaket mit App662. Nach dessen beiden Stufen und der Diagnose von Z21 und S112 7.3.0 kann die separate LCD-App680 folgen. [OLED-Testrelease](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6) · [Installationsvoraussetzungen und Speicherumstellung](docs/INSTALLATION.md)
+Für das dreitastige SH1106-OLED ist **DE3.87 Test 6 / App86** vorgesehen. Für ältere, kompatible LCDs mit Bootloader-Zähler unter 21 gibt es das historische Android-Komplettpaket mit App662. Nach dessen beiden Stufen und der Diagnose von Z21 und S112 7.3.0 kann die separate LCD-App707 folgen. [OLED-Testrelease](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6) · [Installationsvoraussetzungen und Speicherumstellung](docs/INSTALLATION.md)
 
 ## Archiv: LCD DE3.89 / App662
 

@@ -1,5 +1,9 @@
 # Allmiibo-Dateimanager im Browser
 
+## Dateimanager 3.69.0 · 2. Dezember 2026
+
+Die öffentliche Ausgabe basiert auf beta.21 und erkennt die signierte LCD-App707. Die Diagnose unterscheidet im Normalbetrieb die Akkuspannung und im Recovery die Versorgungsspannung VDD. Beim ursprünglichen Abbruchtest mit 13 Dateien kann die Diagnose den festen Testordner lesen und Inhalte sowie Raw128-Metadaten mit dem Originalmanifest abgleichen. [Web-App](https://bluecyber81.github.io/pixl.js/) · [Windows-Portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.69.0/Allmiibo_Dateimanager_3_69_0_Portable.zip) · [Web-Release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0).
+
 ## Dateimanager 3.67.1 · 26. November 2026
 
 Bei Noah und Mio nennt der Figurenkatalog jetzt die deutschen Spielnamen der Kostüme und die Varianten ohne Jacke. Für Xenoblade Chronicles 3 – Nintendo Switch 2 Edition führt er Nintendos Termin am 3. Dezember 2026 und die bestätigte amiibo-Unterstützung auf. [GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/web3.67.1)

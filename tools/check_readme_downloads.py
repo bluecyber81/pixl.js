@@ -27,9 +27,11 @@ def published_downloads(readme):
 def main():
     en = published_downloads(ROOT / "README.md")
     de = published_downloads(ROOT / "README.de.md")
-    expected = json.loads((ROOT / "RELEASE_INFO.json").read_bytes())["web_downloads"]["portable"]
-    if en["web portable ZIP"] != expected:
-        raise SystemExit("README.md does not link to the current portable download")
+    published = json.loads((ROOT / "RELEASE_INFO.json").read_bytes())["published_release"]
+    expected = {"LCD app": published["lcd"]["download"], "web portable ZIP": published["web"]["portable"]}
+    for kind, url in expected.items():
+        if en[kind] != url:
+            raise SystemExit(f"README.md does not link to the published {kind}")
     for kind in ROUTES:
         if en[kind] != de[kind]:
             raise SystemExit(f"Published {kind} differs between README.md ({en[kind]}) and README.de.md ({de[kind]})")

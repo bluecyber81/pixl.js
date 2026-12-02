@@ -1,5 +1,9 @@
 # Versionsverlauf des Allmiibo-Dateimanagers
 
+## Dateimanager 3.69.0 · 2. Dezember 2026
+
+Die öffentliche Ausgabe basiert auf beta.21 und erkennt die signierte LCD-App707. Die Diagnose unterscheidet im Normalbetrieb die Akkuspannung und im Recovery die Versorgungsspannung VDD. Beim ursprünglichen Abbruchtest mit 13 Dateien kann die Diagnose den festen Testordner lesen und Inhalte sowie Raw128-Metadaten mit dem Originalmanifest abgleichen. [Web-App](https://bluecyber81.github.io/pixl.js/) · [Windows-Portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.69.0/Allmiibo_Dateimanager_3_69_0_Portable.zip) · [Web-Release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0).
+
 ## 3.68.0-beta.6 · 28. November 2026
 
 Der Dateimanager erkennt die signierte LCD-Testfirmware App688 anhand ihrer Firmware- und Speicherkennung. Beim Ordnerupload überträgt er bis zu vier geeignete kleine neue Dateien gemeinsam. Die Updateansicht enthält die App-ZIP und Web-DFU. Der Kapazitätstest verwendet das zugehörige Speichermodell. [Windows-Portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.68.0-beta.6/Allmiibo_Dateimanager_3_68_0-beta_6_Portable.zip) · [Webquellen](https://github.com/bluecyber81/pixl.js/archive/refs/tags/web3.68.0-beta.6.zip).

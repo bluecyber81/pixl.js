@@ -1,0 +1,65 @@
+{
+  "release": "DE4.4",
+  "compiledVersion": "2.22.0-DE4.4-t13",
+  "applicationCounter": 707,
+  "board": "ST7567 LCD",
+  "sourceCommit": "949a1dc5454b28a9f8f339dcc834e7145204780d",
+  "sourceId": "a2fbaa28109ab49980e8ba1d44163ea397a50204c5ea3cd58472b56df8557799",
+  "applicationOnly": true,
+  "required": {
+    "storage": "Packed LittleFS (PFS1)",
+    "bootloader": "Z21",
+    "softDevice": "S112 7.3.0",
+    "fwid": "0x0126",
+    "hardwareVersion": 52
+  },
+  "signedPackage": {
+    "bytes": 261529,
+    "sha256": "df828f94c10371e43bf1394f08ea11188a49e1c241cdd5da1105bd0a65eaefc7",
+    "applicationBytes": 358876,
+    "applicationSha256": "2ac3710110384de1052745409c23a3cfb6b351e35ea6f65266f335561afa4e4f"
+  },
+  "build": {
+    "flashUsedBytes": 358900,
+    "flashSavedVsApp706Bytes": 1280,
+    "flashReserveBytes": 13836,
+    "ramGapBytes": 2048,
+    "stackReservedBytes": 8192
+  },
+  "hardwareEvidence": {
+    "scope": "Owner-provided diagnostic exports from one LCD; normal mode followed by recovery.",
+    "fileManagerVersion": "3.69.0-beta.21",
+    "normal": {
+      "timeUtc": "2026-12-02T12:25:30.750Z",
+      "driveMounted": true,
+      "driveFreeBytes": 1118208,
+      "flashWriteLocked": false,
+      "completedCommands": 24,
+      "runtimeErrorsReported": 0,
+      "stackMinFreeBytes": 6024,
+      "powerSource": "LiPo AIN0",
+      "voltageMillivolts": 4144
+    },
+    "recovery": {
+      "timeUtc": "2026-12-02T12:27:42.241Z",
+      "driveMounted": true,
+      "driveFreeBytes": 1118208,
+      "flashWriteLocked": true,
+      "completedCommands": 22,
+      "runtimeErrorsReported": 0,
+      "stackMinFreeBytes": 6008,
+      "powerSource": "VDD",
+      "voltageMillivolts": 3314
+    },
+    "packageSourceIdMatchesBothExports": true,
+    "deviceApplicationHashMeasured": false,
+    "physicalFlashWriteCounterMeasured": false
+  },
+  "openChecks": [
+    "Interrupted upload and verified file/Raw128 readback on App707 with the public file manager",
+    "Recovery backup and subsequent return to normal on App707",
+    "NFC after wake on App707",
+    "Worst-case stack across all simultaneous workloads",
+    "1,081-file upload in under 600 seconds"
+  ]
+}

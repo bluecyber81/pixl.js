@@ -1,5 +1,15 @@
 # Veröffentlichungen für Allmiibo LCD und Pixl.js OLED
 
+## LCD DE4.4 / App707 und Dateimanager 3.69.0 · 2. Dezember 2026
+
+DE4.4 verwendet die signierte App707 für das ST7567-LCD mit vorhandenem Packed LittleFS (PFS1), Z21 und Nordic S112 7.3.0 (FWID 0x0126). Unter **Gerät & Diagnose** erscheint weiterhin **2.22.0-DE4.4-t13 / App707**. Wer diesen Build bereits verwendet, kann direkt mit Dateimanager 3.69.0 weiterarbeiten.
+
+Die öffentliche Webfassung beruht auf beta.21. Unter **Gerät & Diagnose** lässt sich der feste Testordner des ursprünglichen 13-Dateien-Abbruchs lesend mit dessen Originalmanifest abgleichen.
+
+Die kompaktere Figurentabelle spart gegenüber App706 1.280 Byte Programm-Flash. Auf einem LCD meldete App707 im Normalbetrieb und im Recovery ein eingebundenes Laufwerk E und fehlerfreie Diagnosebefehle. Im Recovery meldete das Gerät die Flash-Schreibsperre. Die Zeit für 1.081 Dateien sowie ein vollständiges Rücklesen nach Bluetooth-Abbruch mit diesem Versionspaar sind offen.
+
+[Signierte Handy-ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.4/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip) · [Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [Windows-Portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.69.0/Allmiibo_Dateimanager_3_69_0_Portable.zip) · [Prüfergebnisse](docs/validation/DE4_4.json)
+
 ## Dateimanager 3.67.1 · 26. November 2026
 
 Bei Noah und Mio nennt der Figurenkatalog jetzt die deutschen Spielnamen der Kostüme und die Varianten ohne Jacke. Für Xenoblade Chronicles 3 – Nintendo Switch 2 Edition führt er Nintendos Termin am 3. Dezember 2026 und die bestätigte amiibo-Unterstützung auf. [GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/web3.67.1)
