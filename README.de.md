@@ -12,7 +12,7 @@ Die kompaktere Figurentabelle spart gegenüber App706 1.280 Byte Programm-Flash.
 
 Die Testfirmware ergänzt ein Schnellmenü für drei Apps und einen frühen Recovery-Einstieg über die Wippe. Der Dateimanager speichert Uploadpläne und Leseberichte. Nach einer Unterbrechung kann er Dateiinhalte und Raw128-Metadaten abgleichen. Sichere vor dem Update `E:/settings.bin`, damit deine bisherigen Einstellungen auf App707 wiederhergestellt werden können.
 
-[Web-Testversion öffnen](https://bluecyber81.github.io/pixl.js/test/app708/) · [Handy-Paket für den Offlinebetrieb](https://bluecyber81.github.io/pixl.js/test/app708-mobile/) · [Windows-Download](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0-beta.22) · [Signierte App708](https://github.com/bluecyber81/pixl.js/releases/tag/de4.4-t14)
+[Web-Testversion öffnen](https://bluecyber81.github.io/pixl.js/test/app708/) · [Handy-Paket für den Offlinebetrieb](https://bluecyber81.github.io/pixl.js/test/app708-mobile/) · [Windows-Download](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0-beta.22) · [Signierte App708](https://github.com/bluecyber81/pixl.js/releases/tag/de4.4-t14) · [Gerätetests und Zehn-Minuten-Ergebnis](docs/validation/APP708_BETA22.md)
 
 ## Archiv · LCD-Testfirmware DE4.3-b7 / App688
 
