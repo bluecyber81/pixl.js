@@ -1,12 +1,12 @@
 // Import pins are release inputs. Nulls deliberately refuse unpublished packages.
 const APP = '/pixl.js/test/app708-mobile/app/';
-const VERSION = '3.69.0-beta.22';
-const HASH = "c106a6fd1d2f4e74626f5fa33aca1a4a04befdad91bb5b9107b2e8c245372c0c";
-const SIZE = 18405418;
+const VERSION = "3.69.0-beta.22.1";
+const HASH = "f14b7f94f11e273d5132f61dcc35f90a1ad80866c0f8a65de8a947ae8a843eb5";
+const SIZE = 18407926;
 const FILE_COUNT = 458;
 const PACKAGE_SCHEMA = 2;
-const WEB_SOURCE_ID = "47cd22c3d7b8f7200c57afa4dd9b6ef9082cc7fc07710bee0495f54965934215";
-const PREVIOUS_PACKAGES = {};
+const WEB_SOURCE_ID = "3cb7e5b3236840291f4eb71909726aa99ce7ea140048906d67730aa5b1ff7575";
+const PREVIOUS_PACKAGES = {"c106a6fd1d2f4e74626f5fa33aca1a4a04befdad91bb5b9107b2e8c245372c0c": "3.69.0-beta.22"};
 export const packageRelease = Object.freeze({version:VERSION,sha256:HASH,bytes:SIZE,files:FILE_COUNT,schema:PACKAGE_SCHEMA,sourceId:WEB_SOURCE_ID});
 export const MAX_JSON_BYTES = 32 * 1024 * 1024;
 const META = 'allmiibo-app708-public-pointer-v1';
@@ -133,7 +133,7 @@ export async function activePackage({origin=ORIGIN,storage=globalThis.caches}={}
 }
 export async function workerReady() {
   assert(isSecureContext&&'serviceWorker'in navigator&&'caches'in globalThis,'Bitte HTTPS in Chrome verwenden.');
-  const script=APP+'sw.js?v=369beta22',reg=await navigator.serviceWorker.register(script,{scope:APP,updateViaCache:'none'}),expected=new URL(script,ORIGIN).href;
+  const script=APP+'sw.js?v=369beta22r1',reg=await navigator.serviceWorker.register(script,{scope:APP,updateViaCache:'none'}),expected=new URL(script,ORIGIN).href;
   for(let i=0;i<100;i++){if(reg.active?.state==='activated'&&reg.active.scriptURL===expected)return reg;await new Promise(r=>setTimeout(r,150));}
   throw new Error('Browserstart noch nicht bereit. Bitte Seite erneut laden.');
 }

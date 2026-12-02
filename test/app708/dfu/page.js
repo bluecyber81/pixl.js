@@ -1,19 +1,20 @@
-import {lcdFinal707, lcdFinal707Package} from './lcd-app707-reference.mjs?v=3.69.0';
+import {lcdTest708, lcdTest708Package} from './lcd-app708-reference.mjs?v=3.69.0-beta.22.1';
+import {lcdFinal707, lcdFinal707Package} from './lcd-app707-reference.mjs?v=3.69.0-beta.22.1';
 /* Allmiibo DFU page binding. MIT license; see LICENSE.txt. */
 import { lcdTest676 } from './lcd-app676-reference.mjs';
 import { lcdTest677 } from './lcd-app677-reference.mjs';
-import { lcdFinal680, lcdFinal680Package } from './lcd-app680-reference.mjs?v=3.69.0';
-import { lcdTest690, lcdTest690Package } from './lcd-app690-reference.mjs?v=3.69.0';
+import { lcdFinal680, lcdFinal680Package } from './lcd-app680-reference.mjs?v=3.69.0-beta.22.1';
+import { lcdTest690, lcdTest690Package } from './lcd-app690-reference.mjs?v=3.69.0-beta.22.1';
 import { lcdTest683Package } from './lcd-app683-reference.mjs';
 import { lcdTest688Package } from './lcd-app688-reference.mjs';
 import { lcdTest685Package } from './lcd-app685-reference.mjs';
 import { lcdTest684Package } from './lcd-app684-reference.mjs';
 import { lcdTest679, lcdTest679Package } from './lcd-app679-reference.mjs';
 import { createScreenAwake } from './screen-awake.mjs';
-import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.69.0';
+import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.69.0-beta.22.1';
 import { bluetoothAccessIssue } from './bluetooth-access.mjs';
-import { lcdPreviews, lcdPreviewPackages } from './lcd-private-reference.mjs?v=3.69.0';
-import { lcdRelease } from './lcd-release-reference.mjs?v=3.69.0';
+import { lcdPreviews, lcdPreviewPackages } from './lcd-private-reference.mjs?v=3.69.0-beta.22.1';
+import { lcdRelease } from './lcd-release-reference.mjs?v=3.69.0-beta.22.1';
 
 const fileInput = document.getElementById('file'), selectButton = document.getElementById('button');
 const statusText = document.getElementById('status'), transferText = document.getElementById('transfer');
@@ -55,7 +56,7 @@ function refreshCapability() {
     setText(capabilityText, ...(capabilityMessages[issue] || ['']));
 }
 refreshCapability();
-const guardedTests = [lcdTest690Package, lcdTest688Package, lcdTest685Package, lcdTest684Package, lcdTest683Package];
+const guardedTests = [lcdTest708Package, lcdTest690Package, lcdTest688Package, lcdTest685Package, lcdTest684Package, lcdTest683Package];
 let bundled = null, latestState = { busy:false, loading:false, ready:false };
 const hexId = value => '0x' + value.toString(16).toUpperCase().padStart(4, '0');
 function recentBootReference() {
@@ -105,7 +106,7 @@ function selectedProfileMismatch(entry) {
 }
 function showSource(board, selectedVersion) {
     const oled = board === 'OLED';
-    const preview = !oled && [lcdFinal707, lcdTest690, lcdFinal680, lcdRelease, lcdTest679, lcdTest677, lcdTest676, ...lcdPreviews].find(item => item.firmwareVersion === selectedVersion);
+    const preview = !oled && [lcdTest708, lcdFinal707, lcdTest690, lcdFinal680, lcdRelease, lcdTest679, lcdTest677, lcdTest676, ...lcdPreviews].find(item => item.firmwareVersion === selectedVersion);
     const previous = !oled && selectedVersion === '2.22.0-DE3.102';
     const revision = oled ? 'de3.87-oled-t6' : preview === lcdTest690 ? lcdTest690.sourceCommit : ([lcdFinal707, lcdTest679, lcdFinal680, lcdRelease].includes(preview) || guardedTests.some(entry => entry.counter === preview?.applicationCounter)) ? preview.releaseTag : preview ? preview.sourceCommit : previous ? 'release/lcd-de3102-app675' : 'de4.4';
     const sourceLink = document.getElementById('profile-source');
@@ -133,7 +134,9 @@ function controls() {
     bundledSelect.disabled = latestState.busy || latestState.loading || loading ||
         !bundled?.catalog.packages.some(entry => entry.board === boardSelect.value);
     const selected = bundled?.catalog.packages.find(entry => entry.id === bundledSelect.value);
-    showSource(boardSelect.value, selected?.version || latestState.previewVersion);
+    const loaded = target && bundled?.catalog.packages.find(entry =>
+        entry.counter === target.counter && entry.board === boardSelect.value);
+    showSource(boardSelect.value, loaded?.version || latestState.previewVersion || selected?.version);
     const mismatch = selectedProfileMismatch(selected);
     const downgrade = selected && recentBootReference()?.app > selected.counter;
     const packageBlocked = entry => Boolean(boardConflict || bundledSelect.disabled || !entry ||
@@ -144,7 +147,12 @@ function controls() {
     if (mismatch) setText(bundledInfo, `Dieses Paket setzt ${selected.bootloader} und ${selected.softDevice} voraus. Die zuletzt gelesenen Bootdaten weichen davon ab.`, `This package requires ${selected.bootloader} and ${selected.softDevice}. The most recent boot readings differ from this profile.`);
     if (boardConflict) setText(bundledInfo, 'Die Displayauswahl widerspricht dem Gerätelink. Öffne die DFU-Seite vom passenden Gerät erneut.',
         'The selected display conflicts with the device link. Open DFU again from the matching device.');
-    const androidUrl = selected && !loadBundled.disabled && nrfDfuLink(selected);
+    const handoffPackage = loaded?.counter === lcdTest708.applicationCounter ? loaded : selected;
+    const needsCurrentLcd = handoffPackage?.counter === lcdTest708.applicationCounter && (!ref || handoffBoard !== 'LCD');
+    const androidUrl = !needsCurrentLcd && !packageBlocked(handoffPackage) && nrfDfuLink(handoffPackage);
+    if (needsCurrentLcd && !boardConflict && !mismatch && !downgrade)
+        setText(bundledInfo, 'Zum Übertragen von App708 die Geräteinfo im Dateimanager öffnen und das Update von dort starten. Die ZIP lässt sich hier offline prüfen.',
+            'To transfer App708, open device info in the file manager and start the update there. You can check the ZIP offline here.');
     if (androidUrl) androidLink.setAttribute('href', androidUrl);
     else androidLink.removeAttribute('href');
     androidHandoff.hidden = !androidUrl;
