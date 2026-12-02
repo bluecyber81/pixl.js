@@ -28,6 +28,7 @@
         <a href="#diagnose">Read the device information first</a>
         <a href="#flash">Update the LCD app</a>
         <a href="#lcd-de44">Install LCD DE4.4</a>
+        <a href="#lcd-app708">Try App708 and File Manager beta.22</a>
         <a href="#lcd-de3104">Try LCD test release DE3.104</a>
         <a href="#lcd-de387">Earlier LCD test release DE3.87</a>
         <a href="#lcd-de386">Test LCD DE3.86</a>
@@ -59,6 +60,10 @@
           <p>App707 uses 1,280 fewer bytes of flash than App706 for the same figure catalogue. For the documented 13-file interruption test, File Manager 3.69.0 can read the remaining collection and compare it with the original test manifest. <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.4">LCD firmware release notes</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0">File manager release notes</a>.</p>
           <p id="lcd-de42"><a href="../dfu/web.html?package=de4.2-lcd-app#board=LCD">Previous stable LCD DE4.2 / App680</a></p>
           <p id="lcd-de41"><a href="../dfu/web.html?package=de4.1-lcd-app#board=LCD">Previous stable LCD DE4.1 / App678</a></p>
+          <h3 id="lcd-app708">Try App708 and File Manager beta.22</h3>
+          <p>App708 adds a quick menu for up to three apps and an early recovery gesture using the rocker switch. The file manager saves your upload plan before writing. After an interruption it can compare file contents and Raw128 metadata with your original selection.</p>
+          <p>The signed application update is for the ST7567 LCD with PFS1, bootloader Z21 and S112 7.3.0. Back up <code>E:/settings.bin</code> before updating. App708 saves settings in a new format. If you later return to App707, restore your original settings backup.</p>
+          <p><a href="../test/app708/">Open the test file manager</a> · <a href="../test/app708-mobile/">Phone package for offline use</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0-beta.22">Windows download and release notes</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.4-t14">Signed App708 for the LCD</a></p>
           <h3 id="lcd-de3104">Optional LCD test release DE3.104 / App677</h3>
           <p>For LCD/ST7567 with PFS1, Z21 and S112 7.3.0. <a href="../firmware/Allmiibo_LCD_DE3_104_677_NUR_APP.zip" download>Download the signed App677 phone ZIP</a> or <a href="../dfu/web.html?package=de3.104-lcd-app-test1#board=LCD">check App677 in the web updater</a>. The package updates the application. DE4.4 / App707 remains the standard LCD release.</p>
           <p>Open <b>Switch 2 wake → Forget pairing</b>. Cancel is selected first. Choose <b>Forget</b> to remove the profile from the LCD and turn off automatic wake. Pairing on the console is separate. An owner confirmed flashing and general operation on one LCD.</p>

@@ -28,6 +28,7 @@
         <a href="#diagnose">Zuerst den Gerätestand lesen</a>
         <a href="#flash">LCD-App aktualisieren</a>
         <a href="#lcd-de44">LCD DE4.4 installieren</a>
+        <a href="#lcd-app708">App708 und Dateimanager beta.22 testen</a>
         <a href="#lcd-de3104">LCD-Testversion DE3.104 prüfen</a>
         <a href="#lcd-de387">Frühere LCD-Testversion DE3.87</a>
         <a href="#lcd-de386">LCD DE3.86 testen</a>
@@ -59,6 +60,10 @@
           <p>App707 benötigt für denselben Figurenkatalog 1.280 Byte weniger Flash als App706. Für den dokumentierten Abbruchtest mit 13 Dateien kann der Dateimanager 3.69.0 die vorhandenen Dateien lesend mit dem ursprünglichen Prüfmanifest vergleichen. <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.4">Versionshinweise zur LCD-Firmware</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0">Neues im Dateimanager</a>.</p>
           <p id="lcd-de42"><a href="../dfu/web.html?package=de4.2-lcd-app#board=LCD">Frühere stabile LCD-Ausgabe DE4.2 / App680</a></p>
           <p id="lcd-de41"><a href="../dfu/web.html?package=de4.1-lcd-app#board=LCD">Frühere stabile LCD-Ausgabe DE4.1 / App678</a></p>
+          <h3 id="lcd-app708">App708 und Dateimanager beta.22 testen</h3>
+          <p>App708 ergänzt auf dem LCD ein Schnellmenü für bis zu drei Apps und einen frühen Recovery-Einstieg über die Wippe. Der Dateimanager speichert den Uploadplan vor dem Schreiben. Nach einer Unterbrechung kann er Dateiinhalte und Raw128-Metadaten mit der ursprünglichen Auswahl vergleichen.</p>
+          <p>Die signierte Test-ZIP enthält die LCD-Anwendung für ST7567 mit PFS1, Bootloader Z21 und S112 7.3.0. Sichere vor dem Update <code>E:/settings.bin</code>. App708 verwendet beim Speichern ein neues Einstellungsformat. App707 braucht bei einer späteren Rückkehr die ursprüngliche Sicherung, um deine alten Einstellungen zu laden.</p>
+          <p><a href="../test/app708/">Test-Dateimanager im Browser öffnen</a> · <a href="../test/app708-mobile/">Handy-Paket für den Offlinebetrieb</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0-beta.22">Windows-Download und Versionshinweise</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.4-t14">Signierte App708 fürs LCD</a></p>
           <h3 id="lcd-de3104">Optionale LCD-Testversion DE3.104 / App677</h3>
           <p>Für LCD/ST7567 mit PFS1, Z21 und S112 7.3.0. <a href="../firmware/Allmiibo_LCD_DE3_104_677_NUR_APP.zip" download>App677 als signierte Handy-ZIP laden</a> oder <a href="../dfu/web.html?package=de3.104-lcd-app-test1#board=LCD">App677 im Web-Updater prüfen</a>. Das Paket aktualisiert die Anwendung. DE4.4 / App707 bleibt die normale LCD-Ausgabe.</p>
           <p>Öffne <b>Switch 2 wecken → Kopplung vergessen</b>. Zuerst ist „Abbrechen“ ausgewählt. Wähle <b>Vergessen</b>, um das Profil auf dem LCD zu entfernen und den automatischen Tastenstart auszuschalten. Die Kopplung auf der Konsole wird separat verwaltet. Ein Besitzer bestätigte Flashen und allgemeinen Betrieb auf einem LCD.</p>

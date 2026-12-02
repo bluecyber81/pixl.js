@@ -1,0 +1,18 @@
+App702 / 2.22.0-DE4.4-t8: local capacity and read-only Recovery model.
+
+The complete simulator sources are supplied in this directory. SOURCE_BINDING.json
+pins each input, the engine identity, WASI SDK 34 and the resulting WASM. The local
+model has no host imports and does not access a physical device. Normal simulation
+writes to synthetic memory; the Recovery API measures Program/Erase separately.
+
+Reproduce from web/:
+  python3 scripts/build-capacity-app702.py --sdk /path/to/wasi-sdk-34 --output /tmp/app702-rebuild
+
+Do not use --qualify-new for reproduction. Expected result:
+Engine 4162e0d97331e85a6213d94bccec61b4a1c7b1c56633ad74bb9dce3a4c958579
+WASM   33d89ca50485a174b01db8522d40230f542a6cd7f9cb5580ba3c93219690b2f8
+WASM bytes: 76118
+
+PackedFS: GPL-2.0; see GPL-2.0-LICENSE. LittleFS: see LITTLEFS-LICENSE.md.
+Historical model sources and binaries remain unchanged. The final firmware
+source/package identity is recorded separately in the App702 package reference.

@@ -1,0 +1,14 @@
+Allmiibo Dateimanager 3.69.0-beta.22 — öffentlicher Test / public test
+
+Deutsch
+Diese Testfassung unterstützt die Diagnose von LCD App708. Auf passenden Geräten ordnet sie Dateisystemfehler einem Befehl und einem Übertragungsabschnitt zu. Die Anzeige trennt gespeicherte Messwerte und frisch erhobene Werte. Lauftext und lokale Diagnosevergleiche wurden erweitert. Sprachpakete laden bei Bedarf. Der Handy-Importer prüft und speichert identische Inhalte einmal und schützt aktive und vorherige Pakete beim Aufräumen.
+Windows: ZIP entpacken und Start-Dateimanager.cmd öffnen. Bluetooth-Dateiübertragung am LCD öffnen und verbinden.
+Handy-Importer: https://bluecyber81.github.io/pixl.js/test/app708-mobile/
+Die LCD-Testfirmware App708 steht im Updatebereich zur Auswahl. Die normale Startseite und die Standard-Firmware DE4.4 Final / App707 bleiben verfügbar.
+https://bluecyber81.github.io/pixl.js/
+
+English
+This test build supports LCD App708 diagnostics, links reported file-system failures to the command and transfer chunk, and distinguishes cached from fresh measurements. Text display and local diagnostic comparisons have been extended. Language packs load on demand. The phone importer verifies and reuses identical contents and protects active and previous packages during cleanup.
+Windows: extract the ZIP and open Start-Dateimanager.cmd. Open Bluetooth file transfer on the LCD and connect.
+Phone importer: https://bluecyber81.github.io/pixl.js/test/app708-mobile/
+App708 is optional in Updates. The regular site and the default firmware DE4.4 Final / App707 remain available.
