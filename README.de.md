@@ -8,6 +8,12 @@ DE4.4 verwendet die signierte App707 für das ST7567-LCD mit vorhandenem Packed 
 
 Die kompaktere Figurentabelle spart gegenüber App706 1.280 Byte Programm-Flash. Auf einem LCD meldete App707 im Normalbetrieb und im Recovery ein eingebundenes Laufwerk E und fehlerfreie Diagnosebefehle. Im Recovery meldete das Gerät die Flash-Schreibsperre. Die Zeit für 1.081 Dateien sowie ein vollständiges Rücklesen nach Bluetooth-Abbruch mit diesem Versionspaar sind offen.
 
+## LCD-App708 und Dateimanager beta.22 zum Testen
+
+Die Testfirmware ergänzt ein Schnellmenü für drei Apps und einen frühen Recovery-Einstieg über die Wippe. Der Dateimanager speichert Uploadpläne und Leseberichte. Nach einer Unterbrechung kann er Dateiinhalte und Raw128-Metadaten abgleichen. Sichere vor dem Update `E:/settings.bin`, damit deine bisherigen Einstellungen auf App707 wiederhergestellt werden können.
+
+[Web-Testversion öffnen](https://bluecyber81.github.io/pixl.js/test/app708/) · [Handy-Paket für den Offlinebetrieb](https://bluecyber81.github.io/pixl.js/test/app708-mobile/) · [Windows-Download](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0-beta.22) · [Signierte App708](https://github.com/bluecyber81/pixl.js/releases/tag/de4.4-t14)
+
 ## Archiv · LCD-Testfirmware DE4.3-b7 / App688
 
 Der Dateimanager 3.68.0-beta.6 erkennt App688 auf dem ST7567-LCD mit Packed LittleFS (PFS1), Bootloader Z21 und S112 7.3.0. Beim Ordnerupload fasst er bis zu vier geeignete neue Dateien mit je höchstens 572 Byte zusammen. Wer App688 bereits nutzt, kann nach dem Verbinden sofort hochladen.
