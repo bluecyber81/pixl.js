@@ -238,7 +238,7 @@ void app_amiibo_on_kill(mini_app_inst_t *p_app_inst) {
 
 void app_amiibo_on_event(mini_app_inst_t *p_app_inst, mini_app_event_t *p_event) {}
 
-mini_app_t app_amiibo_info = {.id = MINI_APP_ID_AMIIBO,
+const mini_app_t app_amiibo_info = {.id = MINI_APP_ID_AMIIBO,
                               .name = "Amiibo模拟器",
                               .name_i18n_key = _L_APP_AMIIBO,
                               .icon = 0xe082,

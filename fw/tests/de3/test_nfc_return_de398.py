@@ -17,6 +17,8 @@ enum {LIST=1,FAV=2,DATA=3,DETAIL=4,OTHER=5};
 #define AMIIDB_SCENE_AMIIBO_DETAIL DETAIL
 #define AMIIDB_SCENE_FAV_LIST FAV
 #define AMIIDB_SCENE_DATA_LIST DATA
+@UID_NOTICE_TYPE@
+typedef struct {amiibo_uid_notice_t uid_notice;} amiibo_detail_view_t;
 typedef struct {uint32_t head,tail;} db_amiibo_t;
 typedef struct {unsigned icon;void*user_data;} mui_list_item_t;
 typedef struct {mui_list_item_t rows[12];unsigned count;} rows_t;
@@ -25,7 +27,7 @@ typedef struct {void(*enter_cb)(void*);void(*exit_cb)(void*);} mui_scene_t;
 typedef struct {unsigned scene_depth,scene_num,default_scene_id;uint32_t scene_id_stack[8];
  bool(*transition_guard)(void);void*user_data;const mui_scene_t*p_scene_defines;} mui_scene_dispatcher_t;
 typedef struct {ntag_t ntag;mui_scene_dispatcher_t*p_scene_dispatcher;mui_list_view_t*p_list_view;
- void*p_toast_view;bool focus_detail_file,temporary_tag_changed;uint8_t prev_scene_id,cur_slot_index;const db_amiibo_t*cur_amiibo;unsigned cur_fav;} app_t;
+ amiibo_detail_view_t*p_amiibo_detail_view;void*p_toast_view;bool focus_detail_file,temporary_tag_changed;uint8_t prev_scene_id,cur_slot_index;const db_amiibo_t*cur_amiibo;unsigned cur_fav;} app_t;
 typedef app_t app_amiibo_t;
 typedef app_t app_amiidb_t;
 typedef struct {bool auto_gen_amiibo;unsigned amiidb_data_slot_num;} settings_data_t;
@@ -33,11 +35,13 @@ static settings_data_t settings;
 static settings_data_t*settings_get_data(void){return &settings;}
 static bool amiibo_helper_is_key_loaded(void){return true;}
 static int m_amiibo_gen_delay_timer;static uint32_t m_generate_generation;
+static bool m_generate_timer_ready=true,m_generate_armed;
 static unsigned timer_starts,returned,saved,focus_calls;static bool save_error,veto;
-static void app_timer_stop(int t){(void)t;}
-static void app_timer_start(int t,int n,void*p){(void)t;(void)n;(void)p;timer_starts++;}
+static ret_code_t app_timer_stop(int t){(void)t;return NRF_SUCCESS;}
+static ret_code_t app_timer_start(int t,int n,void*p){(void)t;(void)n;(void)p;timer_starts++;return NRF_SUCCESS;}
 static void*mui(void){return NULL;}
 static void mui_update(void*p){(void)p;}
+static void mui_input_modal_boundary(void){}
 static void mui_show_memory_error(void*p){(void)p;assert(false);}
 static unsigned mui_list_view_item_size(mui_list_view_t*p){return p->items->count;}
 static unsigned mui_list_view_get_focus(mui_list_view_t*p){return p->focus;}
@@ -67,12 +71,14 @@ int main(void){
  unsigned cases=0;
  for(unsigned parent=LIST;parent<=(APP_KIND==2?LIST:DATA);parent++)for(unsigned kind=0;kind<(APP_KIND==3&&parent!=DATA?19u:13u);kind++){
   memset(&ntag_emu,0,sizeof(ntag_emu));timer_starts=returned=saved=focus_calls=0;save_error=veto=false;
+  m_generate_timer_ready=true;m_generate_armed=false;m_generate_generation=0;
   m_active_slot_persist=kind<13;
   settings=(settings_data_t){.auto_gen_amiibo=kind==5,.amiidb_data_slot_num=8};
   rows_t rows={0};mui_list_view_t list={.items=&rows};mui_scene_t scenes[6]={0};
   for(unsigned n=LIST;n<=DATA;n++)scenes[n].enter_cb=parent_enter;scenes[DETAIL].enter_cb=detail_enter;scenes[DETAIL].exit_cb=detail_exit;
   mui_scene_dispatcher_t dispatcher={.scene_depth=2,.scene_num=6,.scene_id_stack={parent,DETAIL},.p_scene_defines=scenes,.transition_guard=guard};
-  app_t app={.p_scene_dispatcher=&dispatcher,.p_list_view=&list,.prev_scene_id=parent,.cur_slot_index=3,.cur_amiibo=&figures[1]};
+  amiibo_detail_view_t detail_view={0};
+  app_t app={.p_scene_dispatcher=&dispatcher,.p_list_view=&list,.p_amiibo_detail_view=&detail_view,.prev_scene_id=parent,.cur_slot_index=3,.cur_amiibo=&figures[1]};
   app.ntag.type=NTAG_215;app.ntag.data[16]=0x11;dispatcher.user_data=&app;
   assert(ntag_emu_set_tag(&app.ntag)&&ntag_emu_set_update_cb(ntag_update_cb,&app));
   nfc_callback(NULL,HAL_NFC_EVENT_FIELD_ON,NULL,0);
@@ -128,6 +134,13 @@ def main():
     engine = re.sub(r'(?m)^\s*#include[^\n]*\n', '', (SRC / 'ntag/ntag_emu_v2.c').read_text())
     dispatcher = (SRC / 'mui/mui_scene_dispatcher.c').read_text()
     dispatch = '\n'.join(function(dispatcher, n) for n in ('mui_scene_dispatcher_next_scene', 'mui_scene_dispatcher_current_scene'))
+    # Keep the actual current UID-state type and guard/scheduling functions.
+    # Only the successful SDK timer/display boundary is modeled here; injected
+    # UID/timer failures remain covered by test_uid_notice_failure.py.
+    notice = (SRC / 'app/amiibo/uid_notice.h').read_text()
+    notice_type = re.search(r'typedef struct \{[^}]+\} amiibo_uid_notice_t;', notice).group(0)
+    notice_helpers = '\n'.join(function(notice, n) for n in (
+        'amiibo_uid_notice_clear', 'amiibo_uid_notice_active', 'amiibo_uid_notice_show'))
     for kind, app in ((2, 'amiibo'), (3, 'amiidb')):
         scene = (SRC / f'app/{app}/scene/{app}_scene_amiibo_detail.c').read_text()
         # Inject an actual IRQ WRITE after the action's session observation.
@@ -144,7 +157,9 @@ static bool ntag_emu_session_used(void){
  return used;
 }
 '''
-        code = prefix + engine_for_case + interleave + COMMON + dispatch
+        code = prefix + engine_for_case + interleave + COMMON.replace('@UID_NOTICE_TYPE@', notice_type) + notice_helpers + dispatch
+        if kind == 2:
+            code += '\n'.join(function(scene, n) for n in ('ntag_gen_stop', 'ntag_gen_schedule'))
         if kind == 3:
             menu = (SRC / 'app/amiidb/scene/amiidb_scene_amiibo_detail_menu.c').read_text()
             code += function(menu, 'amiidb_scene_detail_back_to_list')

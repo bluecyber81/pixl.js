@@ -67,9 +67,15 @@ static inline uint32_t app_timer_cnt_diff_compute(uint32_t a,uint32_t b){return(
             (folder / 'mui_mem.h').write_bytes((HERE / 'packed_test_mui_mem.h').read_bytes())
             spi_header = (HERE / 'test_packed_vfs_persistence_de344.py').read_text().split(
                 "(folder/'hal_spi_flash.h').write_text('''")[1].split("'''")[0]
-            (folder / 'hal_spi_flash.h').write_text(spi_header)
+            (folder / 'hal_spi_flash.h').write_text(spi_header + '''
+#include <stdbool.h>
+void hal_spi_flash_lock_writes(void);
+bool hal_spi_flash_writes_locked(void);
+''')
+            (folder / 'cache.h').write_text('#pragma once\n#include <stdbool.h>\nbool cache_read_only_requested(void);\n')
             fixture = (HERE / 'packed_vfs_persistence_de344.c').read_text()
             fixture = fixture[:fixture.index('static void boundary_api(')]
+            fixture = fixture.replace('void vfs_packed_latch_recovery(void){}', '')
             source = r'''
 #include "lfs.h"
 static int observed_dir_open(lfs_t *, lfs_dir_t *, const char *);
@@ -88,8 +94,11 @@ bool system_prepare_reset(void){REQUIRE(0);return false;}
 bool system_reset_prepared(void){REQUIRE(0);return false;}
 void system_cancel_reset(void){REQUIRE(0);}
 bool system_reboot(void){REQUIRE(0);return false;}
-int32_t vfs_packed_layout(uint8_t drive,uint8_t out[72]){(void)drive;(void)out;REQUIRE(0);return -1;}
-void vfs_packed_import_status(uint8_t drive,uint8_t out[40]){(void)drive;(void)out;REQUIRE(0);}
+/* Real runtime diagnostics, with normal-mode physical/cache boundaries. The
+ * separate recovery suite covers the locked mode and journal preservation. */
+void hal_spi_flash_lock_writes(void){REQUIRE(0);}
+bool hal_spi_flash_writes_locked(void){return false;}
+bool cache_read_only_requested(void){return false;}
 static int root_open_error;
 static int observed_dir_open(lfs_t *fs, lfs_dir_t *dir, const char *path) {
     if (root_open_error && !strcmp(path,"/")) {
@@ -144,13 +153,18 @@ static void protocol_contract(void) {
     REQUIRE(!memcmp(response.data,extended,8));
     request.data[1]=2;storage_request(request,true,24);
     uint8_t expected[24];report(expected);REQUIRE(!memcmp(response.data,expected,24));
+    request.data[1]=3;storage_request(request,true,16);
+    uint8_t recovery[16];REQUIRE(vfs_packed_read_only_diagnostic(recovery,sizeof(recovery)));
+    REQUIRE(!memcmp(response.data,recovery,sizeof(recovery)) && !memcmp(recovery,"PXRO",4));
+    REQUIRE(!(recovery[6]&9u) && !recovery[7] && !recovery[12]);
+    request.data[1]=2;
     df_frame_t bad=request;bad.status=1;storage_request(bad,false,0);
     bad=request;bad.chunk=1;storage_request(bad,false,0);
     bad=request;bad.length=0;storage_request(bad,false,0);
     bad=request;bad.length=3;storage_request(bad,false,0);
     bad=request;bad.data[0]='I';storage_request(bad,false,0);
     bad=request;bad.data[0]='X';storage_request(bad,false,0);
-    bad=request;bad.data[1]=3;storage_request(bad,false,0);
+    bad=request;bad.data[1]=4;storage_request(bad,false,0);
     unsigned before=sends;df_event_t event={.type=DF_EVENT_DATA_TRANSMIT_READY,.df=&request};
     df_proto_handler_vfs_storage_info(&event);REQUIRE(sends==before);
     /* A genuine owned file transfer must survive every status query. */
@@ -219,7 +233,8 @@ int main(void) {
     return 0;
 }
 '''
-            files = (HERE/'packed_vfs_nor_de344.c', CORE/'vfs_persist.c', LFS/'lfs.c', LFS/'lfs_util.c')
+            files = (HERE/'packed_vfs_nor_de344.c', CORE/'vfs_persist.c', CORE/'vfs_packed_runtime.c',
+                     LFS/'lfs.c', LFS/'lfs_util.c')
             if not test_diagnostics:
                 files += (SRC/'mod/runtime_diag.c',)
             output = compile_run(folder, source, test_diagnostics=test_diagnostics,

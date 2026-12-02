@@ -686,7 +686,14 @@ static void ble_evt_handler(ble_evt_t const *p_ble_evt, void *p_context) {
         m_session_generation++;
         m_ble_nus_max_data_len = BLE_GATT_ATT_MTU_DEFAULT - OPCODE_LENGTH - HANDLE_LENGTH;
         ble_work_disconnected();
-        if (m_timeout_overridden) nrf_pwr_mgmt_set_timeout(m_previous_pwr_mgmt_sleep_timeout);
+        if (m_timeout_overridden) {
+            /* A BLE link may have been idle longer than the user's shorter
+             * standby interval. Start that interval afresh before restoring
+             * it, so the next power tick leaves time to reconnect. This does
+             * not cancel an already requested shutdown or feed remote mode. */
+            nrf_pwr_mgmt_feed();
+            nrf_pwr_mgmt_set_timeout(m_previous_pwr_mgmt_sleep_timeout);
+        }
         m_timeout_overridden = false;
 
 #if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)

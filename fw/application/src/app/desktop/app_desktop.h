@@ -3,6 +3,6 @@
 
 #include "mini_app_defines.h"
 
-extern mini_app_t app_desktop_info;
+extern const mini_app_t app_desktop_info;
 
 #endif

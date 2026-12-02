@@ -63,7 +63,7 @@ typedef enum {
     CHAMELEON_VIEW_ID_SAVE_ERROR
 } app_chameleon_view_id_t;
 
-extern mini_app_t app_chameleon_info;
+extern const mini_app_t app_chameleon_info;
 void app_chameleon_show_save_error(app_chameleon_t *app);
 void app_chameleon_show_load_error(app_chameleon_t *app);
 /* Normal menu save; failure leaves the scene/buffer alive behind a retry view. */

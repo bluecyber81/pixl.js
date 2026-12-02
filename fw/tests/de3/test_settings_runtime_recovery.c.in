@@ -9,6 +9,8 @@ static volatile uint16_t m_standby_counter, m_timeout_counter;
 static bool m_shutdown_started;
 static unsigned shutdowns;
 static void nrf_pwr_mgmt_shutdown(unsigned kind) { assert(kind == NRF_PWR_MGMT_SHUTDOWN_GOTO_SYSOFF); shutdowns++; }
+#define NRF_LOG_DEBUG(...) ((void)0)
+#define PWR_MGMT_STANDBY_TIMEOUT_CLEAR() pwr_mgmt_standby_timeout_clear()
 @POWER@
 #define CRITICAL_REGION_ENTER() do {
 #define CRITICAL_REGION_EXIT() } while (0)

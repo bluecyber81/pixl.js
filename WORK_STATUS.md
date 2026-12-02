@@ -1,36 +1,33 @@
-# Arbeitsstand: LCD App705 und private beta.18
+# Arbeitsstand: LCD App706 und privater Web-Dateimanager beta.20
 
-**1. Dezember 2026 — neue Softwareprüfung abgeschlossen, gemeinsame Signier-/Paketübergabe getrennt.** Dieser Stand gehört zum Entwicklungszweig `work/lcd-app705-rocker-recovery-20261201`. Die stabile Releasebeschreibung in `README.md` wird dadurch nicht zu einer öffentlichen App705-Freigabe.
+**2. Dezember 2026.** Dieser Stand gehört zu `work/lcd-app706-reconnect-20261202`, auf dem öffentlichen App705-Commit `579d63db7e620667a605fcf89315d29daaea36d2`. Die stabile Releasebeschreibung bleibt eigenständig. Firmware, OLED und der private Web-Dateimanager sind getrennte Ziele.
 
-## Fertig
+## Abgeschlossene Firmwarearbeit
 
-- Erreichbarer LCD-Recovery-Einstieg über **Einstellungen → Im Lesemodus neu starten**. Eine Wippe genügt; keine gleichzeitige Links-/Rechtsbetätigung erforderlich.
-- Vorhandene MsgBox mit vorausgewähltem Abbrechen, klarer DE-/EN-Frage ohne Settings-Speicherung, Auswahl links/rechts und bewusster Mitte-Bestätigung nach dem gezeichneten Frame.
-- Einstieg nur aus dem laufenden Settings-Besitzer, mit inaktivem Dateiprotokoll und geschlossenen VFS-Handles. IRQ-/Maskenkontext, fremde Reservationen und nicht inaktives NFC weisen ab.
-- Atomare NFC-Idle/Pause-Reservierung verhindert einen unbeabsichtigten WRITTEN-/Speichern-Callback auf dem Recovery-Einstiegsweg. Normaler NFC-Getter bleibt unverändert in seiner Wirkung.
-- Bestehender Retentionsmarker vor Reset; früher nächster Start vor Speicherinitialisierung. Fehlerrollbacks erhalten den Live-Schreibschutz und fremde/vorhandene Reservierungen. Bestehender Ausstieg bleibt fail-closed.
-- Zwei neue LCD-Textkennungen 285/286 aus CSV; IDs 0–284 bytegleich, keine neuen OLED-Texte. Zehn I18n-Prüfgruppen mit LCD/OLED-Host-/ARM-Übersetzung bestanden.
-- Neue reproduzierbare Host- und ARM-UI-Tests im Firmwaretree, vorhandene Ausstiegs-/Retention-/NFC-Regressionen weiter bestanden. Unabhängiger Integrationsreview: 493 Szenarien, sieben erkannte Negativkontrollen; 128 Frühstart-/Settings-Fälle.
-- Gebundener LCD-Bau: App705, DE4.4-t11, **732 Inputs**, SourceID `d0607ca38e1f45b3305b29b2f1b0530ceebb63688672f396ef27096d9ff285f1`; BIN `b61e4dba9c659a271b29fd40381604d39de1c9f8ad689226554bdbe4f3ecec21`, **360.164 B**.
-- Unveränderte Gates eingehalten: **12.572 B Flashreserve / 1.600 B Heap-Stack-Abstand / 8.192 B Stack**. Kein zusätzliches dauerhaftes RAM-Feld, Engine/WASM-Zuordnung bleibt unverändert.
+- BLE gibt eine vorübergehend übernommene Standbyfrist jetzt mit frisch gestartetem Zähler zurück. Veraltete/doppelte Disconnects, unveränderte Remote-Sitzungen, bestehender Shutdown und Vordergrund-Cleanup behalten ihre Grenzen. Das ist keine rückwirkend bewiesene Erklärung eines konkreten physischen Verbindungsabbruchs.
+- Konstante Appdeskriptoren schaffen **448 Byte** zusätzlichen statischen Heap-/Stack-Abstand. Die bereits im Flash liegenden Registry-Zeiger sind zusätzlich const-typisiert. Keine Puffer werden zusammengelegt, die verschiedenen gleichzeitig lebenden Tag-/Snapshot-/IRQ-/DMA-Objekte bleiben erhalten.
+- Vollständige kombinierte CRC mit linearer Differenzfortschreibung: **2.594 statt 2.848 ARM-Modellinstruktionen bei 256 Byte**. Einzelne kurze Eingaben sind geringfügig teurer; Prüfungen und 1-KiB-Tabelle bleiben vollständig.
+- Vollständige LCD-Versionskennung ohne den abschneidenden Zusatz „App“; Detailseite und OLED bleiben unverändert. **624 DE-/EN-Menüzeilen** passen unter den unveränderten Breitenassertionen.
+- Endgültiger Bau **App706 / 2.22.0-DE4.4-t12**, **732 Eingaben**, SourceID `27c1e5f108244b485a3c50c46823957ff94ab1d65a0c7aa54b7a132cc28cd2c6`; BIN **360.156 B**, SHA-256 `d83f22626cc9b9c2a1cadcf0aafebeed1dbfb017fca4f4f96b1a58fb8d68af84`.
+- **12.556 B Flashreserve / 2.048 B Linkerabstand / 8.192 B reservierter Stack**. Gates **12.288 / 1.536 / 8.192 B** bleiben bestehen. Die tatsächliche Flashbelegung ist 360.180 B (+16 B gegenüber App705); die acht Byte kleinere BIN ist keine Flashersparnis.
 
-## Aktuelle Hardwareaussage
+## Abgeschlossene Softwareprüfung
 
-Der neue App705-Menüeinstieg ist im Host- und ARM-Modell geprüft, **noch nicht am LCD bedient**. Seine Hardwareabnahme bleibt offen. Der alte App704-Recovery-Einstieg war wegen der einzelnen Wippe unbedienbar; daraus darf keine bestandene physische Recovery-Prüfung abgeleitet werden.
+- **222 von 222 Firmware-Testsuites ausgeführt und bestanden, null ausgelassen.** Quellen und Produktionseingaben blieben unverändert. Der ursprüngliche Fehlvorlauf bleibt separat erhalten: fehlende Ausgabeparameter und isolierte Buildwerkzeuge, veraltete Harness-Schnittstellen sowie die im ptrace-Host nicht verfügbare Leakprüfung wurden offen zugeordnet und behoben. Der danach sichtbar gewordene LCD-Layoutfehler wurde tatsächlich im Produkt korrigiert.
+- Die vorhandenen ASan-/UBSan-Prüfungen bleiben aktiv. LeakSanitizer wurde ausdrücklich als nicht bewertet protokolliert; `--disable-leak-sanitizer` ist ein transparenter Hostschalter und keine Produktänderung.
+- **Neun von neun ARM-Gruppen** am endgültigen BIN bestanden. Neue Bindung im Wrapper, unveränderte Unterprüfer.
+- Unabhängiger Quell-/SDK-Review der BLE-Beobachter, **13 gezielte Schlafzählerfälle plus vier erkannte Negativkontrollen**, tatsächlich gelinkte Metadaten-/Registry-/CRC-Prüfung.
+- Unverändertes historisches NOR-Abbild A/B: **1.081 Dateien / 55 Ordner / 658.806 Nutzbytes**, alle Nutzdaten und Raw128 identisch, beide Mounts 4.841 Modell-Reads und 1.239.296 Byte; keinerlei Program-/Erase-Versuche. Keine physische Zeitmessung daraus ableiten.
+- App705 wurde aus seinem öffentlichen Commit bytegleich neu gebaut: BIN, HEX und 732 Eingabehashes stimmen mit der ursprünglichen Übergabe überein.
 
-Die neuen App704/beta.17-Upload- und Akkudaten sind echte erhaltene Besitzerprotokolle. Drei Einzel- und drei Auto-Gruppenläufe sind abgeschlossen. Tatsächlich 12 gruppierte Dateien plus eine große Einzeldatei; Staged wurde dabei nicht verwendet. 128 Befehle ohne Gruppen, 24/22/22 mit Auto. Die normale Quelle und der neue Rohdatensatz passen zusammen. 3.360 B freier Stack während der Uploads und später **2.928 B** in der Akkureihe sind getrennte Beobachtungen. Die frühere 19,305-s-Differenz App701/App702 wird daraus weiterhin nicht kausal erklärt.
+Die vollständigen privaten Rohprotokolle, signierten Nur-App-Pakete und Webartefakte werden in der gemeinsamen Arbeitsübergabe gebunden. Reproduktion, Identitäten und Grenzen: [README_APP706.md](README_APP706.md).
 
-App701-NFC als Besitzermeldung und frühere erfolgreiche Diagnosen werden nicht zurückgesetzt. Die vorliegende App705-Änderung ist kein neuer physischer NFC-Nachweis.
+## Bewusst offen und getrennt
 
-## Abschluss durch die gemeinsame Übergabe
+Der zuletzt belegte physische Stand bleibt App705. App706 wurde hier weder auf ein Gerät übertragen noch physisch abgenommen. Ein aktueller unterbrochener Transfer benötigt noch getrenntes Rücklesen, Raw128-, Revisions-, Restdatei- und Bereinigungsprotokoll. Erfolgreiche ältere Upload- und Akkureihen bleiben abgeschlossen und werden nicht pauschal wiederholt. Das Ziel unter 600 Sekunden für 1.081 Dateien ist nicht gemessen.
 
-- **Neun von neun übergreifenden ARM-Gruppen bestanden**, exakt auf dem oben gebundenen App705-Build. Aktueller Wrapper `tools/qualification/run_app705_arm.py`; Einzelprotokolle unter `app705_review/arm_final/` der gemeinsamen Übergabe.
-- Eine eindeutige signierte Nur-App-ZIP und passende private beta.18 mit konkreter Paket-/Quellenreferenz bereitstellen. Historische signierte Dateien unverändert lassen. Der Implementierungsbau selbst ist unsigniert.
-- Lokalen Abschluss und tatsächlich verfügbare öffentliche Quellenreferenz unterscheiden. 732 Produktionshashes/BIN reproduzieren; keine erfundene Commitkennung verwenden.
-- Private Browser-/Starter-/Transferdiagnoseänderungen liegen getrennt vom Firmwaretree. Keine Aussage über deren Abschluss allein aus diesem Firmwarebericht.
+Der gemeinsame Worst Case aus NFC/BLE/Timer/IRQ/FPU/S112 ist weiter offen. Die letzte erhaltene Lastbeobachtung von 2.928 Byte freiem Stack gehört zum älteren physischen App704-Ablauf; neue Startwerte und Modellpfade ersetzen sie nicht. Elektrische Spannungsreferenz, Kalibrierung und reale Betriebs-/Schlaf-/Ladeströme benötigen Messungen.
 
-## Nächster konkreter Geräteschritt
+Recovery-Abbrechen/Wippenbedienung, Bluetooth aus/ein mit anschließendem lesendem Backup, Schlafen/Aufwachen sowie NFC müssen ihren tatsächlichen Builds zugeordnet bleiben. Ein einzelner linker/mittlerer/rechter Wippschalter ist die verbindliche Bedienvoraussetzung. Keine Defekte oder großen Uploads als Voraussetzung erzeugen.
 
-Nach Bereitstellung des neuen Builds: Einstellungen öffnen, den Recovery-Eintrag zunächst abbrechen, erneut öffnen und bewusst bestätigen. Lesemodus und lesende Sicherung prüfen; Bluetooth aus/ein und wieder lesend verbinden; anschließend explizit aussteigen und Normalstart beobachten. Schlafen/Aufwachen im Lesemodus separat beobachten. Das erfordert Chris’ Wippenbedienung und ein verbundenes Lesegerät. Kein vollständiger 1.081-Dateien-Upload und keine allgemeinen wiederholten NFC-/Diagnosetests sind für diesen neuen Einstieg nötig.
-
-Weitere offene Messpunkte bleiben getrennt: tatsächliche Browser-Platzabfragen nach Aufrufer, Aufteilung der übrigen Uploadzeit mit begrenzten Opcode-/Queuezeiten, reale Stromaufnahme mit Messgerät und physischer Worst-Case-Stack einschließlich IRQ/FPU/S112. CRC-/Integritätsprüfungen und 8-KiB-Stackreservierung bleiben erhalten. Einzelheiten und Reproduktionsbefehle: [README_APP705.md](README_APP705.md).
+OLED bleibt ein eigenes Arbeitspaket: Der isolierte const-Vergleich linkt nun, sein Abstand von **472 B** erreicht das unveränderte **1.536-B-Ziel** jedoch nicht. Kein OLED-Release/OTA. Zusätzliche Hauptmenükürzel und Gerätespielprofile sind als Punkt13 getrennt von den Prüfaufgaben1–12 zu führen. Die private beta.20 besitzt eigene Engine-/WASM-, Paket-, Quellen- und native Browsernachweise; diese gehören nicht in diesen öffentlichen Firmwarebaum.

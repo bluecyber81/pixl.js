@@ -14,6 +14,10 @@ class MiniappSleepTests(unittest.TestCase):
 static bool m_miniapp_sleep_pending,radio_busy;
 static unsigned resumed,power_waits,ui_ticks;
 static bool ble_miniapp_radio_busy(void){return radio_busy;}
+/* Recovery retention is covered by test_recovery_lifecycle_app702. These
+ * ordinary miniapp cases run outside recovery; keep the current API seam. */
+static bool vfs_packed_read_only(void){return recovery;}
+static ret_code_t cache_prepare_retention(void){assert(recovery);return NRF_SUCCESS;}
 '''+function(text,'shutdown_handler')+'''
 static void nrf_pwr_mgmt_run(void){power_waits++;}
 static void nrf_pwr_mgmt_shutdown(unsigned reason){assert(reason==99);resumed++;assert(shutdown_handler(NRF_PWR_MGMT_EVT_PREPARE_WAKEUP));}

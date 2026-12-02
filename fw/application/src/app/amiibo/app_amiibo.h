@@ -66,6 +66,6 @@ typedef struct {
 int32_t app_amiibo_file_neighbor(app_amiibo_t *app, int8_t direction, char *name,
                                  uint16_t *focus, uint16_t *total);
 
-extern mini_app_t app_amiibo_info;
+extern const mini_app_t app_amiibo_info;
 
 #endif

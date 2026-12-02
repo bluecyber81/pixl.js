@@ -15,6 +15,6 @@ typedef struct {
 
 typedef enum { GAME_VIEW_ID_LIST, GAME_VIEW_ID_GAME } game_view_id_t;
 
-extern mini_app_t app_game_info;
+extern const mini_app_t app_game_info;
 
 #endif

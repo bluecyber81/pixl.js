@@ -75,7 +75,7 @@ void app_status_bar_on_event(mini_app_inst_t *p_app_inst, mini_app_event_t *p_ev
 
 
 
-mini_app_t app_status_bar_info = {.id = MINI_APP_ID_STATUS_BAR,
+const mini_app_t app_status_bar_info = {.id = MINI_APP_ID_STATUS_BAR,
                                         .name = "status bar",
                                         .icon = 0xe1f0,
                                         .deamon = true,

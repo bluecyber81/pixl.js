@@ -21,6 +21,9 @@ TEST_REFERENCE_FILES = tuple(
     for path in ("core/packed_fs.c", "core/packed_fs.h", "littlefs/lfs.c",
                  "littlefs/lfs.h", "littlefs/lfs_util.c", "littlefs/lfs_util.h")
 ) + ("web/tests/fixtures/remote-lcd-de374-vectors.txt",)
+# The budget regression imports the real checked_budget helper.  Preserve this
+# dependency inside the disposable copy rather than importing a live checkout.
+TEST_SUPPORT_FILES = ("tools/build_lcd.py",)
 
 
 def main():
@@ -28,6 +31,9 @@ def main():
     parser.add_argument('--sdk-archive', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--profile', choices=('full', 'bounded-host'), default='full')
+    parser.add_argument('--disable-leak-sanitizer', action='store_true',
+                        help='For ptrace environments only: skip unsupported leak checking; '
+                             'keep the suites\' ASan/UBSan instrumentation unchanged.')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     if sys.platform != 'linux' or sys.version_info < (3, 12) or not __debug__:
@@ -53,12 +59,13 @@ def main():
     report.parent.mkdir(parents=True, exist_ok=True)
     before = source_hashes(root / 'fw')
     references = {name: sha256(root / name) for name in TEST_REFERENCE_FILES}
+    support = {name: sha256(root / name) for name in TEST_SUPPORT_FILES}
     with tempfile.TemporaryDirectory(prefix='allmiibo-host-') as tmp:
         folder = Path(tmp)
         make_archive(root, folder / 'source.tar')
         with tarfile.open(folder / 'source.tar') as archive:
             archive.extractall(folder, filter='data')
-        for name, digest in references.items():
+        for name, digest in (references | support).items():
             copied = folder / name
             copied.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / name, copied)
@@ -71,6 +78,8 @@ def main():
         env = {key: os.environ[key] for key in ('PATH', 'HOME', 'TMPDIR') if key in os.environ}
         env.update(NRF5_SDK_PATH=str(sdk), NRF52_SDK_ROOT=str(sdk), LANG='C.UTF-8', LC_ALL='C.UTF-8',
                    PYTHONDONTWRITEBYTECODE='1', PYTHONOPTIMIZE='0')
+        if args.disable_leak_sanitizer:
+            env['ASAN_OPTIONS'] = 'detect_leaks=0'
         command = [sys.executable, '-B', str(folder / 'fw/tests/de3/run_all.py'),
                    '--minimum-suites', '158', '--profile', args.profile, '--report', str(report)]
         with report.with_suffix('.log').open('w', encoding='utf-8') as log:
@@ -81,7 +90,8 @@ def main():
                 print(line, end='', flush=True)
             status = child.wait()
     unchanged = (before == source_hashes(root / 'fw') and
-                 references == {name: sha256(root / name) for name in TEST_REFERENCE_FILES})
+                 references == {name: sha256(root / name) for name in TEST_REFERENCE_FILES} and
+                 support == {name: sha256(root / name) for name in TEST_SUPPORT_FILES})
     metadata = {'observedUTC': datetime.now(timezone.utc).isoformat(), 'python': sys.version,
                 'profile': args.profile, 'unicorn': unicorn_version, 'deviceAccess': False,
                 'isolation': 'temporary Linux source and SDK copies',
@@ -90,6 +100,11 @@ def main():
                                 if 'arm-linux-gnueabihf-gcc' in commands else None),
                 'sdkArchiveSHA256': SDK_ARCHIVE_SHA256, 'productionInputsUnchanged': unchanged,
                 'frozenTestReferences': references,
+                'frozenTestSupport': support,
+                'sanitizerEnvironment': {'ASAN_OPTIONS': env.get('ASAN_OPTIONS'),
+                    'leakChecking': ('unavailable under ptrace; not evaluated or counted as passed'
+                                     if args.disable_leak_sanitizer else 'per individual suite defaults'),
+                    'addressAndUndefinedBehaviorChecking': 'per individual suite instrumentation, unchanged'},
                 'productionInputs': before, 'exitCode': status}
     report.with_suffix('.environment.json').write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
     return status if unchanged else 1

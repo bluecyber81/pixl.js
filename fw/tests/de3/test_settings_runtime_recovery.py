@@ -27,11 +27,12 @@ class LateSettingsRuntime(unittest.TestCase):
         code = Path(__file__).with_suffix('.c.in').read_text()
         code = code.replace('@STORE@', fixture)
         code = code.replace('@POWER@', '\n'.join(function(power, name) for name in (
+            'pwr_mgmt_standby_timeout_clear', 'nrf_pwr_mgmt_feed',
             'nrf_pwr_mgmt_set_timeout', 'nrf_pwr_mgmt_get_timeout', 'pwr_mgmt_standby_timeout_check',
             'nrf_pwr_mgmt_dim_window')))
         code = code.replace('@BLE@', function(ble, 'ble_set_standby_timeout'))
         connect = re.search(r'if \(!m_remote_mode\) \{\s*(m_previous_pwr_mgmt_sleep_timeout.*?m_timeout_overridden = true;)', ble, re.S)
-        disconnect = re.search(r'if \(m_timeout_overridden\) nrf_pwr_mgmt_set_timeout\(m_previous_pwr_mgmt_sleep_timeout\);\s*m_timeout_overridden = false;', ble)
+        disconnect = re.search(r'if \(m_timeout_overridden\) \{[^}]+\}\s*m_timeout_overridden = false;', ble)
         code = code.replace('@CONNECT@', connect[1]).replace('@DISCONNECT@', disconnect[0])
         code = code.replace('@DISPLAY@', '\n'.join(function(display, name) for name in (
             'mui_u8g2_set_contrast_level', 'mui_u8g2_set_flip_display', 'mui_u8g2_backlight_preview',

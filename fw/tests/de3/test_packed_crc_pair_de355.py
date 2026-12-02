@@ -16,7 +16,8 @@ def harness(mutant=None):
     if mutant:
         before, after = {
             'record': ('c = (c >> 8) ^ table[(c ^ b) & 255u];', '(void)b;'),
-            'shard': ('*second = d;', '(void)d;'),
+            'difference': ('d = (d >> 8) ^ table[d & 255u];', '(void)d;'),
+            'shard': ('*second = c ^ d;', '(void)d;'),
         }[mutant]
         assert production.count(before) == 1, 'Mutation must replace one real statement'
         original = production
@@ -41,7 +42,7 @@ class PackedCrcPairTests(unittest.TestCase):
 
     def test_negative_controls_require_both_crc_outputs(self):
         for shared in (False, True):
-            for mutant in ('record', 'shard'):
+            for mutant in ('record', 'difference', 'shard'):
                 with self.subTest(mutant=mutant, shared_littlefs_crc=shared):
                     run = run_harness(harness(mutant), shared_crc=shared)
                     self.assertEqual(run.returncode, 77, run.stdout + run.stderr)

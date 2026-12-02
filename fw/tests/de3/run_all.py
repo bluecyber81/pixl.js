@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 import subprocess
 import sys
 
@@ -18,6 +19,26 @@ BOUNDED_OMISSIONS = {
     'de3/test_lfs_wear_de355.py': 'Extended storage-wear campaign',
     'de3/test_math_precision_de335.py': 'Extended game-trajectory sweep',
     'de3/test_nfc_frames_de346.py': 'Extended NFC frame campaign',
+}
+
+# These suites write their evidence to an explicit --out directory.  Keep the
+# existing test programs and assertions unchanged, and retain their outputs
+# next to the aggregate report instead of in the disposable source tree.
+OUTPUT_SUITES = {
+    'de3/test_battery_details_app703.py',
+    'de3/test_battery_ui_app703.py',
+    'de3/test_ble_disconnect_sleep_app706.py',
+    'de3/test_default_ntag_compact_app703.py',
+    'de3/test_recovery_ble_app704.py',
+    'de3/test_recovery_boot_settings_app702.py',
+    'de3/test_recovery_entry_app705.py',
+    'de3/test_recovery_hal_app702.py',
+    'de3/test_recovery_lifecycle_app702.py',
+    'de3/test_recovery_read_only_app702.py',
+    'de3/test_recovery_ui_app702.py',
+    'de3/test_recovery_wire_app702.py',
+    'de3/test_space_caller_costs_app703.py',
+    'de3/test_uid_notice_failure.py',
 }
 
 def snapshot():
@@ -50,19 +71,27 @@ if not scripts or len(scripts) < args.minimum_suites:
 before = snapshot()
 source_id = fingerprint(source_hashes(FW))
 available = {script.relative_to(FW / 'tests').as_posix(): script for script in scripts}
+if OUTPUT_SUITES - available.keys():
+    raise SystemExit('Review output suite registration: one or more named suites no longer exist.')
 omitted = BOUNDED_OMISSIONS if args.profile == 'bounded-host' else {}
 if set(omitted) - available.keys():
     raise SystemExit('Review the bounded-host profile: one or more named omissions no longer exist.')
 selected = [name for name in available if name not in omitted]
+artifacts = args.report.absolute().with_suffix('.artifacts')
+if artifacts.exists():
+    raise SystemExit('Use a new report path; preserve previous suite artifacts')
 results = []
 for name in selected:
     script = available[name]
     command = [sys.executable, '-B', str(script)]
+    if name in OUTPUT_SUITES:
+        command.extend(('--out', str(artifacts / Path(name).with_suffix(''))))
     try:
         run = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
         result = dict(script=script.relative_to(FW / 'tests').as_posix(), exit_code=run.returncode, stdout=run.stdout, stderr=run.stderr)
     except subprocess.TimeoutExpired as error:
         result = dict(script=script.relative_to(FW / 'tests').as_posix(), exit_code=-1, stdout='', stderr=str(error))
+    result['command'] = command
     results.append(result)
     print(('PASS' if result['exit_code'] == 0 else 'FAIL') + ': ' + result['script'], flush=True)
     if result['exit_code']:
@@ -72,7 +101,10 @@ report = {'finished_utc': datetime.now(timezone.utc).isoformat(), 'device_access
           'profile': args.profile, 'source_id_sha256': source_id,
           'available_count': len(available), 'selected_scripts': selected, 'omitted_scripts': omitted,
           'executed_count': len(results), 'passed_count': sum(r['exit_code'] == 0 for r in results),
-          'limits': 'Default script arguments; optional ARM32, sanitizer and separate ELF runs need their own evidence. No device or RF measurement.',
+          'limits': 'Default script arguments plus registered --out evidence paths; optional ARM32, sanitizer and separate ELF runs need their own evidence. No device or RF measurement. ASAN_OPTIONS=detect_leaks=0 means leak checking is unavailable, not passed.',
+          'output_suites': sorted(OUTPUT_SUITES & set(selected)),
+          'artifact_directory': str(artifacts),
+          'sanitizer_environment': {name: os.environ.get(name) for name in ('ASAN_OPTIONS', 'UBSAN_OPTIONS', 'LSAN_OPTIONS')},
           'hardware_mocked': True, 'source_snapshot': after, 'sources_unchanged_during_tests': before == after,
           'scripts': results, 'passed': before == after and all(r['exit_code'] == 0 for r in results)}
 args.report.parent.mkdir(exist_ok=True, parents=True)

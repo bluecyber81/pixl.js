@@ -187,15 +187,19 @@ static uint32_t crc_pair(uint32_t c, uint32_t *second, const void *data, size_t 
   uint32_t profile = runtime_diag_profile_begin();
 #endif
   const uint8_t *p = data;
-  uint32_t d = *second;
+  /* CRC updates are linear over XOR. For the same input byte, the
+   * difference between both caller-owned states advances with byte zero.
+   * Track that difference to avoid one input XOR per byte, then reconstruct
+   * the second CRC. Both full checksums, seeds and finalization are unchanged. */
+  uint32_t d = c ^ *second;
   if (n) {
     do {
       uint8_t b = *p++;
       c = (c >> 8) ^ table[(c ^ b) & 255u];
-      d = (d >> 8) ^ table[(d ^ b) & 255u];
+      d = (d >> 8) ^ table[d & 255u];
     } while (--n);
   }
-  *second = d;
+  *second = c ^ d;
 #if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
   runtime_diag_profile_end(MOUNT_PROFILE_CRC, profile);
 #endif

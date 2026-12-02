@@ -69,9 +69,24 @@ int main(void) {
         indexes = [main.index(item) for item in ordered]
         self.assertEqual(indexes, sorted(indexes))
         settings = function((SRC / 'mod/settings.c').read_text(encoding='utf-8'), 'settings_init')
-        checkpoints = ['p_driver->mount()', 'STARTUP_MOUNT_READY', 'vfs_packed_recovery_required()',
-                       'vfs_persist_recover(p_driver)', 'STARTUP_JOURNAL_READY', 'p_driver->read_file_data(']
-        self.assertEqual(sorted(settings.index(k) for k in checkpoints), [settings.index(k) for k in checkpoints])
+        # Recovery intentionally reports its untouched journal and returns
+        # before the normal replay path. Check both branches, rather than
+        # mistaking the first journal checkpoint for the normal-path one.
+        recovery = settings.split('if (vfs_packed_read_only()) {', 1)[1].split('\n    }', 1)[0]
+        self.assertLess(recovery.index('STARTUP_JOURNAL_READY'), recovery.index('return VFS_ERR_READONLY;'))
+        self.assertNotIn('vfs_persist_recover(', recovery)
+        self.assertNotIn('read_file_data(', recovery)
+        checkpoints = ['p_driver->mount()', 'STARTUP_MOUNT_READY', 'vfs_packed_read_only()',
+                       'vfs_packed_recovery_required()', 'vfs_persist_recover(p_driver)',
+                       'STARTUP_JOURNAL_READY', 'p_driver->read_file_data(']
+        positions = []
+        offset = 0
+        for checkpoint in checkpoints:
+            position = settings.index(checkpoint, offset)
+            positions.append(position)
+            offset = position + len(checkpoint)
+        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(settings.count('STARTUP_JOURNAL_READY'), 2)
         power = (SRC / 'sdk/pwr_mgmt/nrf_pwr_mgmt.c').read_text(encoding='utf-8')
         self.assertIn('app_timer_start(m_pwr_mgmt_timer, APP_TIMER_TICKS(1000), NULL)', power)
 

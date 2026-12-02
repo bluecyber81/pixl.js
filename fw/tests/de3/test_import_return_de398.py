@@ -234,7 +234,7 @@ class ImportReturnTests(HostTests):
         }
         sources = {key: path.read_text() for key,path in files.items()}
         header = re.sub(r'^\s*#include[^\n]*\n', '', sources['header'], flags=re.M)
-        header = header.replace('extern mini_app_t app_chameleon_info;', '')
+        header = re.sub(r'extern\s+(?:const\s+)?mini_app_t\s+app_chameleon_info\s*;', '', header)
         code = PREFIX.replace('@HEADER@', header).replace('@EXPECT_FIXED@','1').replace('@HAS_CONTINUATION@',str(int('import_return_pending' in header)))
         for source, name in (
             ('dispatcher', 'mui_scene_dispatcher_next_scene'),

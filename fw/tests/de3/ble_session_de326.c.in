@@ -186,7 +186,8 @@ int main(int argc,char **argv) {
   CHECK(ble_link_state_get()==BLE_LINK_DISCONNECTING&&!m_file_join_pending);
   ble_process_pending();CHECK(power_feeds==2&&disconnects==1);
   m_advertising_active=true;physical_handle=BLE_CONN_HANDLE_INVALID;gap(false,4);ble_process_pending();
-  CHECK(timeout==30&&ble_link_state_get()==BLE_LINK_ADVERTISING&&power_feeds==2);
+  /* The actual GAP disconnect starts the restored interval afresh too. */
+  CHECK(timeout==30&&ble_link_state_get()==BLE_LINK_ADVERTISING&&power_feeds==3&&!standby_elapsed);
  } else if(!strcmp(test,"join_started_first")) {
   connect_peer(4,false);clock_ticks=BLE_FILE_JOIN_TIMEOUT_TICKS;
   nus(BLE_NUS_EVT_COMM_STARTED,4);unsigned feeds=power_feeds;ble_process_pending();

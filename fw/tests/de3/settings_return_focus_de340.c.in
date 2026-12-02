@@ -57,6 +57,10 @@ typedef int settings_checkpoint_t;
 @APP_STRUCT@
 static unsigned device_tests;
 static void settings_device_test_open(app_settings_t *app){assert(app);++device_tests;}
+/* Battery rendering has its own production tests. This boundary records only
+ * the main menu's dispatch and must not write settings or move its focus. */
+static unsigned battery_opens;
+static void settings_battery_open(app_settings_t *app){assert(app);++battery_opens;}
 static bool dim_before_sleep;
 static bool settings_get_lcd_dim(void){return dim_before_sleep;}
 static uint8_t settings_lcd_dim_idle_seconds(void){return dim_before_sleep ? 5 : 0;}
@@ -178,6 +182,9 @@ int main(void){
  assert(SETTINGS_MAIN_MENU_EXIT==19&&SETTINGS_MAIN_MENU_REMOTE==20);
  unsigned new_row=find(&list,SETTINGS_MAIN_MENU_DEVICE_TEST);
  activate(&list,new_row);assert(device_tests==1&&d.scene_depth==1);
+ new_row=find(&list,SETTINGS_MAIN_MENU_BATTERY_DETAILS);
+ before=data;activate(&list,new_row);
+ assert(battery_opens==1&&d.scene_depth==1&&!memcmp(&data,&before,sizeof(data))&&!saves);
  new_row=find(&list,SETTINGS_MAIN_MENU_LCD_DIM);
  assert(!settings_get_lcd_dim()&&!strcmp(list.items->row[new_row].subtext,_T(OFF)));
  activate(&list,new_row);assert(settings_get_lcd_dim()&&!strcmp(list.items->row[new_row].subtext,"5 s"));

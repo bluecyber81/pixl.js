@@ -64,6 +64,6 @@ void settings_device_test_restore(app_settings_t *app);
 
 #define APP_SETTINGS_CHANGED(app, field) ((app)->changed_fields |= SETTINGS_FIELD_MASK(field))
 
-extern mini_app_t app_settings_info;
+extern const mini_app_t app_settings_info;
 
 #endif

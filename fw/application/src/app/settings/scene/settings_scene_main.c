@@ -340,8 +340,15 @@ static void settings_scene_main_reload(void *user_data) {
 
     mui_list_view_clear_items(app->p_list_view);
 
+#ifdef LCD_SCREEN
+    /* The complete version is already a useful label. An additional "App"
+     * prefix pushes two-digit test revisions under the 128-pixel scrollbar. */
+    mui_list_view_add_item(app->p_list_view, 0xe1c7, version_get_version(version_get()),
+                           (void *)SETTINGS_MAIN_MENU_VERSION);
+#else
     mui_list_view_add_item_ext(app->p_list_view, 0xe1c7, _T(APP_SET_VERSION), version_get_version(version_get()),
                                (void *)SETTINGS_MAIN_MENU_VERSION);
+#endif
 
     mui_list_view_add_item_ext(app->p_list_view, 0xe26d, _T(APP_SET_LANGUAGE), getLangDesc(p_settings->language),
                                (void *)SETTINGS_MAIN_MENU_LANGUAGE);
