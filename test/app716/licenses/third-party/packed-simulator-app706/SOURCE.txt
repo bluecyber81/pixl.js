@@ -1,0 +1,18 @@
+App706 / 2.22.0-DE4.4-t12: separate capacity and read-only Recovery model.
+
+PackedFS is copied from the exact App706 production source. PFS1 geometry and
+format are unchanged; the equivalent CRC implementation has a new code identity.
+Historical App702/App705 model sources, binaries and bindings remain unchanged.
+The simulator uses only local synthetic memory and has no host imports.
+
+Reproduce from web/:
+  python3 scripts/build-capacity-app706.py --sdk /path/to/wasi-sdk-34 --output /tmp/app706-rebuild
+
+Do not use --qualify-new for reproduction. Expected result:
+Engine 5b1173b018589cf92f66d2d99e0e408f94c83c3275702cd7d584355bd2b254f8
+WASM   809d7e77e9f8052743beeedcd8c8441da84051addd95bd7788874b649cd9b1cc
+WASM bytes: 75974
+
+SOURCE_BINDING.json pins all input files, compiler/linker and output.
+PackedFS: GPL-2.0; see GPL-2.0-LICENSE. LittleFS: LITTLEFS-LICENSE.md.
+Firmware source/package identity is recorded separately in the App706 reference.

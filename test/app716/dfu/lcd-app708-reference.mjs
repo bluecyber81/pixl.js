@@ -1,0 +1,43 @@
+export const lcdTest708 = Object.freeze({
+  "board": "LCD",
+  "firmwareVersion": "2.22.0-DE4.4-t14",
+  "applicationCounter": 708,
+  "chipPart": 337970,
+  "sourceId": "eb5fc7708108d30894e4a7d57f033a1160bb0cfdab9ee592b7f4137d313f3be8",
+  "sourceBaseCommit": "949a1dc5454b28a9f8f339dcc834e7145204780d",
+  "productionInputFiles": 736,
+  "applicationBytes": 359372,
+  "applicationBinSha256": "05dc697ad9acbf74e95193877781497951d091898107a24aaae2e11c45888e9f",
+  "otaBytes": 262570,
+  "otaSha256": "897f204aa751c43d452c9a8ea916dae4880c4c66be0524a8b68b5c0fd5f38727",
+  "engineSha256": "5b1173b018589cf92f66d2d99e0e408f94c83c3275702cd7d584355bd2b254f8",
+  "wasmSha256": "809d7e77e9f8052743beeedcd8c8441da84051addd95bd7788874b649cd9b1cc",
+  "artifactStatus": "experimental-signed-application",
+  "hardwareAcceptance": "pending",
+  "groupCreateMembers": 8,
+  "guardedWindowCredits": 2,
+  "stagedWindowCredits": 2,
+  "sourceCommitScope": "public-production-source",
+  "sourceCommit": "6e3918621f86cea8544593c44b7000de04d0ae86",
+  "publicSourceCommit": "6e3918621f86cea8544593c44b7000de04d0ae86",
+  "publicSourceUrl": "https://github.com/bluecyber81/pixl.js/commit/6e3918621f86cea8544593c44b7000de04d0ae86",
+  "publicSourceBranch": "work/lcd-app708-research-20261202",
+  "productionTree": "82b705b62f8fc545f1298af9eb5c5a2c449dff30",
+  "releaseTag": "de4.4-t14"
+});
+
+export const lcdTest708Package = Object.freeze({
+  "id": "de4.4-t14-lcd-app-test",
+  "version": "2.22.0-DE4.4-t14",
+  "counter": 708,
+  "file": "Allmiibo_LCD_DE4_4_t14_App708_NUR_APP_TEST.zip",
+  "bytes": 262570,
+  "sha256": "897f204aa751c43d452c9a8ea916dae4880c4c66be0524a8b68b5c0fd5f38727",
+  "board": "LCD",
+  "storage": "PFS1",
+  "bootloader": "Z21",
+  "softDevice": "S112 7.3.0",
+  "applicationOnly": true,
+  "migrationRequired": false,
+  "channel": "prerelease"
+});

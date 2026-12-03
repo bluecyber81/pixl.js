@@ -1,0 +1,25 @@
+// Identifiers retained for compatible installed LCD firmware.
+export const lcdTest701 = Object.freeze({
+  "board": "LCD",
+  "firmwareVersion": "2.22.0-DE4.4-t7",
+  "applicationCounter": 701,
+  "chipPart": 337970,
+  "sourceId": "6afcb2a7de02c70dd27c33c7ce6fa40d533987fafef496c47248166b7b00308e",
+  "sourceBaseCommit": "544ab4c377c1b84cbf23cc0c27a90d686d856e5b",
+  "publicSourceCommit": "6a7dc22c41b3e1dee2c79e5f072dbd8e02e28315",
+  "publicSourceUrl": "https://github.com/bluecyber81/pixl.js/commit/6a7dc22c41b3e1dee2c79e5f072dbd8e02e28315",
+  "publicSourceBranch": "work/lcd-app701-production-restore-20261201",
+  "productionTree": "10fae2a0fde2d7c5127b46174810f39b4cf56f69",
+  "productionInputFiles": 730,
+  "applicationBytes": 357972,
+  "applicationBinSha256": "3a258d1ed646f4e04ab110d741ce12f93007192751ec2e4112b74bbfe7911270",
+  "otaBytes": 256909,
+  "otaSha256": "a484a424c098fbf992d80f129a085ff354e8ef148a22b71e0c7c10f437c9ec26",
+  "engineSha256": "019cc5bde051dd1128747d6fea83be2492eee7ed5282e357f4f1ae0566ce57c2",
+  "wasmSha256": "6f53f8cfc0eb8a402e767178669a823f3da5ad8fcd08573f8d3f2451ce896ef4",
+  "artifactStatus": "experimental-signed-application",
+  "hardwareAcceptance": "owner-reported-startup-diagnostics-and-nfc-on-one-lcd",
+  "groupCreateMembers": 8,
+  "guardedWindowCredits": 2,
+  "stagedWindowCredits": 2
+});

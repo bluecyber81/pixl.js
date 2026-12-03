@@ -1,0 +1,6 @@
+Allmiibo Color Studio · Öffentliche Beta 3.69.0-beta.23.8
+
+Dateien, Übertragen, Sicherung, Firmware, Fernbedienung, Bild & Video, Gerät, Figurenkatalog und Extras. Acht Sprachen, dunkles und helles Farbschema.
+LCD App716 wird beim Verbinden erkannt. Die mitgelieferten öffentlichen LCD-/OLED-Firmwareangebote und die Auswahl eigener signierter ZIP-Dateien stehen im Firmwarebereich. App716-Simulatormodell und Quellcode: Quellen und Lizenzen.
+
+Public beta with nine workspaces, eight languages, light and dark themes. Connect an LCD with App716 to use its features. Public LCD/OLED firmware and local signed ZIP selection are available in Firmware. Simulator and web sources: Sources and licenses.
