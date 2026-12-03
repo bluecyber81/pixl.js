@@ -14,14 +14,22 @@ export const lcdTest716 = Object.freeze({
   "guardedWindowCredits": 2,
   "stagedWindowCredits": 2,
   "otaBytes": 264372,
-  "otaSha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22"
+  "otaSha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22",
+  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.69.0-beta.23.8/Allmiibo_LCD_App716_Quellcode.zip"
 });
 
 export const lcdTest716Package = Object.freeze({
-  "file": "Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip",
-  "sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22",
-  "bytes": 264372,
+  "id": "de4.4-t22-lcd-app-test",
+  "version": "2.22.0-DE4.4-t22",
   "counter": 716,
+  "file": "Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip",
+  "bytes": 264372,
+  "sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22",
+  "board": "LCD",
+  "storage": "PFS1",
+  "bootloader": "Z21",
+  "softDevice": "S112 7.3.0",
   "applicationOnly": true,
-  "board": "LCD"
+  "migrationRequired": false,
+  "channel": "prerelease"
 });

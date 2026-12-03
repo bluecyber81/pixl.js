@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Allmiibo aktualisieren · Allmiibo</title>
+  <title>Allmiibo bedienen und aktualisieren · Dateimanager</title>
+  <script src="../theme-preference.js"></script>
   <meta name="description" content="Wähle die Firmware für dein LCD oder OLED. Hier findest du die App-ZIP fürs Handy und die Anleitung für dein Gerät.">
   <script defer src="../language-preference.js"></script>
   <script defer src="language.js"></script>
@@ -16,7 +17,7 @@
     <a lang="en" hreflang="en" href="en.html">English</a>
   </nav></header>
   <main>
-    <div class="intro"><h1>Allmiibo aktualisieren</h1><p>Wähle die Firmware für dein LCD oder OLED. Hier findest du die App-ZIP fürs Handy und die Anleitung für dein Gerät.</p></div>
+    <div class="intro"><h1>Allmiibo bedienen und aktualisieren</h1><p>Die <a href="#bedienung">Kurzanleitung zum Dateimanager 3.69.0-beta.23.8</a> führt von der ersten Verbindung bis zum Figurenbild. Die Geräteanleitungen darunter beschreiben die jeweils genannten Firmwarestände.</p></div>
     <nav class="choices" aria-labelledby="choose"><h2 id="choose">Was möchtest du machen?</h2>
       <ul><li><a href="#flash"><b>LCD-App aktualisieren</b><span>Normale LCD-Ausgabe DE4.4 / App707.</span></a></li>
         <li><a href="#oled"><b>OLED-Testversion installieren</b><span>DE3.87-OLEDt6 für SH1106 und S112 7.2.0.</span></a></li>
@@ -44,6 +45,23 @@
         <a href="#hilfe">Wenn ein Schritt anhält</a>
       </nav>
       <div class="chapters">
+        <section id="bedienung">
+          <h2>Dateimanager 3.69.0-beta.23.8 verwenden</h2>
+          <ol class="steps">
+            <li><h3>Starten und verbinden</h3><p>Öffne den <a href="../">Dateimanager</a>. Für ein LCD mit DE4.4-t22 / App716 öffnest du am Gerät <b>BLE Dateitransfer</b>. Wähle im Browser <b>Verbinden</b> und dein Allmiibo. Die Geräteübersicht zeigt die gemeldete Firmware. Für die Webfassung allein ist kein Geräteupdate erforderlich.</p></li>
+            <li><h3>Ohne Gerät ausprobieren</h3><p>Unter <b>Dateien</b> öffnet <b>Vorschau ohne Gerät</b> eine Beispielliste. Suche nach „Demo-Mario“ und wähle den Dateinamen. Das Feld <b>Auswahl</b> zeigt die öffentliche Beispielzuordnung. Beim verbundenen Gerät wählst du stattdessen eine eigene Figurendatei. Ein Prüfhinweis erklärt unbekannte IDs oder auffällige Dateien.</p></li>
+            <li><h3>Dateien übertragen und sichern</h3><p><b>Dateien</b> durchsuchen, nach Namen filtern und über die Spaltenüberschrift sortieren. Unter <b>Übertragen</b> Quellordner und Ziel prüfen, den Vergleich ansehen und die gewünschte Auswahl bestätigen. <b>Sicherung</b> erstellt eine lokale ZIP und öffnet Sicherungen zum Prüfen oder Wiederherstellen. Nach einer Unterbrechung zuerst den Auftragsbeleg und den Geräteinhalt vergleichen.</p></li>
+            <li><h3>Die weiteren Arbeitsbereiche finden</h3><p>Am Handy liegen <b>Dateien</b>, <b>Übertragen</b>, <b>Fernbedienung</b> und <b>Extras</b> unten. Unter <b>Extras</b> findest du Sicherung, Firmwareupdate, <a href="../?workspace=stream">Bild &amp; Video</a>, Gerät &amp; Diagnose und den Figurenkatalog. Am Desktop stehen sie in der Seitenleiste. Die Fernbedienung und der BLE-Bildempfang verwenden eigene Gerätemodi. Beende eine bestehende Verbindung, bevor du den jeweils anderen Modus öffnest.</p></li>
+            <li><h3>Darstellung wählen</h3><p>Oben neben der Sprache wählst du <b>Hell</b>, <b>Dunkel</b> oder <b>System</b>. Die Auswahl gilt in diesem Browser auch nach dem Neuladen. Für eine invertierte LCD-Ausgabe nutze die eigene Einstellung im Bereich Bild &amp; Video.</p></li>
+          </ol>
+          <h3 id="app716">Optionales LCD-Testupdate DE4.4-t22 / App716</h3>
+          <p>Zeigt die Diagnose bereits ein LCD mit passendem Packed LittleFS (PFS1), S112 7.3.0 und Bootloader Z21, sichere zuerst dein Laufwerk und die Einstellungen. Mit dem <a href="../dfu/web.html?package=de4.4-t22-lcd-app-test#board=LCD">LCD-Updater für App716</a> oder der <a href="../firmware/Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip" download>signierten Nur-App-Test-ZIP</a> aktualisierst du ausschließlich die LCD-Anwendung. SoftDevice, Bootloader und Speicherlayout bleiben bei diesem Update erhalten. Öffne nach dem Neustart die Dateiübertragung erneut und prüfe DE4.4-t22, App-Zähler 716, deine Einstellungen und den Laufwerksinhalt. Die stabile LCD-Ausgabe App707 findest du <a href="#flash">im Abschnitt zum regulären Update</a>. <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.69.0-beta.23.8/Allmiibo_LCD_App716_Quellcode.zip">Öffentlicher Quellcode der LCD-App716</a>.</p>
+          <p>Bei SPIFFS, einem älteren Dateisystem oder einem ungeklärten Speicherstand folge zuerst der <a href="#littlefs">Anleitung zur einmaligen Speicherumstellung</a>. Sichere das alte Laufwerk einschließlich Raw128, vergleiche die Sicherung mit dem Altgerät und prüfe Zielprofil und Platz. Wähle erst dann den für diesen Gerätezustand vorgesehenen Zwischenstand oder das passende Komplettpaket. Stelle aus derselben ZIP wieder her und schließe mit dem vollständigen Vergleich von Dateien, Ordnern und Rohattributen ab.</p>
+          <h3 id="katalogbilder">Figurenbilder online und offline ansehen</h3>
+          <p>Öffne den <a href="../?workspace=catalogue">Figurenkatalog</a>, suche beispielsweise nach „Mario“ oder „Mineru“ und aktiviere <b>Bilder anzeigen</b>. Über <b>Details</b> wählst du eine Figur. <b>Bild einmal laden</b> öffnet ihr Produktbild. Katalogdaten sind in der Anwendung enthalten. Die Produktbilder kommen bei Bedarf von GitHub oder Nintendo. Der Bildanbieter erhält dabei die Bildadresse und deine IP-Adresse.</p>
+          <p>Öffne mit Internetzugang <b>Bilder offline speichern</b>. <b>Ausgewählte Figur speichern</b> übernimmt eine Figur nach der Detailauswahl. <b>Diese Seite speichern</b> übernimmt die bis zu 40 angezeigten Treffer. Der Bereich zählt neu gespeicherte, bereits vorhandene und fehlgeschlagene Bilder. Galerie, Figurendetails und Dateivorschau verwenden die örtliche Kopie im selben Browserprofil und auf derselben Website. <b>Bildspeicher leeren</b> verlangt eine zweite Bestätigung. Beim Löschen der Websitedaten gehen die gespeicherten Bilder ebenfalls verloren.</p>
+          <p>Bei einem fehlenden oder blockierten Bild bleiben Name, öffentliche Figuren-ID und weitere Katalogangaben verfügbar. Für die Dateivorschau steht <b>Erneut laden</b> bereit. Ein gespeichertes Produktbild enthält keine verwendbare Amiibo-Datei. Deine eigenen Dateien sicherst du separat unter <b>Sicherung</b>.</p>
+        </section>
         <section id="diagnose">
           <h2>Zuerst den Gerätestand lesen</h2>
           <p>Öffne die <a href="../" target="_blank" rel="noopener">Geräteübersicht im Dateimanager</a>. Öffne auf dem Allmiibo <b>BLE Dateitransfer</b> (bei älteren Versionen „Bluetooth-Dateiübertragung“), klicke im Browser auf <b>Verbinden</b> und wähle dein <b>Pixl.js</b>. Wenn mehrere Geräte in der Nähe sind, lass nur das Zielgerät sichtbar.</p>

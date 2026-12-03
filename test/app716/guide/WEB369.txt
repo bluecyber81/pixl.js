@@ -4,3 +4,7 @@ Dateien, Übertragen, Sicherung, Firmware, Fernbedienung, Bild & Video, Gerät, 
 LCD App716 wird beim Verbinden erkannt. Die mitgelieferten öffentlichen LCD-/OLED-Firmwareangebote und die Auswahl eigener signierter ZIP-Dateien stehen im Firmwarebereich. App716-Simulatormodell und Quellcode: Quellen und Lizenzen.
 
 Public beta with nine workspaces, eight languages, light and dark themes. Connect an LCD with App716 to use its features. Public LCD/OLED firmware and local signed ZIP selection are available in Firmware. Simulator and web sources: Sources and licenses.
+
+Firmware: LCD App707 ist die stabile Ausgabe. App716 ist eine optionale experimentelle LCD-Anwendung für PackedFS, Z21 und S112 7.3.0. Firmware und Web-Dateimanager haben getrennte Downloads. Für die Umstellung des Speichers zeigt der Migrationsassistent die Sicherung und Wiederherstellung.
+
+Firmware: LCD App707 is the stable release. App716 is an optional experimental application for LCD with PackedFS, Z21 and S112 7.3.0. Firmware and the web file manager have separate downloads. Use the migration assistant for storage backup and restoration during conversion.

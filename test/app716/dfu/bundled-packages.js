@@ -5,7 +5,7 @@
 }(typeof globalThis!=='undefined'?globalThis:this,function(DfuValidationError){
     'use strict';
     const MAX_BYTES=2*1024*1024;
-    const MAX_PACKAGES=39;
+    const MAX_PACKAGES=40;
     const keys=['id','version','counter','file','bytes','sha256','board','storage','bootloader','softDevice','applicationOnly','migrationRequired'];
     const need=(ok,de,en)=>{if(!ok)throw new DfuValidationError(de,en);};
     function validateCatalog(input){
@@ -19,6 +19,7 @@
                 item.file === 'Allmiibo_LCD_DE4_1_678_NUR_APP.zip' && !item.channel && item.bootloader === 'Z21',
                 'Unpassendes LCD-App678-Profil.', 'Incorrect LCD App678 profile.');
             const transfers = {
+                '2.22.0-DE4.4-t22': {"counter": 716, "id": "de4.4-t22-lcd-app-test", "file": "Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip", "bytes": 264372, "sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22"},
                 '2.22.0-DE4.4-t14': {"counter": 708, "id": "de4.4-t14-lcd-app-test", "file": "Allmiibo_LCD_DE4_4_t14_App708_NUR_APP_TEST.zip", "bytes": 262570, "sha256": "897f204aa751c43d452c9a8ea916dae4880c4c66be0524a8b68b5c0fd5f38727"},
                 '2.22.0-DE4.4-t13': {counter:707, id:'de4.4-lcd-app', file:'Allmiibo_LCD_DE4_4_App707_NUR_APP.zip', bytes:261529, sha256:'df828f94c10371e43bf1394f08ea11188a49e1c241cdd5da1105bd0a65eaefc7'},
                 '2.22.0-DE4.3-o5': {counter:690, id:'de4.3-o5-lcd-app-test', file:'Allmiibo_LCD_DE4_3_o5_App690_NUR_APP_TEST.zip', bytes:357245, sha256:'8e947d4e632dbf76ad4b8b8463684411aab0f34a5925acdff02221cff6c7c77c'},

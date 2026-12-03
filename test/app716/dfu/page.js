@@ -34,6 +34,7 @@ const androidHandoff = document.getElementById('android-handoff'), androidLink =
 const defaultBundledInfo = bundledInfo.textContent;
 const boardSelect = document.getElementById('board-profile');
 // A file-manager handoff is a comparison hint. Nordic DFU does not identify the display.
+const recoveryLocked = new URLSearchParams(globalThis.location.hash?.slice(1)).getAll('recovery').includes('1');
 const boardHints = new URLSearchParams(globalThis.location.hash?.slice(1)).getAll('board');
 const handoffBoard = boardHints.length === 1 && ['LCD', 'OLED'].includes(boardHints[0]) ? boardHints[0] : null;
 boardSelect.value = handoffBoard || 'LCD';
@@ -66,12 +67,12 @@ function refreshCapability() {
 refreshCapability();
 // Private references are accepted only for a manually supplied exact ZIP.
 // These derived transfer guards are deliberately not public catalogue entries.
-const privateReferences = [lcdTest709, lcdTest710, lcdTest711, lcdTest712, lcdTest713, lcdTest714, lcdTest715, lcdTest716];
-const privateTestPackages = [lcdTest709Package, lcdTest710Package, lcdTest711Package, lcdTest712Package, lcdTest713Package, lcdTest714Package, lcdTest715Package, lcdTest716Package]
+const privateReferences = [lcdTest709, lcdTest710, lcdTest711, lcdTest712, lcdTest713, lcdTest714, lcdTest715];
+const privateTestPackages = [lcdTest709Package, lcdTest710Package, lcdTest711Package, lcdTest712Package, lcdTest713Package, lcdTest714Package, lcdTest715Package]
     .map((entry, index) => Object.freeze({...entry,
         version: privateReferences[index].firmwareVersion,
         bootloader: 'Z21', softDevice: 'S112 7.3.0', privatePreview: true}));
-const guardedTests = [...privateTestPackages, lcdTest708Package, lcdTest690Package,
+const guardedTests = [...privateTestPackages, lcdTest716Package, lcdTest708Package, lcdTest690Package,
     lcdTest688Package, lcdTest685Package, lcdTest684Package, lcdTest683Package];
 let bundled = null, latestState = { busy:false, loading:false, ready:false };
 const hexId = value => '0x' + value.toString(16).toUpperCase().padStart(4, '0');
@@ -127,6 +128,12 @@ function selectedProfileMismatch(entry) {
 function showSource(board, selectedVersion) {
     const oled = board === 'OLED';
     const sourceLink = document.getElementById('profile-source');
+    if (!oled && selectedVersion === lcdTest716.firmwareVersion) {
+        sourceLink.removeAttribute('aria-disabled');
+        sourceLink.href = lcdTest716.publicSourceUrl;
+        setText(sourceLink, 'LCD App716 · Firmwarequellen (ZIP)', 'LCD App716 firmware source (ZIP)');
+        return;
+    }
     const privateReference = !oled && privateReferences.find(item => item.firmwareVersion === selectedVersion);
     if (privateReference) {
         const name = 'LCD ' + privateReference.firmwareVersion.replace('2.22.0-', '') + ' / App' + privateReference.applicationCounter;
@@ -158,7 +165,7 @@ function controls() {
     const unknownTestDevice = guardedTarget && (!ref || ref.board !== 'LCD' || handoffBoard !== 'LCD');
     const invalidGuardedTarget = guardedTarget && (boardSelect.value !== 'LCD' || target.hardware !== 52 ||
         !Array.isArray(target.softDevices) || target.softDevices.length !== 1 || target.softDevices[0] !== 0x0126);
-    const candidateConflict = unknownTestDevice || invalidGuardedTarget || transferCandidate && ref &&
+    const candidateConflict = recoveryLocked && target?.counter === 716 || unknownTestDevice || invalidGuardedTarget || transferCandidate && ref &&
         (selectedProfileMismatch(transferCandidate) || ref.app > target.counter);
     const targetConflict = candidateConflict || target && ref && (!Array.isArray(target.softDevices) || !target.softDevices.includes(ref.sd) ||
         boardSelect.value === 'OLED' && ref.app > target.counter);
@@ -187,10 +194,13 @@ function controls() {
     const handoffPackage = target ? loaded : selected;
     const needsCurrentLcd = guardedTests.some(entry => entry.counter === handoffPackage?.counter) &&
         (!ref || ref.board !== 'LCD' || handoffBoard !== 'LCD');
-    const androidUrl = !needsCurrentLcd && !packageBlocked(handoffPackage) && nrfDfuLink(handoffPackage);
+    const androidUrl = !(recoveryLocked && handoffPackage?.counter === 716) && !needsCurrentLcd && !packageBlocked(handoffPackage) && nrfDfuLink(handoffPackage);
     if (needsCurrentLcd && !boardConflict && !mismatch && !downgrade)
         setText(bundledInfo, `Zum Übertragen von App${handoffPackage.counter} die Geräteinfo im Dateimanager öffnen und das Update von dort starten. Die ZIP lässt sich hier offline prüfen.`,
             `To transfer App${handoffPackage.counter}, open device info in the file manager and start the update there. You can check the ZIP offline here.`);
+    if (recoveryLocked && handoffPackage?.counter === 716) setText(bundledInfo,
+        'Recovery-Schreibschutz aktiv. Öffne die Geräteinfo nach der Rückkehr in den Normalbetrieb erneut.',
+        'Recovery write protection is active. Reopen device info after returning to normal mode.');
     if (androidUrl) androidLink.setAttribute('href', androidUrl);
     else androidLink.removeAttribute('href');
     androidHandoff.hidden = !androidUrl;
@@ -284,7 +294,7 @@ function transferEstimate(state, now) {
 }
 const updater = new AllmiiboDfuUpdater({
     Package: SecureDfuPackage,
-    validatePackage: candidate => AllmiiboBundledPackages.validatePackage(candidate, boardSelect.value, bundled?.catalog || {packages:[]}, [...privateReferences, lcdTest708, lcdFinal707, lcdTest690, lcdFinal680, lcdRelease, lcdTest679, ...lcdPreviews]),
+    validatePackage: candidate => AllmiiboBundledPackages.validatePackage(candidate, boardSelect.value, bundled?.catalog || {packages:[]}, [...privateReferences, lcdTest716, lcdTest708, lcdFinal707, lcdTest690, lcdFinal680, lcdRelease, lcdTest679, ...lcdPreviews]),
     createDfu: () => new SecureDfu(CRC32.buf, undefined, 0, { extendCrc32: CRC32.buf, probeInitPacket: boardSelect.value === 'LCD',
         windowedFirmwareWrites: boardSelect.value === 'LCD' }),
     onStatus: (de, en) => setText(statusText, de, en),
