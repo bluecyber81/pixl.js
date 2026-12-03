@@ -15,7 +15,7 @@ export const lcdTest716 = Object.freeze({
   "stagedWindowCredits": 2,
   "otaBytes": 264372,
   "otaSha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22",
-  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.69.0-beta.23.8/Allmiibo_LCD_App716_Quellcode.zip"
+  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.69.0-beta.23.9/Allmiibo_LCD_App716_Quellcode.zip"
 });
 
 export const lcdTest716Package = Object.freeze({

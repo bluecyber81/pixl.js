@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "application": "allmiibo-dateimanager",
-  "version": "3.69.0-beta.23.8",
+  "version": "3.69.0-beta.23.9",
   "webBuildIdentity": {
     "schemaVersion": 1,
     "scope": "compiled-web-production-inputs",
     "status": "compiled",
-    "sourceId": "eedcf6ea45200eb77f31c08c51568d2dd89165c557986f373b2d9542cd11d081",
-    "applicationVersion": "3.69.0-beta.23.8",
-    "inputFiles": 936,
+    "sourceId": "14c74b2ab666fcf464611893962b4aa171cc886b3e459e38aafd05bb63b332e0",
+    "applicationVersion": "3.69.0-beta.23.9",
+    "inputFiles": 938,
     "basePath": "/pixl.js/test/app716/",
     "mode": "production",
     "buildLabel": "Color Studio · Öffentliche Beta"
@@ -18,7 +18,7 @@
   "sourceDistribution": "public-beta",
   "sourceBaseTag": "web3.69.0-beta.22.1",
   "channel": "prerelease",
-  "packageManifestSha256": "be61f576ad32ad06992279f147a633cc63f763884c6082cef5ea11ffc3bdbcce",
+  "packageManifestSha256": "a3b8b6cd0bdcd7e652632ed39f1a5c4dc4e4f2b7ed2ee8b266c6cc2ab36c2e93",
   "firmware": {
     "id": "de4.4-lcd-app",
     "version": "2.22.0-DE4.4-t13",
@@ -151,7 +151,7 @@
     "applicationOnly": true,
     "sourceId": "a389a534c128de6ea0592e25bb9ae53b6f18c331ce208996024ec75a3075bd01",
     "applicationBinSha256": "6ccec38ff7a050b001d4fe04e8ed3040ae19d45f4f6ea069e1fbd7a63c872c4e",
-    "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.69.0-beta.23.8/Allmiibo_LCD_App716_Quellcode.zip",
+    "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.69.0-beta.23.9/Allmiibo_LCD_App716_Quellcode.zip",
     "engineSha256": "4d94bbde942eafd286869cbae42b86045ce789f40854ef8d75a5654f70fbedbe",
     "simulatorSha256": "9ec29e8c5418ce2593525d5b19f10e1b548c03e7cb88c8fe00ae0f62ee7a9f66",
     "hardwareAcceptance": "pending"
