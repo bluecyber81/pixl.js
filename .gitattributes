@@ -1,3 +1,21 @@
 /test/app716/** -text
 /downloads/web3.69.0-beta.23.8/** -text
 /downloads/web3.69.0-beta.23.9/** -text
+# Exact bytes for the normal Color Studio site
+/*.html -text
+/*.js -text
+/*.json -text
+/*.wasm -text
+/*.css -text
+/*.svg -text
+/*.txt -text
+/assets/** -text
+/dfu/** -text
+/firmware/** -text
+/guide/** -text
+/licenses/** -text
+/sources/** -text
+/offline* -text
+/test/**/*.html -text
+/downloads/web*/index.html -text
+/downloads/web3.69.1/** -text

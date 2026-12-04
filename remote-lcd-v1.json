@@ -24,5 +24,6 @@
   },
   "errors": "Standard 12-byte reply with zero bytes 10 and 11.",
   "acquisition": "Start at offset zero to freeze the framebuffer. Request the next offset sequentially using a new sequence number. An exact repeat of the last request reuses its reply. Publish the image after exactly 1024 bytes. No input event or file transfer is required.",
-  "link": "Only a locally enabled DE remote session advertising the capability can supply an image."
+  "link": "Only a locally enabled DE remote session advertising the capability can supply an image.",
+  "gameExtension": "remote-game-v1.json"
 }

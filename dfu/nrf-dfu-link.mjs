@@ -1,3 +1,5 @@
+import {lcdTest716, lcdTest716Package} from './lcd-app716-reference.mjs';
+import {lcdTest708, lcdTest708Package} from './lcd-app708-reference.mjs';
 import {lcdFinal707, lcdFinal707Package} from './lcd-app707-reference.mjs';
 // Hand off the published application ZIP. Local files and device references stay in the browser.
 import { lcdTest683, lcdTest683Package } from './lcd-app683-reference.mjs';
@@ -8,12 +10,12 @@ import { lcdTest679, lcdTest679Package } from './lcd-app679-reference.mjs';
 import { lcdTest680, lcdTest680Package, lcdFinal680, lcdFinal680Package } from './lcd-app680-reference.mjs?v=3.67.1';
 
 export function nrfDfuLink(entry) {
-    const transferPackage = [[lcdFinal707Package, lcdFinal707], [lcdTest688Package, lcdTest688], [lcdTest685Package, lcdTest685], [lcdTest684Package, lcdTest684], [lcdTest683Package, lcdTest683], [lcdTest679Package, lcdTest679], [lcdFinal680Package, lcdFinal680], [lcdTest680Package, lcdTest680]]
+    const transferPackage = [[lcdTest716Package, lcdTest716], [lcdTest708Package, lcdTest708], [lcdFinal707Package, lcdFinal707], [lcdTest688Package, lcdTest688], [lcdTest685Package, lcdTest685], [lcdTest684Package, lcdTest684], [lcdTest683Package, lcdTest683], [lcdTest679Package, lcdTest679], [lcdFinal680Package, lcdFinal680], [lcdTest680Package, lcdTest680]]
         .find(([item]) => entry?.id === item.id);
     if (transferPackage) {
         const [item, reference] = transferPackage;
         if (entry.channel !== item.channel || !Object.entries(item).every(([key, value]) => entry[key] === value)) return null;
-        const file = 'https://github.com/bluecyber81/pixl.js/releases/download/' + reference.releaseTag + '/' + item.file;
+        const file = item === lcdTest716Package ? 'https://bluecyber81.github.io/pixl.js/firmware/' + item.file : 'https://github.com/bluecyber81/pixl.js/releases/download/' + reference.releaseTag + '/' + item.file;
         return 'https://www.nordicsemi.com/dfu/?' + new URLSearchParams({file});
     }
     if (entry?.board === 'OLED') {
@@ -58,8 +60,7 @@ export function nrfDfuLink(entry) {
             file: 'https://bluecyber81.github.io/pixl.js/firmware/' + entry.file
         });
     }
-    // This isolated test distribution is intentionally not at the normal
-    // Pages root. Keep its native-app handoff bound to the exact test target.
+    // The two archived test packages retain distinct versions, counters and filenames.
     const lcdTest = entry?.id === 'de3.96-lcd-app-test1' ? {minor:96,counter:669}
         : entry?.id === 'de3.97-lcd-app-test1' ? {minor:97,counter:670} : null;
     if (lcdTest) {
@@ -68,7 +69,7 @@ export function nrfDfuLink(entry) {
             entry.storage !== 'PFS1' || entry.bootloader !== 'Z21' || entry.softDevice !== 'S112 7.3.0' ||
             entry.file !== `Allmiibo_LCD_DE3_${lcdTest.minor}_${lcdTest.counter}_TEST1_NUR_APP.zip`) return null;
         return 'https://www.nordicsemi.com/dfu/?' + new URLSearchParams({
-            file: `https://bluecyber81.github.io/pixl.js/test/app${lcdTest.counter}/firmware/` + entry.file
+            file: 'https://bluecyber81.github.io/pixl.js/firmware/' + entry.file
         });
     }
     if (entry?.version === '2.22.0-DE3.97') return null; // No normal-root App670 alias.

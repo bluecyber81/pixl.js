@@ -70,8 +70,11 @@ footer { border-top: 1px solid var(--line); padding-block: .45rem; }
   .layout { display: block; }
   .contents { position: static; margin-bottom: 1.65rem; }
 }
-@media (prefers-color-scheme: dark) {
-  :root { --paper: #152126; --panel: #1c2b30; --ink: #f0f4ed; --muted: #b9ccca; --accent: #89ddcb; --line: #405653; --wash: #203a37; --link: #c1c0ff; --focus: #d1baff; --shadow: none; }
+@media screen {
+  :root[data-theme="dark"] { --paper: #152126; --panel: #1c2b30; --ink: #f0f4ed; --muted: #b9ccca; --accent: #89ddcb; --line: #405653; --wash: #203a37; --link: #c1c0ff; --focus: #d1baff; --shadow: none; }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --paper: #152126; --panel: #1c2b30; --ink: #f0f4ed; --muted: #b9ccca; --accent: #89ddcb; --line: #405653; --wash: #203a37; --link: #c1c0ff; --focus: #d1baff; --shadow: none; }
 }
 @media print {
   :root { color-scheme: light; --paper: white; --panel: white; --ink: black; --muted: #303030; --line: #999; --wash: white; --accent: black; --link: black; --shadow: none; }

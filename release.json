@@ -1,23 +1,24 @@
 {
   "schema": 1,
   "application": "allmiibo-dateimanager",
-  "version": "3.69.0",
+  "version": "3.69.1",
   "webBuildIdentity": {
     "schemaVersion": 1,
     "scope": "compiled-web-production-inputs",
     "status": "compiled",
-    "sourceId": "4ef0af18a8cb18b9058b76078b55b83730b511ddd4f64662e277afaef54d83b8",
-    "applicationVersion": "3.69.0",
-    "inputFiles": 879,
+    "sourceId": "df25beaf03a6bf2a4e51c2061801d2172b56f4e13e7fb734b3e886ea49a793b1",
+    "applicationVersion": "3.69.1",
+    "inputFiles": 954,
     "basePath": "/pixl.js/",
     "mode": "production",
-    "buildLabel": "Öffentliche Ausgabe"
+    "buildLabel": "Color Studio · Öffentliche Ausgabe"
   },
   "base": "/pixl.js/",
-  "sourceTag": "web3.69.0",
-  "sourceDistribution": "public-build",
+  "sourceTag": null,
+  "sourceDistribution": "public-stable",
+  "sourceBaseTag": "web3.69.0-beta.22.1",
   "channel": "stable",
-  "packageManifestSha256": "840765cca1504fc141e2e5f93d3caf5f00a8b531fcc2d3d628a29071e19679eb",
+  "packageManifestSha256": "1bfd0e4320017e9943384934e025485703a2c4557f875752765cf04a910cbdea",
   "firmware": {
     "id": "de4.4-lcd-app",
     "version": "2.22.0-DE4.4-t13",
@@ -27,6 +28,25 @@
     "sha256": "df828f94c10371e43bf1394f08ea11188a49e1c241cdd5da1105bd0a65eaefc7"
   },
   "optionalLcdFirmware": [
+    {
+      "id": "de4.4-t22-lcd-app-test",
+      "version": "2.22.0-DE4.4-t22",
+      "counter": 716,
+      "channel": "prerelease",
+      "path": "firmware/Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip",
+      "bytes": 264372,
+      "sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22"
+    },
+    {
+      "id": "de4.4-t14-lcd-app-test",
+      "version": "2.22.0-DE4.4-t14",
+      "counter": 708,
+      "channel": "prerelease",
+      "path": "firmware/Allmiibo_LCD_DE4_4_t14_App708_NUR_APP_TEST.zip",
+      "bytes": 262570,
+      "sha256": "897f204aa751c43d452c9a8ea916dae4880c4c66be0524a8b68b5c0fd5f38727",
+      "sourceTag": "de4.4-t14"
+    },
     {
       "id": "de4.1-lcd-app",
       "version": "2.22.0-DE4.1",
@@ -119,5 +139,21 @@
       "sha256": "4348e1757224b076064039feda58b86329b4db0d84681f15fcb22918f148f7ca",
       "sourceTag": "de4.2"
     }
-  ]
+  ],
+  "testLcdFirmware": {
+    "id": "de4.4-t22-lcd-app-test",
+    "version": "2.22.0-DE4.4-t22",
+    "counter": 716,
+    "channel": "prerelease",
+    "path": "firmware/Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip",
+    "bytes": 264372,
+    "sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22",
+    "applicationOnly": true,
+    "sourceId": "a389a534c128de6ea0592e25bb9ae53b6f18c331ce208996024ec75a3075bd01",
+    "applicationBinSha256": "6ccec38ff7a050b001d4fe04e8ed3040ae19d45f4f6ea069e1fbd7a63c872c4e",
+    "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.69.1/Allmiibo_LCD_App716_Quellcode.zip",
+    "engineSha256": "4d94bbde942eafd286869cbae42b86045ce789f40854ef8d75a5654f70fbedbe",
+    "simulatorSha256": "9ec29e8c5418ce2593525d5b19f10e1b548c03e7cb88c8fe00ae0f62ee7a9f66",
+    "hardwareAcceptance": "pending"
+  }
 }

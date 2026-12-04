@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allmiibo · Versionen &amp; Downloads</title><style>
+:root{color-scheme:light dark} body{font:1.05rem/1.6 system-ui,sans-serif;max-width:48rem;margin:3rem auto;padding:0 1.2rem}
+h1{line-height:1.18} li{margin:.85rem 0} small{display:block} a{text-underline-offset:.16em}
+code{overflow-wrap:anywhere;user-select:all} button,summary{cursor:pointer}
+</style></head><body><main>
+<nav><a href="../../?workspace=extras#versions-downloads">Zum Dateimanager</a> · <a href="en.html" lang="en">English</a></nav>
+<h1>Versionen &amp; Downloads</h1><p>Color Studio 3.69.1 · Windows-Portable und Webquellen</p>
+<ul><li><a href="Allmiibo_Dateimanager_3_69_1_Public_Portable.zip" download>Dateimanager für Windows · Portable</a> <small>ZIP · 17,711,831 Byte</small><details><summary>SHA-256</summary><code>5fc5251be968fbe2697bca85e7fabe0ed7d83452c1d8a707874fc43859f3b86c</code> <button type="button">Kopieren</button></details></li><li><a href="Allmiibo_Dateimanager_3_69_1_Quellcode.zip" download>Quellcode des Dateimanagers</a> <small>ZIP · 19,437,492 Byte</small><details><summary>SHA-256</summary><code>7874159c458c82ad63860a54f3302ffcaebc6b4ed67b87d83b0e8d44ff3a1de8</code> <button type="button">Kopieren</button></details></li><li><a href="Allmiibo_LCD_App716_Quellcode.zip" download>Quellcode der LCD-Firmware App716</a> <small>ZIP · 13,783,970 Byte</small><details><summary>SHA-256</summary><code>27decf30ff7b2d430c4c30f6c42035eb27e2258eb1d6dcbab174a7e34f5b545c</code> <button type="button">Kopieren</button></details></li><li><a href="../../firmware/Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip" download>Signierte LCD-Testfirmware App716 · Nur Anwendung</a> <small>ZIP · 264,372 Byte</small><details><summary>SHA-256</summary><code>a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22</code> <button type="button">Kopieren</button></details></li></ul><p role="status" id="copy-status"></p><a href="SHA256SUMS.txt">Alle SHA-256-Prüfsummen</a>
+<h2>LCD · App716</h2><p>Experimentelle Testausgabe für LCD mit Packed LittleFS, Z21 und S112 7.3.0. Das Paket aktualisiert die Anwendung. App707 bleibt die stabile LCD-Ausgabe.</p>
+<p><a href="../../dfu/web.html?package=de4.4-t22-lcd-app-test">App716 im Updater ansehen</a> · <a href="../../dfu/web.html?package=de4.4-lcd-app">Stabile App707 ansehen</a> · <a href="../../dfu/web.html?archive=1">Archiv / Wiederherstellung</a></p>
+<p>App716 zeigt lange Dateinamen im LCD-Detaildialog auf bis zu vier Zeilen. Beim Anhängen verwendet das Dateisystem die gefundene Position erneut. Neue größere Dateien und neue Ordner können in einem eigenen Speicherabschnitt beginnen. Der Zeitgewinn hängt vom vorhandenen Datenbestand ab.</p>
+<p>Für die Fernbedienung verbindet sich der Browser mit Pixl.Remote. Um ein Bild ans LCD zu senden, am Gerät BLE-Bildempfang öffnen und im Bildsender Pixl.js wählen.</p>
+<p><a href="../../guide/index.html#app716">Bedienung</a> · <a href="../../guide/index.html#littlefs">Umstellung auf Packed LittleFS</a></p>
+</main><script>document.addEventListener('click', async event => {
+if (event.target.tagName !== 'BUTTON') return;
+const digest = event.target.previousElementSibling.textContent;
+const result = document.getElementById('copy-status');
+try { await navigator.clipboard.writeText(digest); result.textContent = 'Prüfsumme kopiert.'; }
+catch { result.textContent = 'Prüfsumme zum Kopieren markieren.'; }
+});</script></body></html>

@@ -1,0 +1,4 @@
+LCD App716 / DE4.4-t22. Exact production engine inputs in ENGINE_IDENTITY.json.
+Engine SHA-256: 4d94bbde942eafd286869cbae42b86045ce789f40854ef8d75a5654f70fbedbe
+Firmware provenance and compiler/linker pins: SOURCE_BINDING.json.
+Default strategy A for local capacity and read-only recovery.

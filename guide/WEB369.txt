@@ -1,14 +1,21 @@
-Allmiibo Dateimanager 3.69.0 · LCD DE4.4 / App707
-2. Dezember 2026
+Allmiibo Color Studio · Öffentliche Ausgabe 3.69.1
 
-Öffne Start-Dateimanager.cmd unter Windows oder die reguläre Homepage.
-Im Menü Update steht die signierte Nur-App-ZIP für ein LCD mit PFS1, Bootloader Z21 und S112 7.3.0. Die Geräteanzeige lautet 2.22.0-DE4.4-t13.
-Für ein bereits laufendes App707 ist kein erneuter Flash nötig. Die Anleitungen erläutern die getrennte Speicherumstellung und den Android-Weg für ältere LCDs.
-Die diagnostische Sicherung des unterbrochenen Testuploads arbeitet auf E:/Q2128A0. Sie startet auf Wunsch und speichert den Bericht lokal. Der Bericht kann vollständige Dateiinhalte enthalten.
-Homepage und Anleitung: https://bluecyber81.github.io/pixl.js/guide/
-Versionshinweise: https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0
+Dateien, Übertragen, Sicherung, Firmware, Fernbedienung, Bild & Video, Gerät, Figurenkatalog und Extras. Acht Sprachen, dunkles und helles Farbschema.
+LCD App716 wird beim Verbinden erkannt. Die mitgelieferten öffentlichen LCD-/OLED-Firmwareangebote und die Auswahl eigener signierter ZIP-Dateien stehen im Firmwarebereich. App716-Simulatormodell und Quellcode: Quellen und Lizenzen.
 
-Open Start-Dateimanager.cmd on Windows or use the regular website.
-The Update section provides the signed LCD application for PFS1, Z21 and S112 7.3.0. The device reports 2.22.0-DE4.4-t13. A device already running App707 has the release installed.
-The read-only interrupted-upload report uses the E:/Q2128A0 test folder. It starts on request and the local export can contain complete file contents.
-English guide: https://bluecyber81.github.io/pixl.js/guide/en.html
+Public release with nine workspaces, eight languages, light and dark themes. Connect an LCD with App716 to use its features. Public LCD/OLED firmware and local signed ZIP selection are available in Firmware. Simulator and web sources: Sources and licenses.
+
+Firmware: LCD App707 ist die stabile Ausgabe. App716 ist eine optionale experimentelle LCD-Anwendung für PackedFS, Z21 und S112 7.3.0. Firmware und Web-Dateimanager haben getrennte Downloads. Für die Umstellung des Speichers zeigt der Migrationsassistent die Sicherung und Wiederherstellung.
+
+Firmware: LCD App707 is the stable release. App716 is an optional experimental application for LCD with PackedFS, Z21 and S112 7.3.0. Firmware and the web file manager have separate downloads. Use the migration assistant for storage backup and restoration during conversion.
+
+Änderungen in dieser Webfassung
+Dateiaktionen werden beim Öffnen des jeweiligen Zeilenmenüs geladen. Das verkürzt den Aufbau, die Suche und den Seitenwechsel bei großen Ordnern.
+Die App716-Anleitung öffnet Fernbedienung und Bildempfang direkt und erklärt das manuelle Displayfoto im Spiel. Die ergänzende Protokolldatei remote-game-v1.json dokumentiert Spieltasten und Sitzungskennungen. Die Akku-Detailansicht zeigt das vom Gerät gemeldete Alter der Spannungsmessung.
+
+Changes in this web release
+File action menus load when opened, reducing rendering, filtering and pagination time in large folders.
+The App716 guide links directly to the remote and image sender and explains manual screenshots during a game. The remote-game-v1.json extension documents game controls and session tokens. Battery details show the age of the voltage sample reported by the device.
+
+Auftragsübersicht und Prüfbelege unter Übertragen, Versionen & Downloads in Extras, größere mobile Auswahlflächen und datierte LCD-Prüfergebnisse.
+Transfer jobs and receipts in Transfer, Versions & Downloads in Extras, larger mobile selection targets and dated LCD test results.

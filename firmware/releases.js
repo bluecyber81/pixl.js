@@ -17,6 +17,36 @@ globalThis.AllmiiboFirmwareReleases = {
       "migrationRequired": false
     },
     {
+      "id": "de4.4-t22-lcd-app-test",
+      "version": "2.22.0-DE4.4-t22",
+      "counter": 716,
+      "file": "Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip",
+      "bytes": 264372,
+      "sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22",
+      "board": "LCD",
+      "storage": "PFS1",
+      "bootloader": "Z21",
+      "softDevice": "S112 7.3.0",
+      "applicationOnly": true,
+      "migrationRequired": false,
+      "channel": "prerelease"
+    },
+    {
+      "id": "de4.4-t14-lcd-app-test",
+      "version": "2.22.0-DE4.4-t14",
+      "counter": 708,
+      "file": "Allmiibo_LCD_DE4_4_t14_App708_NUR_APP_TEST.zip",
+      "bytes": 262570,
+      "sha256": "897f204aa751c43d452c9a8ea916dae4880c4c66be0524a8b68b5c0fd5f38727",
+      "board": "LCD",
+      "storage": "PFS1",
+      "bootloader": "Z21",
+      "softDevice": "S112 7.3.0",
+      "applicationOnly": true,
+      "migrationRequired": false,
+      "channel": "prerelease"
+    },
+    {
       "id": "de4.2-lcd-app",
       "version": "2.22.0-DE4.2-b2",
       "counter": 680,
