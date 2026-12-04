@@ -5,7 +5,7 @@
 }(typeof globalThis!=='undefined'?globalThis:this,function(DfuValidationError){
     'use strict';
     const MAX_BYTES=2*1024*1024;
-    const MAX_PACKAGES=40;
+    const MAX_PACKAGES=41;
     const keys=['id','version','counter','file','bytes','sha256','board','storage','bootloader','softDevice','applicationOnly','migrationRequired'];
     const need=(ok,de,en)=>{if(!ok)throw new DfuValidationError(de,en);};
     function validateCatalog(input){
@@ -19,6 +19,7 @@
                 item.file === 'Allmiibo_LCD_DE4_1_678_NUR_APP.zip' && !item.channel && item.bootloader === 'Z21',
                 'Unpassendes LCD-App678-Profil.', 'Incorrect LCD App678 profile.');
             const transfers = {
+                '2.22.0-DE4.5': {"counter": 717, "id": "de4.5-lcd-app", "file": "Allmiibo_LCD_DE4_5_App717_NUR_APP.zip", "bytes": 265813, "sha256": "80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53"},
                 '2.22.0-DE4.4-t22': {"counter": 716, "id": "de4.4-t22-lcd-app-test", "file": "Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip", "bytes": 264372, "sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22"},
                 '2.22.0-DE4.4-t14': {"counter": 708, "id": "de4.4-t14-lcd-app-test", "file": "Allmiibo_LCD_DE4_4_t14_App708_NUR_APP_TEST.zip", "bytes": 262570, "sha256": "897f204aa751c43d452c9a8ea916dae4880c4c66be0524a8b68b5c0fd5f38727"},
                 '2.22.0-DE4.4-t13': {counter:707, id:'de4.4-lcd-app', file:'Allmiibo_LCD_DE4_4_App707_NUR_APP.zip', bytes:261529, sha256:'df828f94c10371e43bf1394f08ea11188a49e1c241cdd5da1105bd0a65eaefc7'},
@@ -34,7 +35,7 @@
             if (transfer) {
                 need(!seen.has(item.id) && Object.entries(transfer).every(([key,value]) => item[key] === value) &&
                     item.board === 'LCD' && item.storage === 'PFS1' && item.bootloader === 'Z21' && item.softDevice === 'S112 7.3.0' &&
-                    ([680,707].includes(transfer.counter) ? !item.channel : item.channel === 'prerelease') && item.applicationOnly === true && item.migrationRequired === false,
+                    ([680,707,717].includes(transfer.counter) ? !item.channel : item.channel === 'prerelease') && item.applicationOnly === true && item.migrationRequired === false,
                     `Das Paket passt nicht zum signierten LCD-App${transfer.counter}.`, `The package does not match the signed LCD App${transfer.counter} release.`);
                 seen.add(item.id);
                 return Object.freeze({...item});
@@ -85,8 +86,8 @@
             privatePreview: reference.artifactStatus !== 'stable-signed-application'}
             : catalog.packages.find(item => item.sha256 === candidate.archiveSha256 && item.bytes === candidate.archiveBytes);
         const targetCounter = candidate.image?.target?.counter;
-        if (board === 'LCD' && [679,680,683,684,685,688,690,707,708,709,710,711,712,713,714,715,716].includes(targetCounter)) {
-            const required = {679:'2.22.0-DE4.2-b1',680:'2.22.0-DE4.2-b2',683:'2.22.0-DE4.3-b2',684:'2.22.0-DE4.3-b3',685:'2.22.0-DE4.3-b4',688:'2.22.0-DE4.3-b7',690:'2.22.0-DE4.3-o5',707:'2.22.0-DE4.4-t13',708:'2.22.0-DE4.4-t14',709:'2.22.0-DE4.4-t15',710:'2.22.0-DE4.4-t16',711:'2.22.0-DE4.4-t17',712:'2.22.0-DE4.4-t18',713:'2.22.0-DE4.4-t19',714:'2.22.0-DE4.4-t20',715:'2.22.0-DE4.4-t21',716:'2.22.0-DE4.4-t22'}[targetCounter];
+        if (board === 'LCD' && [679,680,683,684,685,688,690,707,708,709,710,711,712,713,714,715,716,717].includes(targetCounter)) {
+            const required = {679:'2.22.0-DE4.2-b1',680:'2.22.0-DE4.2-b2',683:'2.22.0-DE4.3-b2',684:'2.22.0-DE4.3-b3',685:'2.22.0-DE4.3-b4',688:'2.22.0-DE4.3-b7',690:'2.22.0-DE4.3-o5',707:'2.22.0-DE4.4-t13',708:'2.22.0-DE4.4-t14',709:'2.22.0-DE4.4-t15',710:'2.22.0-DE4.4-t16',711:'2.22.0-DE4.4-t17',712:'2.22.0-DE4.4-t18',713:'2.22.0-DE4.4-t19',714:'2.22.0-DE4.4-t20',715:'2.22.0-DE4.4-t21',716:'2.22.0-DE4.4-t22',717:'2.22.0-DE4.5'}[targetCounter];
             need(entry?.version === required && Array.isArray(candidate.image.target.softDevices) && candidate.image.target.softDevices.length === 1,
                 `Wähle für App${targetCounter} die passende signierte LCD-ZIP.`, `For App${targetCounter}, select the matching signed LCD ZIP.`);
         }

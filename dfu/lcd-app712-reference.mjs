@@ -4,6 +4,7 @@ export const lcdTest712 = Object.freeze({
   "applicationCounter": 712,
   "chipPart": 337970,
   "sourceId": "54737f5612c1a8858fa1a283fc06a9d97a1baf6343da1da9d6afec6fa5e63f01",
+  "productionInputFiles": 736,
   "applicationBytes": 360364,
   "applicationBinSha256": "c561b0ce5b3237f21dfe9a360dd96d191368652f56422d35d625dbd86d7b39e9",
   "otaBytes": 263395,

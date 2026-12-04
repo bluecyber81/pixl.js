@@ -19,3 +19,10 @@
 /test/**/*.html -text
 /downloads/web*/index.html -text
 /downloads/web3.69.1/** -text
+/downloads/web3.69.2/** -text
+/test/mobile-local/app/sw.js -text
+/test/mobile-local/loader.mjs -text
+/test/mobile-local/importer.html -text
+/test/app708-mobile/app/sw.js -text
+/test/app708-mobile/loader.mjs -text
+/test/app708-mobile/importer.html -text

@@ -1,13 +1,13 @@
-Allmiibo Color Studio · Öffentliche Ausgabe 3.69.1
+Allmiibo Color Studio · Öffentliche Ausgabe 3.69.2
 
 Dateien, Übertragen, Sicherung, Firmware, Fernbedienung, Bild & Video, Gerät, Figurenkatalog und Extras. Acht Sprachen, dunkles und helles Farbschema.
-LCD App716 wird beim Verbinden erkannt. Die mitgelieferten öffentlichen LCD-/OLED-Firmwareangebote und die Auswahl eigener signierter ZIP-Dateien stehen im Firmwarebereich. App716-Simulatormodell und Quellcode: Quellen und Lizenzen.
+LCD DE4.5 / App717 wird beim Verbinden erkannt. Die mitgelieferten öffentlichen LCD-/OLED-Firmwareangebote und die Auswahl eigener signierter ZIP-Dateien stehen im Firmwarebereich. App716-Simulatormodell und Quellcode: Quellen und Lizenzen.
 
-Public release with nine workspaces, eight languages, light and dark themes. Connect an LCD with App716 to use its features. Public LCD/OLED firmware and local signed ZIP selection are available in Firmware. Simulator and web sources: Sources and licenses.
+Public release with nine workspaces, eight languages, light and dark themes. Connect an LCD with DE4.5 / App717 to use its features. Public LCD/OLED firmware and local signed ZIP selection are available in Firmware. Simulator and web sources: Sources and licenses.
 
-Firmware: LCD App707 ist die stabile Ausgabe. App716 ist eine optionale experimentelle LCD-Anwendung für PackedFS, Z21 und S112 7.3.0. Firmware und Web-Dateimanager haben getrennte Downloads. Für die Umstellung des Speichers zeigt der Migrationsassistent die Sicherung und Wiederherstellung.
+Firmware: LCD DE4.5 / App717 ist die stabile Ausgabe. Die Einstellungen sind in vier Gruppen angeordnet. Im Schnellmenü zeigt das LCD den langen Linksdruck an. Haltung kombiniert Drehung und Tastentausch. BLE und NFC melden die Fehlerursache genauer. Die Hardwareabnahme dieser Version ist offen. App716 ist eine optionale experimentelle LCD-Anwendung für PackedFS, Z21 und S112 7.3.0. Firmware und Web-Dateimanager haben getrennte Downloads. Für die Umstellung des Speichers zeigt der Migrationsassistent die Sicherung und Wiederherstellung.
 
-Firmware: LCD App707 is the stable release. App716 is an optional experimental application for LCD with PackedFS, Z21 and S112 7.3.0. Firmware and the web file manager have separate downloads. Use the migration assistant for storage backup and restoration during conversion.
+Firmware: LCD DE4.5 / App717 is the stable release. Settings are arranged in four groups. The launcher shows how to open the quick menu. Orientation sets rotation and button order together. BLE and NFC report more specific errors. Device acceptance for this version is pending. App716 is an optional experimental application for LCD with PackedFS, Z21 and S112 7.3.0. Firmware and the web file manager have separate downloads. Use the migration assistant for storage backup and restoration during conversion.
 
 Änderungen in dieser Webfassung
 Dateiaktionen werden beim Öffnen des jeweiligen Zeilenmenüs geladen. Das verkürzt den Aufbau, die Suche und den Seitenwechsel bei großen Ordnern.

@@ -3,6 +3,20 @@ globalThis.AllmiiboFirmwareReleases = {
   "schema": 1,
   "packages": [
     {
+      "id": "de4.5-lcd-app",
+      "version": "2.22.0-DE4.5",
+      "counter": 717,
+      "file": "Allmiibo_LCD_DE4_5_App717_NUR_APP.zip",
+      "bytes": 265813,
+      "sha256": "80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53",
+      "board": "LCD",
+      "storage": "PFS1",
+      "bootloader": "Z21",
+      "softDevice": "S112 7.3.0",
+      "applicationOnly": true,
+      "migrationRequired": false
+    },
+    {
       "id": "de4.4-lcd-app",
       "version": "2.22.0-DE4.4-t13",
       "counter": 707,

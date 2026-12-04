@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allmiibo · Versionen &amp; Downloads</title><style>
+:root{color-scheme:light dark} body{font:1.05rem/1.6 system-ui,sans-serif;max-width:48rem;margin:3rem auto;padding:0 1.2rem}
+h1{line-height:1.18} li{margin:.85rem 0} small{display:block} a{text-underline-offset:.16em}
+code{overflow-wrap:anywhere;user-select:all} button,summary{cursor:pointer}
+</style></head><body><main>
+<nav><a href="../../?workspace=extras#versions-downloads">Zum Dateimanager</a> · <a href="en.html" lang="en">English</a></nav>
+<h1>Versionen &amp; Downloads</h1><p>Color Studio 3.69.2 · Windows-Portable und Webquellen</p>
+<ul><li><a href="Allmiibo_Dateimanager_3_69_2_Public_Portable.zip" download>Dateimanager für Windows · Portable</a> <small>ZIP · 17,983,016 Byte</small><details><summary>SHA-256</summary><code>74ce12d56fc36d8dcc048ecebf8db5955cbe84317109822fb41c12c0fe12c809</code> <button type="button">Kopieren</button></details></li><li><a href="Allmiibo_Dateimanager_3_69_2_Quellcode.zip" download>Quellcode des Dateimanagers</a> <small>ZIP · 19,707,888 Byte</small><details><summary>SHA-256</summary><code>870f44f3276d7321d233889a3790ef6d3131944e33481ea3f65da49e6e2d7301</code> <button type="button">Kopieren</button></details></li><li><a href="Allmiibo_LCD_App717_Quellcode.zip" download>Quellcode der LCD-Firmware DE4.5 / App717</a> <small>ZIP · 13,785,079 Byte</small><details><summary>SHA-256</summary><code>15bc71fd0c2c239c69349c01ea9900a216bd4c6f26496023787a3b5af87fac30</code> <button type="button">Kopieren</button></details></li><li><a href="../../firmware/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip" download>Signierte LCD-Firmware DE4.5 / App717 · Nur Anwendung</a> <small>ZIP · 265,813 Byte</small><details><summary>SHA-256</summary><code>80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53</code> <button type="button">Kopieren</button></details></li></ul><p role="status" id="copy-status"></p><a href="SHA256SUMS.txt">Alle SHA-256-Prüfsummen</a>
+<h2>Eigene Handydatei öffnen</h2>
+<p>Wähle den Importer für deine vorhandene Datei. Die Auswahl erfolgt lokal auf deinem Gerät.</p>
+<ul><li><a href="../../test/mobile-local/importer.html">Private Handydatei lokal auswählen</a></li>
+<li><a href="../../test/app708-mobile/importer.html">Private App708-Handydatei lokal auswählen</a></li></ul>
+<h2>LCD · DE4.5 / App717</h2><p>Diese signierte Ausgabe aktualisiert die LCD-Anwendung auf Geräten mit Packed LittleFS, Bootloader Z21 und S112 7.3.0. Die Softwareprüfungen sind abgeschlossen. Die Geräteabnahme für App717 steht aus.</p>
+<p><a href="../../dfu/web.html?package=de4.5-lcd-app">App717 im Updater ansehen</a> · <a href="../../dfu/web.html?archive=1">Archiv und Wiederherstellung</a></p>
+<p>Mit „Haltung“ lassen sich Anzeige und Tasten gemeinsam drehen. Die Einstellungen sind in vier Gruppen gegliedert. NFC meldet einen noch nicht bereiten Tag. Der BLE-Bildempfang zeigt bei einem Verbindungsfehler die Möglichkeit zum erneuten Verbinden.</p>
+<p>Für die Fernbedienung verbindet sich der Browser mit Pixl.Remote. Um ein Bild ans LCD zu senden, am Gerät BLE-Bildempfang öffnen und im Bildsender Pixl.js wählen.</p>
+<p><a href="../../guide/index.html#app717">Bedienung</a> · <a href="../../guide/index.html#littlefs">Umstellung auf Packed LittleFS</a></p>
+</main><script>document.addEventListener('click', async event => {
+if (event.target.tagName !== 'BUTTON') return;
+const digest = event.target.previousElementSibling.textContent;
+const result = document.getElementById('copy-status');
+try { await navigator.clipboard.writeText(digest); result.textContent = 'Prüfsumme kopiert.'; }
+catch { result.textContent = 'Prüfsumme zum Kopieren markieren.'; }
+});</script></body></html>
