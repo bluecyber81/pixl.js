@@ -1,6 +1,14 @@
 # Allmiibo LCD und Pixl.js OLED
 
-## LCD-Finalversion DE4.4 / App707 und Dateimanager 3.69.0
+## LCD DE4.5 / App717 und Dateimanager 3.69.2
+
+[Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [Signierte LCD-Firmware](https://github.com/bluecyber81/pixl.js/releases/download/de4.5/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip) · [Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.69.2/Allmiibo_Dateimanager_3_69_2_Public_Portable.zip) · [Web-Downloads](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.2) · [Installationsanleitung](https://bluecyber81.github.io/pixl.js/guide/) · [English](README.md)
+
+Die neue Einstellung **Haltung** dreht das Bild und tauscht die Tasten zusammen. Die bisherigen Einzelwerte bleiben verfügbar. Vier Gruppen ordnen die Einstellungen in einer Liste. Das Einstellungen-Symbol zeigt die Geste fürs Schnellmenü an. AmiiboLink und der BLE-Bildempfang melden, wenn ein Tag nicht bereit ist oder die Verbindung für ein Bild neu aufgebaut werden muss.
+
+Das signierte Anwendungsupdate ist für das nRF52832-LCD mit ST7567, bereits eingebundenem PFS1, Bootloader Z21 und S112 7.3.0 (FWID `0x0126`). Erwartete Gerätekennung nach dem Update ist `2.22.0-DE4.5`, Zähler 717. Die Softwareprüfung ist abgeschlossen. Die praktische Abnahme von App717 am LCD und die Messung mit 1.081 Dateien stehen aus. [Firmware-Freigabe](https://github.com/bluecyber81/pixl.js/releases/tag/de4.5) · [App717-Prüfnachweis](docs/validation/DE4_5.json) · [Quellstand](https://github.com/bluecyber81/pixl.js/tree/de4.5)
+
+## Archiv · LCD DE4.4 / App707 und Dateimanager 3.69.0
 
 [Signierte Handy-ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.4/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip) · [Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [Windows-Portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.69.0/Allmiibo_Dateimanager_3_69_0_Portable.zip) · [Prüfergebnisse](docs/validation/DE4_4.json)
 
@@ -8,7 +16,7 @@ DE4.4 verwendet die signierte App707 für das ST7567-LCD mit vorhandenem Packed 
 
 Die kompaktere Figurentabelle spart gegenüber App706 1.280 Byte Programm-Flash. Auf einem LCD meldete App707 im Normalbetrieb und im Recovery ein eingebundenes Laufwerk E und fehlerfreie Diagnosebefehle. Im Recovery meldete das Gerät die Flash-Schreibsperre. Die Zeit für 1.081 Dateien sowie ein vollständiges Rücklesen nach Bluetooth-Abbruch mit diesem Versionspaar sind offen.
 
-## LCD-App708 und Dateimanager beta.22.1 zum Testen
+## Archiv · LCD-App708 und Dateimanager beta.22.1
 
 Die Testfirmware ergänzt ein Schnellmenü für drei Apps und einen frühen Recovery-Einstieg über die Wippe. Der Dateimanager speichert Uploadpläne und Leseberichte. Nach einer Unterbrechung kann er Dateiinhalte und Raw128-Metadaten abgleichen. Sichere vor dem Update `E:/settings.bin`, damit deine bisherigen Einstellungen auf App707 wiederhergestellt werden können.
 
@@ -44,7 +52,7 @@ Der Besitzer bestätigte **DE4.2-b2 / App680** seinerzeit auf einem nRF52832-LCD
 
 ## OLED und ältere LCD-Geräte
 
-Für das dreitastige SH1106-OLED ist **DE3.87 Test 6 / App86** vorgesehen. Für ältere, kompatible LCDs mit Bootloader-Zähler unter 21 gibt es das historische Android-Komplettpaket mit App662. Nach dessen beiden Stufen und der Diagnose von Z21 und S112 7.3.0 kann die separate LCD-App707 folgen. [OLED-Testrelease](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6) · [Installationsvoraussetzungen und Speicherumstellung](docs/INSTALLATION.md)
+Für das dreitastige SH1106-OLED ist **DE3.87 Test 6 / App86** vorgesehen. Für ältere, kompatible LCDs mit Bootloader-Zähler unter 21 gibt es das historische Android-Komplettpaket mit App662. Nach dessen beiden Stufen und der Diagnose von Z21 und S112 7.3.0 kann die separate LCD-App717 folgen. [OLED-Testrelease](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6) · [Installationsvoraussetzungen und Speicherumstellung](docs/INSTALLATION.md)
 
 ## Archiv: LCD DE3.89 / App662
 

@@ -1,5 +1,17 @@
 # Allmiibo LCD and Pixl.js OLED release notes
 
+## LCD DE4.5 / App717 and File Manager 3.69.2 · 4 December 2026
+
+The new orientation preset rotates the display and swaps the buttons together. Both individual settings remain available. Settings are arranged in four groups in one list. The Settings icon shows the quick-menu gesture. AmiiboLink and the BLE image receiver now identify a tag that could not be prepared or an image transfer that requires reconnecting.
+
+The signed application update targets an nRF52832 ST7567 LCD already using mounted PFS1, Z21 and S112 7.3.0 (FWID `0x0126`). After the update, look for `2.22.0-DE4.5` and counter 717. Software qualification passed. App717 physical LCD acceptance and its 1,081-file benchmark are pending.
+
+Two builds produced identical BIN and HEX files. All 236 host scripts and eleven linked ARM groups passed. Two OTA validators verified the signature. The Z21 models passed seven cryptographic cases and eight update cases including App716 → App717. [Firmware release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.5) · [App717 test evidence](docs/validation/DE4_5.json) · [Source](https://github.com/bluecyber81/pixl.js/tree/de4.5)
+
+[Open the file manager](https://bluecyber81.github.io/pixl.js/) · [Signed LCD firmware](https://github.com/bluecyber81/pixl.js/releases/download/de4.5/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip) · [Windows portable](https://bluecyber81.github.io/pixl.js/downloads/web3.69.2/Allmiibo_Dateimanager_3_69_2_Public_Portable.zip) · [File manager downloads](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.2) · [Installation guide](https://bluecyber81.github.io/pixl.js/guide/en.html) · [Deutsch](README.de.md)
+
+Color Studio 3.69.2 offers App717 as the current LCD release in the updater. Versions and downloads links the firmware package, corresponding source and installation instructions. App716 remains available as an earlier release.
+
 ## LCD DE4.4 / App707 and File Manager 3.69.0 · 2 December 2026
 
 DE4.4 uses the signed App707 for the ST7567 LCD with existing Packed LittleFS (PFS1), Z21 and Nordic S112 7.3.0 (FWID 0x0126). **Device & diagnostics** displays **2.22.0-DE4.4-t13 / App707**. If this build is already installed, you can start using File Manager 3.69.0 immediately.

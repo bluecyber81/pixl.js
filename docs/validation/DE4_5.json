@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "firmware_version": "2.22.0-DE4.5",
+  "counter": 717,
+  "board": "LCD/ST7567",
+  "source_id": "e6d0f7a28dfaf7654da901ec8a0a77a60490619f966070d692b85772612c73a5",
+  "production_inputs_checked": 737,
+  "firmware_source_tag": "de4.5",
+  "application_only": true,
+  "package_verification": {
+    "name": "Allmiibo_LCD_DE4_5_App717_NUR_APP.zip",
+    "sha256": "80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53",
+    "bytes": 265813,
+    "images": [
+      {
+        "type": "application",
+        "firmware_type": 0,
+        "counter": 717,
+        "sd_req": [
+          294
+        ],
+        "bytes": 360356,
+        "sha256": "defe0e4556c3d3163207bc0d65aa7bec1c6b5225b4a9e7336fe031a989b33fc9",
+        "signature_verified": true,
+        "sd_size": 0,
+        "bl_size": 0,
+        "app_size": 360356,
+        "boot_validation": "GENERATED_CRC",
+        "negative_controls_passed": 3
+      }
+    ],
+    "entries": [
+      "app_717.bin",
+      "app_717.dat",
+      "manifest.json"
+    ],
+    "resultsIdentical": true,
+    "applicationVectorsInBounds": true
+  },
+  "reference_app716_ota_sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22",
+  "z21_public_key_c_source_sha256": "0fb84691d29063af5175f67b3ec730ad32f23c3929f6083bd9360766739da6e3",
+  "independent_host_validators": 2,
+  "host_validator_shared_library": "cryptography",
+  "archived_evidence": {
+    "executedAndPassedHostScripts": 236,
+    "hostReportSha256": "cd9975d5265a32715b4fa0c37800c13cd293418b3a1c4c675acc8eb16b1cf847",
+    "linkedArmGroups": 11,
+    "linkedArmReportSha256": "2d470cb0d4763ff3e10fd7769534b7715d595b128c6b6eb074363c379b3e38db",
+    "linkerBudget": {
+      "flash_reserve_bytes": 12356,
+      "heap_stack_gap_bytes": 1976,
+      "stack_reserved_bytes": 8192
+    },
+    "twoBuilds": [
+      {
+        "file": "pixljs.bin",
+        "bytes": 360356,
+        "sha256": "defe0e4556c3d3163207bc0d65aa7bec1c6b5225b4a9e7336fe031a989b33fc9",
+        "identical": true
+      },
+      {
+        "file": "pixljs.hex",
+        "bytes": 1013703,
+        "sha256": "964287e83ac493e1c6decb95f02443bedda5a40deb67cb96a80c6a5ea375d7c8",
+        "identical": true
+      },
+      {
+        "file": "production-inputs.json",
+        "bytes": 88548,
+        "sha256": "b6cac2249e538e726637b15058537a47614bba5b167de5ed0ba5c66d5c984b45",
+        "identical": true
+      }
+    ],
+    "originalZ21ReportSha256": "b4042ba788008448ab2a085f9708b50bb052abf6d48339ee49ac063c030244c7",
+    "z21ArmCryptoCases": 7,
+    "z21ArmInitBankCases": 8,
+    "z21Arm716To717ModelPassed": true,
+    "hostAndArmSuitesRerunHere": false
+  },
+  "physical_device_acceptance": "pending",
+  "app717_1081_file_result": null
+}

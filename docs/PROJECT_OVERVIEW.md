@@ -1,7 +1,8 @@
 # Allmiibo since DE3.10
 
-Highlights through LCD DE4.4 / App707 and File Manager 3.69.0. [Deutsch](PROJEKTUEBERBLICK.md)
+Highlights through LCD DE4.5 / App717 and File Manager 3.69.2. [Deutsch](PROJEKTUEBERBLICK.md)
 
+- **LCD DE4.5.** The orientation preset rotates the display and swaps the buttons together. Settings are grouped in one list and the main menu shows the quick-menu gesture. AmiiboLink and the image receiver now show when a tag cannot be prepared or the image transfer needs a reconnect. [Open Color Studio 3.69.2](https://bluecyber81.github.io/pixl.js/)
 - **More room in program flash.** App707 uses 1,280 fewer bytes than App706 by packing the figure lookup table.
 - **Recovery and diagnostics.** Diagnostics identify the flash write lock and voltage source for the active mode.
 - **Faster transfers.** Small figure files are read in batches. App680 stores up to four small files together when uploading to newly created subfolders. Reading the same 26 small BIN files took 10.29 seconds, down from 20.85 seconds.

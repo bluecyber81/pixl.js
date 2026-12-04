@@ -1,6 +1,14 @@
 # Allmiibo LCD and Pixl.js OLED
 
-## Final LCD DE4.4 / App707 and File Manager 3.69.0
+## LCD DE4.5 / App717 and File Manager 3.69.2
+
+[Open the file manager](https://bluecyber81.github.io/pixl.js/) · [Signed LCD firmware](https://github.com/bluecyber81/pixl.js/releases/download/de4.5/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip) · [Windows portable](https://bluecyber81.github.io/pixl.js/downloads/web3.69.2/Allmiibo_Dateimanager_3_69_2_Public_Portable.zip) · [File manager downloads](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.2) · [Installation guide](https://bluecyber81.github.io/pixl.js/guide/en.html) · [Deutsch](README.de.md)
+
+The new orientation preset rotates the display and swaps the buttons together. Both individual settings remain available. Settings are arranged in four groups in one list. The Settings icon shows the quick-menu gesture. AmiiboLink and the BLE image receiver now identify a tag that could not be prepared or an image transfer that requires reconnecting.
+
+The signed application update targets an nRF52832 ST7567 LCD already using mounted PFS1, Z21 and S112 7.3.0 (FWID `0x0126`). After the update, look for `2.22.0-DE4.5` and counter 717. Software qualification passed. App717 physical LCD acceptance and its 1,081-file benchmark are pending. [Firmware release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.5) · [App717 test evidence](docs/validation/DE4_5.json) · [Source](https://github.com/bluecyber81/pixl.js/tree/de4.5)
+
+## Archive · LCD DE4.4 / App707 and File Manager 3.69.0
 
 [Signed phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.4/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip) · [Open file manager](https://bluecyber81.github.io/pixl.js/) · [Windows portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.69.0/Allmiibo_Dateimanager_3_69_0_Portable.zip) · [Test evidence](docs/validation/DE4_4.json)
 
@@ -8,7 +16,7 @@ DE4.4 uses the signed App707 for the ST7567 LCD with existing Packed LittleFS (P
 
 The smaller figure lookup table saves 1,280 bytes of program flash compared with App706. On one LCD, App707 mounted drive E and completed the diagnostic commands successfully in normal and recovery modes. Recovery reported its flash write lock. The 1,081-file upload time and a complete readback after an interrupted Bluetooth upload with this version pair remain unmeasured.
 
-## LCD App708 and File Manager beta.22.1 preview
+## Archive · LCD App708 and File Manager beta.22.1
 
 The LCD preview adds a three-slot quick menu and an early rocker-switch recovery gesture. The file manager saves upload plans, retains read reports, and compares file contents and Raw128 metadata after an interruption. Back up `E:/settings.bin` before updating to retain settings compatible with App707.
 
@@ -44,7 +52,7 @@ The owner confirmed **DE4.2-b2 / App680** on an nRF52832 ST7567 LCD with PFS1, Z
 
 ## OLED and older LCD devices
 
-**DE3.87 Test 6 / App86** is the separate release for the three-button SH1106 OLED. The historical two-stage Android package includes App662 for compatible older LCDs with a bootloader counter below 21. After completing both stages and confirming Z21 and S112 7.3.0, install the separate App707 LCD application. [OLED test release](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6) · [Installation requirements and storage migration](docs/INSTALLATION.md)
+**DE3.87 Test 6 / App86** is the separate release for the three-button SH1106 OLED. The historical two-stage Android package includes App662 for compatible older LCDs with a bootloader counter below 21. After completing both stages and confirming Z21 and S112 7.3.0, install the separate App717 LCD application. [OLED test release](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6) · [Installation requirements and storage migration](docs/INSTALLATION.md)
 
 ## Archive: LCD DE3.89 / App662
 

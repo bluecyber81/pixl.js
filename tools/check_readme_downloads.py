@@ -5,10 +5,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASES = "https://github.com/bluecyber81/pixl.js/releases/"
+PAGES_DOWNLOADS = "https://bluecyber81.github.io/pixl.js/downloads/"
 ROUTES = {
-    "LCD app": r"download/[^/]+/Allmiibo_LCD_[^/]+_NUR_APP\.zip",
-    "LCD review package": r"download/[^/]+/Allmiibo_LCD_[^/]+_Pruefpaket\.zip",
-    "web portable ZIP": r"download/web[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[0-9]+)?/Allmiibo_Dateimanager_[0-9_]+(?:-beta_[0-9]+)?_Portable\.zip",
+    "LCD app": re.escape(RELEASES) + r"download/[^/]+/Allmiibo_LCD_[^/]+_NUR_APP\.zip",
+    "LCD review package": re.escape(RELEASES) + r"download/[^/]+/Allmiibo_LCD_[^/]+_Pruefpaket\.zip",
+    "web portable ZIP": (
+        rf"(?:{re.escape(RELEASES + 'download/')}|{re.escape(PAGES_DOWNLOADS)})"
+        r"web[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[0-9]+)?/Allmiibo_Dateimanager_"
+        r"[0-9_]+(?:-beta_[0-9]+)?_(?:Public_)?Portable\.zip"
+    ),
 }
 
 
@@ -17,7 +22,7 @@ def published_downloads(readme):
     links = re.findall(r"\]\(([^)\s]+)\)", readme.read_text(encoding="utf-8"))
     downloads = {}
     for name, route in ROUTES.items():
-        match = next((url for url in links if re.fullmatch(re.escape(RELEASES) + route, url)), None)
+        match = next((url for url in links if re.fullmatch(route, url)), None)
         if match is None:
             raise SystemExit(f"{readme.name}: missing published {name}")
         downloads[name] = match

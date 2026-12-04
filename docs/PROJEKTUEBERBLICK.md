@@ -1,7 +1,8 @@
 # Allmiibo seit DE3.10
 
-Die wichtigsten Verbesserungen bis zur LCD-Finalversion DE4.4 / App707 und Dateimanager 3.69.0. [English](PROJECT_OVERVIEW.md)
+Die wichtigsten Verbesserungen bis zur LCD-Finalversion DE4.5 / App717 und Dateimanager 3.69.2. [English](PROJECT_OVERVIEW.md)
 
+- **LCD DE4.5.** „Haltung“ dreht das Display und passt die Tastenbelegung gemeinsam an. Die Einstellliste zeigt vier Gruppen, das Hauptmenü die Schnellmenü-Geste. AmiiboLink und Bildempfang zeigen bei einem Fehler die nächste sinnvolle Aktion. [Color Studio 3.69.2 öffnen](https://bluecyber81.github.io/pixl.js/)
 - **Mehr Platz im Programm-Flash.** App707 benötigt durch die kompaktere Figurentabelle 1.280 Byte weniger Flash als App706.
 - **Lesemodus und Diagnose.** Die Gerätediagnose zeigt die Schreibsperre und die jeweils gemessene Spannungsquelle.
 - **Übertragung beschleunigt.** Kleine Figurendateien werden beim Lesen gebündelt. Beim Hochladen in neue Unterordner speichert App680 bis zu vier kleine Dateien zusammen. Im selben Ordner sank die Lesezeit für 26 kleine BINs von 20,85 auf 10,29 Sekunden.
