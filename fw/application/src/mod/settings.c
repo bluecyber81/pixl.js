@@ -39,6 +39,7 @@ const settings_data_t def_settings_data = {.backlight = 0,
                                             .no_sleep_mode = false,
                                             .flip_display = false,
                                             .swap_buttons = false,
+                                            .pixlink_enabled = true,
                                         };
 
 settings_data_t m_settings_data = {0};
@@ -91,6 +92,7 @@ static void validate_settings() {
     BOOL_VALIDATE(m_settings_data.no_sleep_mode, 0);
     BOOL_VALIDATE(m_settings_data.flip_display, 0);
     BOOL_VALIDATE(m_settings_data.swap_buttons, 0);
+    BOOL_VALIDATE(m_settings_data.pixlink_enabled, 1);
 }
 
 int32_t settings_init() {

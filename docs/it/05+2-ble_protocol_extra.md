@@ -24,6 +24,22 @@ non viene annunciato in quel caso, ma esiste comunque sulla connessione. Non vie
 disabilitato dall'ingresso in modalità trasferimento file o controllo: cambia solo la modalità
 attiva.
 
+Il dispositivo risponde via BLE solo quando è sveglio: dopo il timeout di sonno entra in
+standby, la radio smette di annunciarsi, quindi riattiva il dispositivo con la pressione di
+un pulsante prima di effettuare la scansione. Il timeout è il valore *Timeout di
+sospensione* nelle Impostazioni (30 s per impostazione predefinita; 15 s, 30 s, 45 s, 1 min,
+2 min, 3 min oppure disattivato). Mentre un collegamento BLE è attivo il dispositivo usa un
+timeout fisso di 3 minuti invece di quel valore, quindi un collegamento inattivo per 3 minuti
+mette il dispositivo in standby e fa cadere il collegamento; quando il collegamento cade
+viene applicato di nuovo il valore *Timeout di sospensione* che era attivo quando il
+collegamento è stato stabilito. Con *Niente sonno durante l'emulazione* attivo il
+dispositivo resta sveglio mentre un collegamento BLE è attivo o mentre emula una scheda. Il
+traffico BLE, compresi i comandi PixLink, azzera il timer di inattività mentre scorre, ma
+una sessione inattiva si addormenta comunque; per mantenere viva una sessione di lunga
+durata, imposta *Impostazioni -> Timeout di sospensione* su disattivato o su un valore più
+lungo mentre il collegamento è attivo (la modifica ha effetto immediatamente) oppure
+mantieni il collegamento occupato.
+
 Tutte le risposte vengono inviate come notifiche su Control RX (`7e400003`). L'host deve
 abbonarsi a quella caratteristica (abilitare le notifiche) prima di inviare i comandi,
 altrimenti il dispositivo non ha dove inviare la risposta e la scarta.
@@ -192,8 +208,9 @@ pacchetto malformato, viene ignorato senza alcuna risposta.
 
 ## Note
 
-- PixLink è sempre attivo; lo stato della modalità è tenuto in RAM e viene azzerato al
-  riavvio.
+- PixLink è sempre attivo per impostazione predefinita; può essere disattivato nelle
+  Impostazioni (riavvio richiesto). Lo stato della modalità è tenuto in RAM e viene azzerato
+  al riavvio.
 - In un dato momento dovrebbe guidare la modalità controllo un solo client: le scritture
   concorrenti non vengono arbitrate.
 - Un valore diverso da zero significa premuto; se serve il debounce è compito dell'host.

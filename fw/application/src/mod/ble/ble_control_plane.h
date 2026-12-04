@@ -30,5 +30,7 @@ void ble_control_plane_init(void);
 void ble_control_plane_set_mode(ble_cp_mode_t mode);
 uint8_t ble_control_plane_in_control_mode(void);
 uint8_t ble_control_plane_uuid_type(void);
+/**@brief Empty string when the control plane came up, else the failure text ("CP ERR ..."). */
+const char *ble_control_plane_init_error(void);
 
 #endif

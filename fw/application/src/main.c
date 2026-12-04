@@ -76,6 +76,7 @@
 
 #include "bat.h"
 #include "ble_main.h"
+#include "ble_control_plane.h"
 
 #include "nrf_sdh.h"
 
@@ -279,6 +280,11 @@ int main(void) {
 
     hal_spi_bus_init();
 
+    err_code = settings_init();
+    // we ignore error here, cause flash may not be presented or settings.bin did not exist
+    NRF_LOG_INFO("settings init: %d", err_code);
+    // APP_ERROR_CHECK(err_code);
+
     // enable sd to enable pwr mgmt
     err_code = nrf_sdh_enable_request();
     APP_ERROR_CHECK(err_code);
@@ -289,11 +295,6 @@ int main(void) {
     ble_adv_start();
 
     // cache_clean(); //FOR TESTING
-
-    err_code = settings_init();
-    // we ignore error here, cause flash may not be presented or settings.bin did not exist
-    NRF_LOG_INFO("settings init: %d", err_code);
-    // APP_ERROR_CHECK(err_code);
 
     uint32_t wakeup_reason = check_wakeup_src();
 
@@ -310,6 +311,16 @@ int main(void) {
 
     mui_t *p_mui = mui();
     mui_init(p_mui);
+
+    // A control plane init failure happens inside ble_init(), before the screen exists,
+    // so the CP module can not show it itself. Paint it now: the fault is on the screen
+    // for a few seconds at boot, then the launcher takes the screen over and the device
+    // keeps running without the control plane. The error text stays in the RTT log.
+    const char *cp_error = p_settings->pixlink_enabled ? ble_control_plane_init_error() : "";
+    if (cp_error[0] != '\0') {
+        mui_panic(p_mui, (char *)cp_error);
+        nrf_delay_ms(3000);
+    }
 
     mini_app_launcher_t *p_launcher = mini_app_launcher();
     mini_app_launcher_init(p_launcher, wakeup_reason);

@@ -507,7 +507,7 @@ This application allows to configure the device working settings, the applicatio
 
 |   |
 | ------------ |
-| Version []<BR>Language []<BR>Auto Storage []<BR>Backlight / OLED Brightness []<BR>Flip Display []<BR>Swap Buttons []<BR>Menu Animation []<BR>LiPO Battery []<BR>Memory Used []<BR>Fast Resume []<BR>Sleep Timer []<BR>Firmware Update<BR>System Reboot |
+| Version []<BR>Language []<BR>Auto Storage []<BR>Backlight / OLED Brightness []<BR>Flip Display []<BR>Swap Buttons []<BR>PixLink (Always On) []<BR>Menu Animation []<BR>LiPO Battery []<BR>Memory Used []<BR>Fast Resume []<BR>Sleep Timer []<BR>Firmware Update<BR>System Reboot |
 |   |
 
 ## Version
@@ -540,6 +540,8 @@ Enables hibernation of device, allowing a quicker response of the reading of the
 Rotates the whole user interface 180 degrees. Useful when you hold the device rotated, for example to use it right-handed. This only affects the display; combine it with **Swap Buttons** if you also want left/right navigation to follow the rotated view.
 ## Swap Buttons
 Swaps the left and right buttons. Enable this when the device is held rotated, or when you simply prefer mirrored navigation.
+## PixLink (Always On)
+Enables the always-on PixLink BLE control plane, advertised on Pixl.js and AmiLoop. On by default. With it off, only the normal BLE file transfer service is exposed; button control is entered only by PixLink command `0x02`, so it is unavailable while PixLink is off. Requires a reboot to apply. See [PixLink protocol](05+2-ble_protocol_extra.md).
 ## Sleep Timeout
 Set the time when the device go to sleep after the last user input or amiibo read.
 ## App Management

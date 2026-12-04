@@ -85,6 +85,7 @@
 #include "ble_main.h"
 #include "df_core.h"
 #include "nrf_pwr_mgmt.h"
+#include "settings.h"
 
 #include "app_scheduler.h"
 
@@ -278,7 +279,9 @@ static void services_init(void) {
     err_code = ble_nus_init(&m_nus, &nus_init);
     APP_ERROR_CHECK(err_code);
 
-    ble_control_plane_init();
+    if (settings_get_data()->pixlink_enabled) {
+        ble_control_plane_init();
+    }
 }
 
 /**@brief Function for handling an event from the Connection Parameters Module.

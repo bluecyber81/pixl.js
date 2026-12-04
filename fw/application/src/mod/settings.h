@@ -36,6 +36,7 @@ typedef struct {
     bool no_sleep_mode; // don't enter sleep mode while emulating a card (all modes) or in BLE transfer mode
     bool flip_display;  // rotate the UI 180 degrees (for right-handed use)
     bool swap_buttons;  // swap left/right buttons (to match a flipped/rotated device)
+    bool pixlink_enabled; // always-on PixLink BLE control plane; reboot to apply
 } settings_data_t;
 
 int32_t settings_init();

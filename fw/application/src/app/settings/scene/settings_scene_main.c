@@ -22,6 +22,7 @@ enum settings_main_menu_t {
     SETTINGS_MAIN_MENU_ANIM_ENABLED,
     SETTINGS_MAIN_MENU_FLIP_DISPLAY,
     SETTINGS_MAIN_MENU_SWAP_BUTTONS,
+    SETTINGS_MAIN_MENU_PIXLINK,
     SETTINGS_MAIN_MENU_GO_SLEEP,
     SETTINGS_MAIN_MENU_DFU,
     SETTINGS_MAIN_MENU_REBOOT,
@@ -134,6 +135,11 @@ static void settings_scene_main_list_view_on_selected(mui_list_view_event_t even
         settings_scene_main_reload(app);
         break;
 
+    case SETTINGS_MAIN_MENU_PIXLINK:
+        p_settings->pixlink_enabled = !p_settings->pixlink_enabled;
+        settings_scene_main_reload(app);
+        break;
+
     case SETTINGS_MAIN_MENU_APP_MANAGEMENT:
         mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, SETTINGS_SCENE_APP_MANAGEMENT);
         break;
@@ -222,6 +228,10 @@ static void settings_scene_main_reload(void *user_data) {
     mui_list_view_add_item_ext(app->p_list_view, 0xe1c8, _T(APP_SET_SWAP_BUTTONS),
                                p_settings->swap_buttons ? _T(ON_F) : _T(OFF_F),
                                (void *)SETTINGS_MAIN_MENU_SWAP_BUTTONS);
+
+    mui_list_view_add_item_ext(app->p_list_view, 0xe1c8, _T(APP_SET_PIXLINK),
+                               p_settings->pixlink_enabled ? _T(ON_F) : _T(OFF_F),
+                               (void *)SETTINGS_MAIN_MENU_PIXLINK);
 
     mui_list_view_add_item_ext(app->p_list_view, 0xe1dc, _T(APP_SET_ANIM),
                                p_settings->anim_enabled ? _T(ON_F) : _T(OFF_F),

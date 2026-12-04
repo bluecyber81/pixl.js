@@ -2,6 +2,7 @@
 #include "app_scheduler.h"
 #include "ble.h"
 #include "nrf_sdh_ble.h"
+#include "nrf_pwr_mgmt.h"
 #include "nrf_log.h"
 #include "nrf_gpio.h"
 #include "mui_input.h"
@@ -14,19 +15,27 @@
 #include <stdio.h>
 #include <string.h>
 
+/**@brief Init failure text; empty when the control plane came up. */
+static char m_init_error[64] = {0};
+
 #define CP_CHECK(call)                                                             \
     do {                                                                           \
         ret_code_t err_ = (call);                                                  \
         if (err_ != NRF_SUCCESS) {                                                 \
-            char m_[64];                                                           \
-            snprintf(m_, sizeof(m_), "CP ERR %u line %u", (unsigned)err_,          \
-                     (unsigned)__LINE__);                                          \
-            NRF_LOG_ERROR("control plane init failed: %u at line %u", err_,        \
-                          (unsigned)__LINE__);                                     \
-            mui_panic(mui(), m_);                                                  \
-            nrf_delay_ms(3000);                                                    \
+            snprintf(m_init_error, sizeof(m_init_error), "CP ERR %u line %u",       \
+                     (unsigned)err_, (unsigned)__LINE__);                           \
+            NRF_LOG_ERROR("control plane init failed: %u at line %u", err_,         \
+                          (unsigned)__LINE__);                                      \
             return;                                                                \
         }                                                                          \
+    } while (0)
+
+/**@brief Like CP_CHECK, but for a failure that has no SoftDevice error code. */
+#define CP_FAIL(msg)                                                               \
+    do {                                                                           \
+        snprintf(m_init_error, sizeof(m_init_error), "%s", (msg));                 \
+        NRF_LOG_ERROR("control plane init failed: %s", (msg));                     \
+        return;                                                                    \
     } while (0)
 
 #define CP_FLAG_HEADER_VALID 0x01 /**< The 4 byte packet header was present and valid. */
@@ -41,13 +50,14 @@ typedef struct {
     uint8_t cmd;   /**< Command id as received. */
     uint8_t flags; /**< CP_FLAG_* bits. */
     uint8_t btn;   /**< Button states, bit0 = A, bit1 = B, bit2 = C. */
+    uint8_t epoch; /**< Low byte of the connection epoch the command arrived on. */
 } cp_event_t;
 
 static volatile ble_cp_mode_t m_mode = BLE_CP_MODE_IDLE;
-static uint16_t m_service_handle = BLE_CONN_HANDLE_INVALID;
-static uint16_t m_tx_char_handle = BLE_CONN_HANDLE_INVALID;
-static uint16_t m_rx_char_handle = BLE_CONN_HANDLE_INVALID;
-static uint16_t m_rx_cccd_handle = BLE_CONN_HANDLE_INVALID;
+static uint16_t m_service_handle = BLE_GATT_HANDLE_INVALID;
+static uint16_t m_tx_char_handle = BLE_GATT_HANDLE_INVALID;
+static uint16_t m_rx_char_handle = BLE_GATT_HANDLE_INVALID;
+static uint16_t m_rx_cccd_handle = BLE_GATT_HANDLE_INVALID;
 
 /* Written by the SoftDevice IRQ, read by the main loop. */
 static volatile uint16_t m_conn_handle = BLE_CONN_HANDLE_INVALID;
@@ -162,19 +172,24 @@ static void cp_post_flush_event(void) {
  * @brief Send a response.
  *
  * Main loop context only, the response queue is owned by the main loop.
+ *
+ * @param cmd    Command id to echo.
+ * @param status Status code to report.
+ * @param epoch  Connection epoch the command arrived on, the response is
+ *               dropped when the peer changed in the meantime.
  */
-static void cp_respond(uint8_t cmd, uint8_t status) {
+static void cp_respond(uint8_t cmd, uint8_t status, uint8_t epoch) {
     // Read the handle before the epoch: the IRQ bumps the epoch before it
     // writes the new handle, so a connection change is always visible in the
     // epoch and the response is not sent to the new connection.
     uint16_t conn_handle = m_conn_handle;
-    uint32_t epoch = m_conn_epoch;
+    uint32_t current_epoch = m_conn_epoch;
     if (conn_handle == BLE_CONN_HANDLE_INVALID || !m_notify_enabled) {
         NRF_LOG_DEBUG("CP: resp dropped");
         return;
     }
-    if (epoch != m_conn_epoch) {
-        // The connection was replaced between the two reads, the response
+    if ((uint8_t)current_epoch != epoch) {
+        // The peer changed since the command was received, the response
         // belongs to the old peer, the new peer must not get it.
         NRF_LOG_WARNING("CP: resp dropped, conn changed");
         return;
@@ -185,19 +200,19 @@ static void cp_respond(uint8_t cmd, uint8_t status) {
     if (err_code == NRF_ERROR_RESOURCES) {
         // The notify queue is full, keep the response and send it as soon as a
         // notification transmission completes.
-        if (epoch != m_conn_epoch) {
+        if (m_conn_epoch != current_epoch) {
             // The connection was replaced while the response was created, drop it.
             NRF_LOG_WARNING("CP: resp dropped, conn changed");
             return;
         }
         if (m_pending_count < CP_PENDING_MAX) {
-            if (m_pending_count > 0 && m_pending_epoch != epoch) {
+            if (m_pending_count > 0 && m_pending_epoch != current_epoch) {
                 // The connection was replaced, the queued responses are stale.
                 NRF_LOG_WARNING("CP: drop %u stale resp", (unsigned)m_pending_count);
                 m_pending_count = 0;
             }
             if (m_pending_count == 0) {
-                m_pending_epoch = epoch;
+                m_pending_epoch = current_epoch;
             }
             memcpy(m_pending[m_pending_count], resp, CP_RESP_LEN);
             m_pending_count++;
@@ -288,31 +303,31 @@ static void handle_command(const cp_event_t *evt) {
     switch (evt->cmd) {
     case BLE_CP_CMD_ENTER_FILE_TRANSFER: {
         if (!(evt->flags & CP_FLAG_HEADER_VALID)) {
-            cp_respond(evt->cmd, BLE_CP_STATUS_ERROR);
+            cp_respond(evt->cmd, BLE_CP_STATUS_ERROR, evt->epoch);
             return;
         }
         if (m_mode == BLE_CP_MODE_FILE_TRANSFER) {
-            cp_respond(evt->cmd, BLE_CP_STATUS_INVALID_TRANSITION);
+            cp_respond(evt->cmd, BLE_CP_STATUS_INVALID_TRANSITION, evt->epoch);
             return;
         }
         // The launcher kills the current app, which may reset the CP mode, so set the
         // mode after the launch.
         mini_app_launcher_run(mini_app_launcher(), MINI_APP_ID_BLE);
         ble_control_plane_set_mode(BLE_CP_MODE_FILE_TRANSFER);
-        cp_respond(evt->cmd, BLE_CP_STATUS_OK);
+        cp_respond(evt->cmd, BLE_CP_STATUS_OK, evt->epoch);
     } break;
 
     case BLE_CP_CMD_ENTER_CONTROL: {
         if (!(evt->flags & CP_FLAG_HEADER_VALID)) {
-            cp_respond(evt->cmd, BLE_CP_STATUS_ERROR);
+            cp_respond(evt->cmd, BLE_CP_STATUS_ERROR, evt->epoch);
             return;
         }
         if (m_mode == BLE_CP_MODE_CONTROL) {
-            cp_respond(evt->cmd, BLE_CP_STATUS_INVALID_TRANSITION);
+            cp_respond(evt->cmd, BLE_CP_STATUS_INVALID_TRANSITION, evt->epoch);
             return;
         }
         ble_control_plane_set_mode(BLE_CP_MODE_CONTROL);
-        cp_respond(evt->cmd, BLE_CP_STATUS_OK);
+        cp_respond(evt->cmd, BLE_CP_STATUS_OK, evt->epoch);
     } break;
 
     case BLE_CP_CMD_BUTTON_STATE: {
@@ -327,7 +342,7 @@ static void handle_command(const cp_event_t *evt) {
     } break;
 
     default:
-        cp_respond(evt->cmd, BLE_CP_STATUS_UNKNOWN_CMD);
+        cp_respond(evt->cmd, BLE_CP_STATUS_UNKNOWN_CMD, evt->epoch);
         break;
     }
 }
@@ -339,8 +354,15 @@ static void cp_event_handler(void *p_event_data, uint16_t event_size) {
 }
 
 static void schedule_command(const uint8_t *data, uint16_t len) {
+    // A command from the host counts as activity, the same as NUS traffic, so
+    // an active PixLink session does not fall asleep between the commands.
+    nrf_pwr_mgmt_feed();
+
     cp_event_t evt = {0};
     evt.cmd = data[0];
+    // The epoch of the peer that sent the command, the response is dropped if
+    // the peer changed before the main loop handles the command.
+    evt.epoch = (uint8_t)m_conn_epoch;
     if (len >= 4 && data[1] == 0x00 && data[2] == 0x00 && data[3] == 0x00) {
         evt.flags |= CP_FLAG_HEADER_VALID;
     }
@@ -360,9 +382,14 @@ static void schedule_command(const uint8_t *data, uint16_t len) {
             // away. The response queue belongs to the main loop, so it must not
             // be touched from here, the notification is sent directly instead.
             uint16_t conn_handle = m_conn_handle;
+            uint32_t current_epoch = m_conn_epoch;
             uint8_t resp[CP_RESP_LEN] = {evt.cmd, BLE_CP_STATUS_ERROR, 0x00, 0x00};
             if (conn_handle == BLE_CONN_HANDLE_INVALID || !m_notify_enabled) {
                 NRF_LOG_ERROR("CP: error resp dropped, no connection");
+            } else if ((uint8_t)current_epoch != evt.epoch) {
+                // The peer changed since the command arrived, the error
+                // response belongs to the old peer.
+                NRF_LOG_WARNING("CP: error resp dropped, conn changed");
             } else {
                 ret_code_t notify_err = cp_notify(conn_handle, resp, (uint16_t)sizeof(resp));
                 if (notify_err != NRF_SUCCESS) {
@@ -374,6 +401,9 @@ static void schedule_command(const uint8_t *data, uint16_t len) {
 }
 
 static void on_ble_evt(ble_evt_t const *p_ble_evt, void *p_context) {
+    if (!m_cp_ready) {
+        return;
+    }
     switch (p_ble_evt->header.evt_id) {
     case BLE_GAP_EVT_CONNECTED: {
         // Bump the epoch before the handle is written: a reader that takes the
@@ -444,6 +474,9 @@ void ble_control_plane_set_mode(ble_cp_mode_t mode) {
 uint8_t ble_control_plane_in_control_mode(void) { return m_mode == BLE_CP_MODE_CONTROL; }
 uint8_t ble_control_plane_uuid_type(void) { return m_cp_ready ? m_base_uuid_type : BLE_UUID_TYPE_UNKNOWN; }
 
+/**@brief Empty string when the control plane came up, else the failure text ("CP ERR ..."). */
+const char *ble_control_plane_init_error(void) { return m_init_error; }
+
 void ble_control_plane_init(void) {
     ret_code_t err_code;
     ble_uuid128_t base_uuid = BLE_CONTROL_PLANE_BASE_UUID;
@@ -462,6 +495,9 @@ void ble_control_plane_init(void) {
     BLE_GAP_CONN_SEC_MODE_SET_OPEN(&attr_md.read_perm);
     BLE_GAP_CONN_SEC_MODE_SET_OPEN(&attr_md.write_perm);
     attr_md.vloc = BLE_GATTS_VLOC_STACK;
+    // The command and the response length are not fixed, the SoftDevice needs
+    // the variable length flag to accept any length up to max_len.
+    attr_md.vlen = 1;
     char_md.char_props.write = 1;
     char_md.char_props.write_wo_resp = 1;
     attr_char_value.p_uuid = &char_uuid;
@@ -477,10 +513,14 @@ void ble_control_plane_init(void) {
     memset(&attr_char_value, 0, sizeof(attr_char_value));
     ble_uuid_t rx_uuid = {0x0003, m_base_uuid_type};
     ble_gatts_attr_md_t cccd_md = {0};
+    // The SoftDevice requires the CCCD to be readable (no security) and writable.
+    BLE_GAP_CONN_SEC_MODE_SET_OPEN(&cccd_md.read_perm);
     BLE_GAP_CONN_SEC_MODE_SET_OPEN(&cccd_md.write_perm);
     cccd_md.vloc = BLE_GATTS_VLOC_STACK;
     BLE_GAP_CONN_SEC_MODE_SET_OPEN(&attr_md.read_perm);
+    BLE_GAP_CONN_SEC_MODE_SET_OPEN(&attr_md.write_perm);
     attr_md.vloc = BLE_GATTS_VLOC_STACK;
+    attr_md.vlen = 1;
     char_md.char_props.notify = 1;
     char_md.p_cccd_md = &cccd_md;
     attr_char_value.p_uuid = &rx_uuid;
@@ -491,6 +531,9 @@ void ble_control_plane_init(void) {
     CP_CHECK(err_code);
     m_rx_char_handle = handles.value_handle;
     m_rx_cccd_handle = handles.cccd_handle;
+    if (m_rx_cccd_handle == BLE_GATT_HANDLE_INVALID) {
+        CP_FAIL("CP ERR no CCCD");
+    }
 
     m_cp_ready = 1;
     NRF_SDH_BLE_OBSERVER(m_cp_observer, 3, on_ble_evt, NULL);

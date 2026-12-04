@@ -22,6 +22,18 @@ advertising data). In the amiibolink modes the advertisement is full, so the ser
 advertised there, but it still exists on the connection. It is never disabled by entering
 file transfer or control mode; only the active mode changes.
 
+The device only answers BLE while it is awake: after the sleep timeout it enters standby,
+the radio stops advertising, so wake it with a button press before scanning. The timeout is
+the *Sleep Timeout* value in the Settings app (30 s by default; 15 s, 30 s, 45 s, 1 min,
+2 min, 3 min, or off). While a BLE link is up the device uses a fixed 3 min timeout instead
+of that value, so a link that stays idle for 3 minutes puts the device into standby and
+drops the link; when the link drops, the *Sleep Timeout* value that was active when the link
+was established applies again. With *No Sleep While Emulating* enabled the device stays awake
+while a BLE link is up or while it emulates a card. BLE traffic, PixLink commands included,
+resets the idle timer while it flows, but an idle session still sleeps; to keep a long-lived
+session alive, change *Settings -> Sleep Timeout* to off or to a longer value while the link
+is up (the change applies immediately) or keep the link busy.
+
 All responses are sent as notifications on Control RX (`7e400003`). The host must subscribe
 to that characteristic (enable notifications) before sending commands, otherwise the device
 has nowhere to send the answer and drops it.
@@ -180,7 +192,7 @@ while not in control mode, or with a malformed packet, is ignored without any an
 
 ## Notes
 
-- PixLink is always on; mode state is held in RAM and resets on reboot.
+- PixLink is always on by default; it can be disabled in Settings (reboot required). Mode state is held in RAM and resets on reboot.
 - Only one client should drive control mode at a time; concurrent writers are not
   arbitrated.
 - Non-zero values mean pressed; the host is responsible for debouncing if needed.
