@@ -96,7 +96,7 @@ self.addEventListener('message',event=>{
   const request=event.data,port=event.ports?.[0];
   if(!port||request?.scope!=='allmiibo-local-package-management'||request.protocol!==2)return;
   let allowed=false;
-  try{const source=new URL(event.source?.url),starter=new URL('../',root);allowed=source.origin===root.origin&&[starter.pathname,starter.pathname+'index.html'].includes(source.pathname);}catch{}
+  try{const source=new URL(event.source?.url),starter=new URL('../',root);allowed=source.origin===root.origin&&[starter.pathname,starter.pathname+'index.html',starter.pathname+'importer.html'].includes(source.pathname);}catch{}
   if(!allowed){port.postMessage({ok:false,error:'Speicherverwaltung nur über die Handy-Startseite.'});return;}
   event.waitUntil(locked(async()=>{
     try{const result=request.action==='list'?await packageSnapshot():request.action==='delete'?await deletePackage(request):null;if(!result)throw new Error('Unbekannte Speicheraktion.');port.postMessage({ok:true,result});}
