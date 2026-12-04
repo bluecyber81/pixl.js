@@ -101,7 +101,7 @@ static const char *amiibo_view_usage(const amiibo_view_t *view, char *translated
     const db_link_t *link = get_link_by_id(game, head, tail);
     if (!link) return "";
     const db_notes_t *notes = &db_usage_notes[db_link_note_index(link)];
-    if (isChineseLanguage()) return notes->cn;
+    if (isChineseLanguage()) return db_note_cn(notes);
     return getLanguage() == LANGUAGE_DE_DE ? amiibo_usage_de(notes->en, translated, AMIIBO_USAGE_DE_BUFFER_BYTES) : notes->en;
 }
 

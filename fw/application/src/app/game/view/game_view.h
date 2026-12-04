@@ -24,7 +24,6 @@ typedef int(*game_run_t)(void);
     mui_view_t* p_view;
     game_view_event_cb event_cb;
     game_run_t game_run;
-    uint8_t running;
     void* user_data;
 } ;
 

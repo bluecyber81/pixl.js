@@ -8,6 +8,7 @@
       <button type="button" :disabled="!canExport" @click="exportSnapshot">{{ t.export }}</button>
     </div>
     <p class="overview-state" role="status">{{ statusLabel }}</p>
+    <LcdHardwareEvidence :de="de" />
     <div v-if="activeProgress" class="read-progress">
       <progress :value="activeProgress.completed" :max="activeProgress.total" :aria-label="t.progress"></progress>
       <p class="read-time"><span>{{ t.elapsed }} {{ formatReadDuration(timing.elapsedSeconds) }}</span>
@@ -17,20 +18,22 @@
     </div>
     <p v-if="startedAt" class="snapshot-time">{{ t.started }}: <time :datetime="startedAt">{{ displayTime(startedAt) }}</time><template v-if="completedAt"> · {{ t.completed }}: <time :datetime="completedAt">{{ displayTime(completedAt) }}</time></template></p>
     <details v-if="validSnapshot" class="build-reference">
-      <summary>{{ pick('Geräteangaben und Testpaket-Referenz', 'Device report and test package reference') }}</summary>
+      <summary>{{ unsignedFirmware ? pick('Geräteangaben und Firmware-Referenz', 'Device report and firmware reference') : pick('Geräteangaben und Paket-Referenz', 'Device report and package reference') }}</summary>
       <dl class="detail-values">
         <div><dt>{{ pick('Ausgelesene Version / Anwendungszähler', 'Reported version / application counter') }}</dt><dd>{{ buildIdentity.observed.firmwareVersion || '—' }} / {{ number(buildIdentity.observed.applicationCounter) }}</dd></div>
-        <div v-if="buildIdentity.packageReference"><dt>{{ pick('Paketreferenz', 'Package reference') }}</dt><dd>{{ buildIdentity.packageReference.firmwareVersion }} / {{ buildIdentity.packageReference.applicationCounter }} · {{ buildIdentity.packageReference.board }}</dd></div>
+        <div v-if="buildIdentity.packageReference"><dt>{{ referenceLabel }}</dt><dd>{{ buildIdentity.packageReference.firmwareVersion }} / {{ buildIdentity.packageReference.applicationCounter }} · {{ buildIdentity.packageReference.board }}</dd></div>
         <div><dt>{{ pick('Vergleich der Angaben', 'Comparison of reported values') }}</dt><dd>{{ referenceRelation }}</dd></div>
-        <div v-if="buildIdentity.packageReference"><dt>SourceID · {{ pick('Paketreferenz', 'package reference') }}</dt><dd>{{ buildIdentity.packageReference.sourceId }}</dd></div>
-        <div v-if="buildIdentity.packageReference"><dt>App-BIN SHA-256 · {{ pick('Paketreferenz', 'package reference') }}</dt><dd>{{ buildIdentity.packageReference.applicationBinSha256 }}</dd></div>
+        <div v-if="buildIdentity.packageReference"><dt>SourceID · {{ unsignedFirmware ? pick('Firmwarebau', 'firmware build') : pick('Paketreferenz', 'package reference') }}</dt><dd>{{ buildIdentity.packageReference.sourceId }}</dd></div>
+        <div v-if="buildIdentity.packageReference"><dt>App-BIN SHA-256 · {{ unsignedFirmware ? pick('Firmwarebau', 'firmware build') : pick('Paketreferenz', 'package reference') }}</dt><dd>{{ buildIdentity.packageReference.applicationBinSha256 }}</dd></div>
+        <div v-for="row in sourceRows" :key="row.label"><dt>{{ row.label }}</dt><dd><a v-if="row.url" :href="row.url" target="_blank" rel="noopener noreferrer">{{ row.value }}</a><template v-else>{{ row.value }}</template></dd></div>
       </dl>
-      <p v-if="buildIdentity.packageReference?.ownerReport">{{ pick('Am 17.11.2026 bestätigte ein Besitzer, dass DE3.84 / App657 auf seinem LCD mit Z21 im praktischen Einsatz funktioniert. Die Wiederaufnahme eines unterbrochenen Handy-Updates wurde nicht einzeln dokumentiert.', 'On 17 November 2026 an owner reported successful practical use of DE3.84 / App657 on their LCD with Z21. Resuming an interrupted phone update was not documented separately.') }} <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.84-lcd-test1">{{ pick('Testrelease', 'Test release') }}</a></p>
-      <p v-else-if="buildIdentity.packageReference?.hardwareAcceptance === 'pending'">{{ pick('Die Hardwareprüfung dieser Paketreferenz steht aus.', 'Hardware acceptance for this package reference is pending.') }}</p>
+      <p v-if="ownerEvidenceText">{{ ownerEvidenceText }}</p>
+      <p v-else-if="buildIdentity.packageReference?.hardwareAcceptance === 'pending'">{{ unsignedFirmware ? pick('Die Geräteprüfung dieser Firmwarefassung steht aus.', 'Device acceptance for this firmware build is pending.') : pick('Die Hardwareprüfung dieser Paketreferenz steht aus.', 'Hardware acceptance for this package reference is pending.') }}</p>
       <p v-if="buildIdentity.packageReference?.hardwareAcceptance === 'startup-and-system-readback-on-one-lcd'">{{ pick('Auf einem LCD bestätigt: App-Start, Bootbereich und S112 7.3.0. Der Gerätetest zur Wiederaufnahme eines unterbrochenen Handy-Updates steht aus.', 'One LCD confirmed application startup, the boot region and S112 7.3.0. Recovery from an interrupted phone update still awaits an on-device test.') }}</p>
       <p v-if="buildIdentity.packageReference?.hardwareAcceptance === 'owner-reported-flash-and-initial-operation'">{{ pick('Der Besitzer meldet, dass das geflashte LCD-Gerät läuft. Die Wiederaufnahme nach einem unterbrochenen Android-Update ist am Gerät noch offen.', 'The owner reports that the LCD device runs after flashing. Recovery after an interrupted Android update still awaits a device test.') }}</p>
       <p v-if="buildIdentity.packageReference?.hardwareAcceptance === 'first-device-run-reported'">{{ pick('Ein erster Gerätelauf ist bestätigt. Die vollständige Funktionsprüfung steht aus.', 'An initial device test was reported. Full functional testing is pending.') }}</p>
-      <p class="scope-note">{{ pick('Signiertes Anwendungsupdate. Der Hash der laufenden App ist ungemessen. Gleiche Version und gleicher Zähler beweisen keine identischen Programmbytes. Keine eindeutige Gerätekennung im Export.', 'Signed application update. The hash of the running application is unmeasured. Matching version and counter do not prove identical application bytes. No unique device identifier is exported.') }}</p>
+      <p v-if="unsignedFirmware" class="scope-note">{{ pick('Für diesen Firmwarebau ist noch kein signiertes Update-Paket hinterlegt. Der Hash der laufenden App ist ungemessen. Gleiche Version und gleicher Zähler beweisen keine identischen Programmbytes. Keine eindeutige Gerätekennung im Export.', 'No signed update package is registered for this firmware build yet. The hash of the running application is unmeasured. Matching version and counter do not prove identical application bytes. No unique device identifier is exported.') }}</p>
+      <p v-else class="scope-note">{{ pick('Signiertes Anwendungsupdate. Der Hash der laufenden App ist ungemessen. Gleiche Version und gleicher Zähler beweisen keine identischen Programmbytes. Keine eindeutige Gerätekennung im Export.', 'Signed application update. The hash of the running application is unmeasured. Matching version and counter do not prove identical application bytes. No unique device identifier is exported.') }}</p>
     </details>
     <div class="diagnostic-grid" :aria-busy="loading">
       <article v-for="card in cards" :key="card.id" class="diagnostic-card" :class="'state-' + card.state" :data-section="card.id">
@@ -62,7 +65,9 @@
 import { storageCleanupPresentation } from '../lib/device-storage-display.js';
 import { computed } from 'vue';
 import IdentifierCopy from './IdentifierCopy.vue';
+import LcdHardwareEvidence from './LcdHardwareEvidence.vue';
 import { diagnosticBuildIdentity } from '../lib/firmware-build-reference.js';
+import { firmwareSourceRows, firmwareOwnerEvidenceText } from '../lib/firmware-reference-presentation.js';
 import { normalizeRuntimeDiagnostics, memorySampleEvidenceKey } from '../lib/device-info.js';
 import { infoEnglish, infoGerman } from '../i18n/info.js';
 import { readTimeEstimate, formatReadDuration } from '../lib/read-time-estimate.js';
@@ -70,8 +75,12 @@ import { diagnosticSectionKeys, normalizeDiagnosticSectionData, normalizeStorage
 import { normalizeBuildDiagnostics, buildDiagnosticBoard } from '../lib/lcd-build-diagnostics.js';
 import { normalizeFlashDiagnostics, flashManufacturer, hexByte, supportsFlashDiagnostics } from '../lib/flash-diagnostics.js';
 import { normalizeBootDiagnostics, formatHexWord } from '../lib/boot-diagnostics.js';
-import { formatBatteryVoltage, normalizePowerDiagnostics } from '../lib/power-diagnostics.js';
-import { normalizeStartupDiagnostics, startupDiagnosticRows, startupDiagnosticsText, startupStorageIntervals, startupMountPresentation } from '../lib/startup-diagnostics.js';
+import { formatBatteryVoltage, normalizePowerDiagnostics, formatSamplingSkipPercent } from '../lib/power-diagnostics.js';
+import { derivePowerProvenance, powerProvenancePresentation } from '../lib/power-provenance.js';
+import { supportsStagedGroupProfile, normalizeStagedGroupProfile } from '../lib/staged-group-profile.js';
+import { supportsGroupCopyProfile, normalizeGroupCopyProfile } from '../lib/group-copy-profile.js';
+import { summarizeGroupStorage } from '../lib/group-storage-summary.js';
+import { normalizeStartupDiagnostics, startupDiagnosticRows, startupDiagnosticsText, startupStorageIntervals, startupMountPresentation, supportsWriteProfileDiagnostics, normalizeWriteProfileDiagnostics } from '../lib/startup-diagnostics.js';
 import { normalizeMenuDiagnostics, normalizeMtuDiagnostics, normalizeUiDiagnostics, supportsMenuDiagnostics } from '../lib/device-extra-diagnostics.js';
 
 const props = defineProps({
@@ -112,6 +121,10 @@ const t = computed(() => ({
   events: { press: pick('Drücken', 'Press'), release: pick('Loslassen', 'Release'), short: pick('Kurz', 'Short'), long: pick('Lang', 'Long'), repeat: pick('Wiederholt', 'Repeat') },
 }));
 const buildIdentity = computed(() => diagnosticBuildIdentity({firmwareVersion: props.firmwareVersion, boot: validSnapshot.value?.sections.boot?.data, build:validSnapshot.value?.sections.build?.data}));
+const unsignedFirmware = computed(() => buildIdentity.value.packageReference?.artifactStatus === 'unsigned-application');
+const referenceLabel = computed(() => unsignedFirmware.value ? pick('Firmwarebau', 'Firmware build') : pick('Paketreferenz', 'Package reference'));
+const sourceRows = computed(() => firmwareSourceRows(buildIdentity.value.packageReference, de.value));
+const ownerEvidenceText = computed(() => firmwareOwnerEvidenceText(buildIdentity.value.packageReference, de.value));
 const referenceRelation = computed(() => ({
   'no-package-reference': pick('Für diese OLED-Version ist keine Paketreferenz hinterlegt.', 'No package reference is available for this OLED version.'),
   unknown: pick('Version nicht erfasst', 'Version not recorded'),
@@ -167,6 +180,13 @@ const runtime = data => ({
     [pick('Letzte lokale BLE-Ursache / HCI', 'Last local BLE cause / HCI'), `${number(data.lastLocalBleCause)} / ${number(data.lastHciReason)}`],
     [pick('VFS-Fehlerzähler / letzter Code', 'VFS error count / last code'), `${number(data.vfsErrors)} / ${signed(data.lastVfsError)}`],
     [pick('Letzter VFS-Befehl', 'Last VFS command'), number(data.lastVfsCommand)],
+    ...(data.vfsOperation?[
+      [pick('VFS-Sitzung / Operationszähler','VFS session / operation counter'),`${number(data.vfsOperation.sessionGeneration)} / ${number(data.vfsOperation.operationCount)}`],
+      [pick('Gebundener Fehler: Sitzung / Operation / Anfragechunk','Bound error: session / operation / request chunk'),data.vfsOperation.lastError?.bound?`${data.vfsOperation.lastError.sessionGeneration} / ${data.vfsOperation.lastError.operation} / ${data.vfsOperation.lastError.requestChunk}`:pick('Keine gültige Anfragebindung','No valid request binding')],
+      [pick('Fehlercode / zugehöriges Kommando','Error code / associated command'),data.vfsOperation.lastError?`${signed(data.vfsOperation.lastError.code)} / ${number(data.vfsOperation.lastError.opcode)}`:pick('Kein instrumentierter Fehler','No instrumented error')],
+      [pick('Fehler gehört zur aktuellen VFS-Sitzung','Error belongs to current VFS session'),data.vfsOperation.lastError?.bound?yesNo(data.vfsOperation.lastError.belongsToCurrentSession):t.value.absent],
+      [pick('VFS-Zähler gesättigt','VFS counters saturated'),yesNo(data.vfsOperation.countersSaturated)],
+    ]:[]),
   ],
   note: pick('Seit Geräteneustart. Stichproben können Spitzen übersehen; der Heap ist nur ein Teil des Chip-RAMs. Reservierter Stack ist kein gemessener freier Stack. VFS-Zähler können auch abgelehnte Anfragen enthalten.', 'Since device restart. Samples may miss peaks; the heap is only part of chip RAM. Reserved stack is not measured free stack. VFS counts may include rejected requests.'),
 });
@@ -199,14 +219,29 @@ function boot(data) {
     note: pick('Die gespeicherten Zähler sind keine bestätigten Codeversionen. Der Fingerabdruck ist weder Sicherung noch Nachweis der Platinenkompatibilität.', 'Stored counters are not confirmed code versions. The fingerprint is neither a backup nor proof of board compatibility.'),
   };
 }
-const power = data => ({
-  summary: [[pick('Gespeicherte Batteriespannung', 'Cached battery voltage'), formatBatteryVoltage(data.batteryMillivolts, props.locale) ?? t.value.absent],
-    [pick('Eingestellte Ruhezeit', 'Configured sleep time'), data.sampleCollected ? `${number(data.configuredSleepSeconds)} s` : t.value.absent]],
+const power = data => {
+  const sections=validSnapshot.value?.sections;
+  const context=derivePowerProvenance(data,{firmwareVersion:props.firmwareVersion,
+    boot:sections?.boot?.data,build:sections?.build?.data,recovery:sections?.storage?.data?.recovery});
+  const presentation=powerProvenancePresentation(context,props.locale);
+  return {
+  summary: [[presentation.voltageLabel, formatBatteryVoltage(data.batteryMillivolts, props.locale) ?? t.value.absent],
+    [presentation.sleepLabel, data.sampleCollected ? `${number(data.configuredSleepSeconds)} s` : t.value.absent]],
   details: [[pick('Resetregister beim Anwendungsstart', 'Reset register at application start'), hex(data.resetReasonRaw)],
     [pick('Batteriestichprobe vorhanden', 'Battery sample collected'), yesNo(data.sampleCollected)],
-    [pick('LiPo-Modus / Ladeanzeige', 'LiPo mode / charge indication'), `${data.sampleCollected ? yesNo(data.lipoMode) : t.value.absent} / ${data.voltageValid && data.lipoMode ? yesNo(data.chargingActive) : t.value.absent}`]],
-  note: pick('Gespeicherte Register-/Batteriewerte, keine aktuelle USB-Erkennung und kein gesicherter Nachweis der Aufwachursache.', 'Cached register/battery values, not current USB detection or proven wake-cause diagnosis.'),
-});
+    [pick('Alter der Spannungsmessung bei der Geräteabfrage', 'Voltage sample age at device query'),
+      data.schemaVersion < 3 ? pick('Von dieser Firmware nicht gemeldet', 'Not reported by this firmware')
+        : data.sampleAgeMilliseconds == null ? pick('Unbekannt', 'Unknown') : `${data.sampleAgeMilliseconds} ms`],
+    [pick('LiPo-Modus / Ladeanzeige', 'LiPo mode / charge indication'), `${data.sampleCollected ? yesNo(data.lipoMode) : t.value.absent} / ${data.voltageValid && data.lipoMode ? yesNo(data.chargingActive) : t.value.absent}`],
+    [pick('Herkunft der Einstellungen', 'Settings origin'),presentation.settingsLabel],
+    ...(data.sampling ? [[presentation.rawVoltageLabel, formatBatteryVoltage(data.sampling.rawMillivolts, props.locale) ?? t.value.absent],
+      [pick('ADC-Messversuche seit Start', 'ADC attempts since boot'), number(data.sampling.attempts)],
+      [pick('Im Leerlauf ausgelassen', 'Idle samples skipped'), number(data.sampling.idleSkips)],
+      [pick('Anteil ausgelassener Messungen seit Start', 'Share of skipped measurements since boot'), formatSamplingSkipPercent(data, props.locale) ?? t.value.absent],
+      [pick('Fehlgeschlagene Messversuche', 'Failed measurement attempts'), number(data.sampling.failures)]] : [])],
+  note: presentation.note+' '+pick('Gespeicherte Register-/Spannungswerte, keine aktuelle USB-Erkennung und kein gesicherter Nachweis der Aufwachursache. ADC-Zähler sind keine Strom- oder Kapazitätsmessung.', 'Cached register/voltage values, not current USB detection or proven wake-cause diagnosis. ADC counts do not measure current or capacity.'),
+  };
+};
 function drives(data) {
   return { summary: data.length ? data.map(drive => [`${drive.label}:`, drive.status === 0 ? `${bytes(drive.freeBytes)} ${pick('frei von', 'free of')} ${bytes(drive.totalBytes)}` : `${pick('Status', 'Status')} ${number(drive.status)}`]) : [[pick('Laufwerke', 'Drives'), pick('Keine gemeldet', 'None reported')]], details: [],
     note: pick('Freier Dateisystemplatz ist kein freier RAM. Der Stand kann sich nach Schreibzugriffen ändern.', 'Free filesystem space is not free RAM. Values may change after writes.') };
@@ -259,7 +294,7 @@ function mtu(data) {
         [pick('PHY-Anforderung ausstehend', 'PHY request pending'), yesNo(link.phyRequestPending)],
         [pick('Lokale PHY-Anfragen', 'Local PHY requests'), number(link.phyRequestAttempts)],
         [pick('Letztes lokales Anfrageergebnis', 'Last local request result'), link.lastPhyRequestResult === null ? t.value.absent : hex(link.lastPhyRequestResult)],
-        [pick('Letzter PHY-Ereignisstatus', 'Last PHY event status'), link.lastPhyUpdateStatus === null ? t.value.absent : hex(link.lastPhyUpdateStatus)],
+        [pick('Letzter PHY-Ereignisstatus', 'Last PHY event status'), link.lastPhyUpdateStatus === null ? t.value.absent : link.lastPhyUpdateStatus === 42 ? hex(42) + ' · ' + pick('Zeitlicher Konflikt (PHY nicht neu bestätigt)','Procedure collision (PHY not newly confirmed)') : hex(link.lastPhyUpdateStatus)],
       ] : [])],
     note: (data.effectiveAttMtu === null
       ? pick('Für diese Verbindung hat die Firmware keine aktuelle ATT-MTU gemeldet. Die unten angezeigten Grenzen sind Einstellungen für die Verbindung.', 'The firmware reported no current ATT MTU for this connection. The limits below are connection settings.')
@@ -343,8 +378,77 @@ const includeMenu = computed(() => props.loading ? props.progress?.total >= diag
   : validSnapshot.value ? Object.hasOwn(validSnapshot.value.sections, 'menu') : supportsMenuDiagnostics(props.firmwareVersion));
 const includeFlash = computed(() => props.loading ? props.progress?.total >= diagnosticSectionKeys(true, true).length
   : validSnapshot.value ? Object.hasOwn(validSnapshot.value.sections, 'flash') : supportsFlashDiagnostics(props.firmwareVersion));
-const includeBuild = computed(() => props.loading ? props.progress?.total === diagnosticSectionKeys(true,true,true).length
+const includeBuild = computed(() => props.loading ? props.progress?.total >= diagnosticSectionKeys(true,true,true).length
   : validSnapshot.value ? Object.hasOwn(validSnapshot.value.sections,'build') : Boolean(buildDiagnosticBoard(props.firmwareVersion)));
+const includeStagedGroupProfile = computed(() => validSnapshot.value ? Object.hasOwn(validSnapshot.value.sections,'stagedGroupProfile')
+  : supportsStagedGroupProfile(props.firmwareVersion));
+const includeGroupCopyProfile = computed(() => validSnapshot.value ? Object.hasOwn(validSnapshot.value.sections,'groupCopyProfile')
+  : supportsGroupCopyProfile(props.firmwareVersion));
+function groupCopyRows(data) {
+  const sections = props.loading ? activeProgress.value?.sections : validSnapshot.value?.sections;
+  const timing = sections?.stagedGroupProfile;
+  const summary = summarizeGroupStorage(data, timing?.state === 'available' ? timing.data : null);
+  const mode = value => value === 0 ? pick('A · bisherige Planung','A · existing plan')
+    : pick('B · Versuch freigeschaltet','B · experiment enabled');
+  const stateNote = {
+    matched:pick('Kopierzähler und Gerätezeiten haben passende Sequenznummern.', 'Copy counters and device timings have matching sequence numbers.'),
+    changed:pick('Zwischen den Abfragen hat sich die Messfolge geändert. Kopierzähler und Zeiten werden nicht zusammengeführt.', 'The sequence changed between reads. Copy counters and timings are not combined.'),
+    unavailable:pick('Keine passende Gerätezeit verfügbar.', 'No matching device timing is available.'),
+    empty:pick('Seit dem Start noch keine erfolgreiche Gruppe erfasst.', 'No successful group recorded since startup.'),
+  }[summary.timingState];
+  return {
+    summary:[
+      [pick('Aktuelle Gruppenplanung','Current group plan'),mode(data.activeMode)],
+      [pick('Mitkopierte alte Nutzdaten','Old payload copied'),bytes(summary.oldPayloadBytes)],
+      [pick('Frühe Segmentwechsel / erfasste Gruppen','Early shard changes / recorded groups'),`${summary.earlyShardChanges} / ${data.samples.length}`],
+      ...(summary.deviceMilliseconds === null ? [] : [[pick('Gerätezeit dieser Gruppen','Device time for these groups'),`${summary.deviceMilliseconds.toLocaleString(pick('de-DE','en-US'),{maximumFractionDigits:1})} ms`]]),
+    ],
+    details:summary.samples.flatMap(row => [
+      [`#${row.serial} · ${pick('Planung / früher Wechsel','Plan / early change')}`,`${mode(row.mode)} / ${yesNo(row.earlyNewShard)}`],
+      [`#${row.serial} · ${pick('Alteinträge / Altdateien','Old entries / old files')}`,`${row.oldRecords} / ${row.oldFiles}`],
+      [`#${row.serial} · ${pick('Alte Nutzbytes','Old payload bytes')}`,bytes(row.oldPayloadBytes)],
+      [`#${row.serial} · ${pick('Segmente vorher / nachher','Shards before / after')}`,`${row.shardsBefore} / ${row.shardsAfter}`],
+    ]),
+    sampleNote:stateNote,
+    note:pick('Die letzten zwei erfolgreichen Gruppen. Nutzbytes sind keine physischen Flash-Schreibbytes. Freigeschalteter Modus B belegt noch keinen Strategiewechsel. Ordnerfreigabe, Einzeldateien und Nachprüfung gehören nicht zu dieser Gruppenzeit.',
+      'The latest two successful groups. Payload bytes are not physical flash bytes written. Enabling mode B does not establish that the strategy changed. Folder publication, individual files and post-verification are outside this group timing.'),
+  };
+}
+function stagedGroupRows(data) {
+  const ms = ticks => `${(ticks * 1000 / data.ticksPerSecond).toLocaleString(pick('de-DE','en-US'), {maximumFractionDigits: 1})} ms`;
+  const label = row => `#${row.serial} · ${row.members} ${pick('Dateien','files')}`;
+  return {
+    summary: data.samples.length ? data.samples.map(row => [label(row),ms(row.totalTicks)])
+      : [[pick('Erfolgreiche Gruppen','Successful groups'),number(0)]],
+    details: data.samples.flatMap(row => [
+      [`${label(row)} · ${pick('Vorprüfung','Preflight')}`,ms(row.preflightTicks)],
+      [`${label(row)} · ${pick('Validierung und Planung','Validation and planning')}`,ms(row.validationAndPlanTicks)],
+      [`${label(row)} · ${pick('Shard-Aufbau','Shard rebuild')}`,ms(row.rebuildTicks)],
+      [`${label(row)} · ${pick('Manifest-Freigabe','Manifest publish')}`,ms(row.manifestPublishTicks)],
+      [`${label(row)} · ${pick('Nachlauf','After publish')}`,ms(row.afterPublishTicks)],
+      [`${label(row)} · Shard-Sync / Manifest-Sync`,`${ms(row.shardSyncTicks)} / ${ms(row.manifestSyncTicks)}`]
+    ]),
+    note:pick('Die Firmware erfasst die letzten zwei erfolgreichen Speicherabschlüsse. Die Sync-Zeiten sind in den Phasen enthalten.',
+              'The firmware records the latest two successful storage commits. Phase times already include sync.')
+  };
+}
+const includeWriteProfile = computed(() => validSnapshot.value ? Object.hasOwn(validSnapshot.value.sections,'writeProfile')
+  : supportsWriteProfileDiagnostics(props.firmwareVersion));
+function writeProfileRows(data) {
+  const ms = ticks => `${(ticks*1000/data.ticksPerSecond).toFixed(3)} ms`;
+  return {summary:[
+    [pick('Geschützte Gruppen / Dateien','Guarded groups / files'),`${number(data.guardedGroups.successfulCount)} / ${number(data.guardedGroups.units)}`],
+    [pick('Instrumentierte Dateiabschlüsse / Bytes','Instrumented file closes / bytes'),`${number(data.fileCloses.successfulCount)} / ${number(data.fileCloses.units)}`]],
+    details:[['Ticks/s',number(data.ticksPerSecond)],
+      ...[['guardedGroups',pick('Geschützte Gruppen','Guarded groups')],['fileCloses',pick('Dateiabschlüsse','File closes')]].flatMap(([kind,label]) => {
+        const row=data[kind];return [
+          [`${label} · ${pick('gesamt','total')}`,ms(row.totalTicks)],
+          [`${label} · ${pick('Phasen 0–1 / 1–2 / 2–3','phases 0–1 / 1–2 / 2–3')}`,[row.phase01Ticks,row.phase12Ticks,row.phase23Ticks].map(ms).join(' / ')],
+          [`${label} · Shard / Manifest Sync`,[row.shardSyncTicks,row.manifestSyncTicks].map(ms).join(' / ')]];
+      })],
+    note:pick('Kumuliert seit Anwendungsstart: erfolgreiche geschützte Gruppen und instrumentierte Datei-CLOSEs. Staging-Gruppen und small-create sind nicht vollständig erfasst; kein vollständiger Uploadzähler. Phasen und darin enthaltene Synczeiten nicht zum Gesamtwert addieren. 32-Bit-Zähler können überlaufen. Keine Bluetooth-Rundlaufzeit.',
+      'Cumulative since application start: successful guarded groups and instrumented file CLOSEs. Staging groups and small-create are not fully covered; not a complete upload counter. Phases and nested sync times must not be added to the total. 32-bit counters may wrap. Not a Bluetooth round-trip measurement.')};
+}
 function buildRows(data) {
   const fault = data.previousFault;
   const kinds = {'nordic-sdk':'Nordic SDK',hardfault:'HardFault','libc-exit':'libc _exit'};
@@ -355,7 +459,8 @@ function buildRows(data) {
     details:[[pick('Gemeldete SourceID','Reported SourceID'),data.sourceId],
       [pick('SourceID und Board laut Paketreferenz','SourceID and board in reference package'),
         comparison === 'matches-package' ? pick('Passend','Match') : comparison === 'differs-from-package' ? pick('Abweichung','Mismatch') : t.value.absent],
-      ...(fault?.kind === 'nordic-sdk' ? [['SDK ID',hex(fault.sdkId)],['PC',fault.pc === null ? t.value.absent : hex(fault.pc)]] : [])],
+      ...(fault?.kind === 'nordic-sdk' ? [['SDK ID',hex(fault.sdkId)],['PC',fault.pc === null ? t.value.absent : hex(fault.pc)]] : []),
+      ...(fault?.registers?[['CFSR',hex(fault.registers.cfsr)],['HFSR',hex(fault.registers.hfsr)]]:[])],
     note:pick('SourceID und Boardprofil stammen aus der laufenden Firmware. Eine unabhängige Platinenerkennung fehlt. Die Fehlernotiz vom vorigen Lauf enthält keine eigene Buildkennung. Bei Stromverlust kann sie verloren gehen.',
       'The SourceID and board profile come from the running firmware. Physical board identity is unverified. The previous fault note has no build identity of its own. Power loss can clear the note.')};
 }
@@ -371,6 +476,9 @@ const cards = computed(() => [
   section('mtu', pick('Bluetooth und MTU', 'Bluetooth and MTU'), normalizeMtuDiagnostics, mtu),
   section('drives', pick('Freier Dateispeicher', 'Free file storage'), value => normalizeDiagnosticSectionData('drives', value), drives),
   section('storage', pick('Speicherlayout und Cache', 'Storage layout and cache'), normalizeStorageDiagnostics, storage),
+  ...(includeStagedGroupProfile.value ? [section('stagedGroupProfile',pick('Schreibzeit kleiner Dateigruppen','Small-file group write time'),normalizeStagedGroupProfile,stagedGroupRows)] : []),
+  ...(includeGroupCopyProfile.value ? [section('groupCopyProfile',pick('Mitkopierte Bestandsdaten','Existing data copied'),normalizeGroupCopyProfile,groupCopyRows)] : []),
+  ...(includeWriteProfile.value ? [section('writeProfile',pick('Schreibprofil seit Start','Write profile since startup'),normalizeWriteProfileDiagnostics,writeProfileRows)] : []),
   section('power', pick('Strom und Ruhezeit', 'Power and sleep'), normalizePowerDiagnostics, power),
   section('boot', pick('Chip, Bootloader und SoftDevice', 'Chip, bootloader and SoftDevice'), normalizeBootDiagnostics, boot),
   section('ui', pick('Tasten in den Einstellungen', 'Buttons in settings'), normalizeUiDiagnostics, ui),
@@ -382,7 +490,7 @@ const activeProgress = computed(() => props.loading && props.connected ? props.p
 const timing = computed(() => readTimeEstimate(activeProgress.value, Math.max(props.readClock, activeProgress.value.updatedAt)));
 const progressLabel = computed(() => {
   const { completed, total } = activeProgress.value;
-  const key = diagnosticSectionKeys(includeMenu.value, includeFlash.value,includeBuild.value)[completed];
+  const key = diagnosticSectionKeys(includeMenu.value, includeFlash.value,includeBuild.value,includeWriteProfile.value,includeStagedGroupProfile.value,includeGroupCopyProfile.value)[completed];
   const name = cards.value.find(card => card.id === key)?.title;
   return name ? pick(`Bereich ${completed + 1} von ${total} · ${name}`, `Section ${completed + 1} of ${total} · ${name}`)
     : pick('Abfrage wird abgeschlossen …', 'Finishing the read …');
@@ -398,7 +506,7 @@ const availableCount = computed(() => cards.value.filter(card => card.state === 
 <style scoped>
 .diagnostic-overview{margin:18px 0;padding:20px;border:1px solid #bfd2df;border-radius:16px;background:linear-gradient(145deg,#f6fafc,#eef5f9);color:#20364b}
 .overview-heading,.card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.eyebrow{margin:0 0 5px;letter-spacing:.12em;font-size:.64rem;font-weight:700;color:#507088}
-h3{margin:0;font-size:1.12rem;line-height:1.4}h4{margin:0;font-size:.92rem;line-height:1.4}.overview-count{font-size:.73rem;padding:7px 10px;border-radius:20px;background:#e0ecf3;white-space:nowrap}
+h3{margin:0;font-size:1.12rem;line-height:1.4}h4{margin:0;font-size:.92rem;line-height:1.4}.overview-count{font-size:.73rem;padding:7px 10px;border-radius:20px;background:#e0ecf3;white-space:normal;max-width:100%;overflow-wrap:anywhere}
 p{line-height:1.5}.intro,.overview-state{font-size:.83rem}.overview-actions{display:flex;flex-wrap:wrap;gap:10px}.overview-actions button{min-height:44px;padding:10px 14px;border:1px solid #9eb8cb;border-radius:9px;background:#fff;color:#244f71;font:inherit;font-size:.85rem;cursor:pointer}.overview-actions .primary-action{background:#215c80;border-color:#215c80;color:#fff}
 button:disabled{opacity:.5;cursor:default}button:focus-visible,summary:focus-visible{outline:3px solid #66a6ce;outline-offset:3px}.snapshot-time,.section-time{font-size:.69rem;color:#64788a;overflow-wrap:anywhere}
 .read-progress{margin:0 0 12px}.read-progress progress{display:block;width:100%;height:.65rem;accent-color:#215c80}.read-time{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.35rem 0;font-size:.8rem;color:#39576c;font-variant-numeric:tabular-nums}

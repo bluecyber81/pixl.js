@@ -39,6 +39,9 @@ bool vfs_packed_gc_diagnostic(uint8_t *out, size_t capacity);
 #endif
 
 #ifdef BOARD_LCD
+/* Explicit settings action. Negative values are VFS errors. */
+enum { VFS_COMPACT_MERGED = 0, VFS_COMPACT_NO_PAIR = 1, VFS_COMPACT_BUSY = 2 };
+int32_t vfs_packed_compact_once(void);
 /* Dedicated read-only rescue is selected before mount, not the import latch. */
 bool vfs_packed_read_only(void);
 int32_t vfs_packed_begin_read_only(void);

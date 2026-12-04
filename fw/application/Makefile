@@ -703,6 +703,16 @@ CFLAGS += -DPIXL_CATALOG_PACKED_LINKS=1
 else ifneq ($(LCD_LINK_PROFILE),0)
 $(error Invalid or missing LCD ROM-link profile header)
 endif
+# The source-bound note profile removes columns only for the DE/EN LCD build.
+override LCD_NOTE_PROFILE := $(shell sed -n 's/^\#define PIXL_LCD_NOTE_PROFILE //p' $(PROJ_DIR)/amiidb/db_note_profile.h)
+ifeq ($(LCD_NOTE_PROFILE),1)
+ifneq ($(LCD_LINK_PROFILE),1)
+$(error EN-only LCD notes require compact-link generated initializers)
+endif
+CFLAGS += -DPIXL_CATALOG_EN_ONLY_NOTES=1
+else ifneq ($(LCD_NOTE_PROFILE),0)
+$(error Invalid or missing LCD note profile header)
+endif
 # Share PackedFS's byte-wise CRC with LittleFS on LCD only. The pinned vendor
 # implementation remains untouched and stays selected for the OLED build.
 SRC_FILES := $(filter-out $(COMP_DIR)/littlefs/lfs_util.c,$(SRC_FILES))
@@ -836,6 +846,7 @@ ifeq ($(LCD_LINK_PROFILE),1)
 check_source_id: check_compact_links
 check_compact_links:
 	@python3 ../scripts/catalog_link_pack.py --check
+	@python3 ../scripts/catalog_growth_report.py --check
 endif
 endif
 $(OUTPUT_DIRECTORY)/production_id.h: check_source_id | $(OUTPUT_DIRECTORY)
@@ -857,6 +868,16 @@ $(addprefix $(OUTPUT_DIRECTORY)/pixljs/,$(addsuffix .o,$(LCD_BULK_SIZE_OBJECTS))
 LCD_UI_SIZE_SOURCES := $(filter-out %/u8g2_d_memory.c %/u8g2_d_setup.c,$(filter $(PROJ_DIR)/app/amiibo/% $(PROJ_DIR)/app/amiidb/% $(PROJ_DIR)/app/chameleon/% $(PROJ_DIR)/app/amiibolink/% $(PROJ_DIR)/app/ble/% $(PROJ_DIR)/app/player/% $(PROJ_DIR)/mui/view/% $(U8G2_ROOT)/% $(PROJ_DIR)/amiidb/% $(COMP_DIR)/amiitool/src/% $(COMP_DIR)/qrcode/c/% $(PROJ_DIR)/i18n/% $(PROJ_DIR)/core/% $(PROJ_DIR)/mod/vfs/% $(PROJ_DIR)/mod/df/% $(CHAMELEON_ROOT)/application/src/rfid/% $(PROJ_DIR)/mui/mui_anim.c $(PROJ_DIR)/mui/mui_event.c $(PROJ_DIR)/mui/mui_element.c $(PROJ_DIR)/mui/mui_input.c $(PROJ_DIR)/mui/mui_math.c $(PROJ_DIR)/mui/mui_scene_dispatcher.c $(PROJ_DIR)/mui/mui_view.c $(PROJ_DIR)/mui/mui_view_port.c $(PROJ_DIR)/mui/mui_resource.c $(PROJ_DIR)/app/status_bar/% $(PROJ_DIR)/app/desktop/% $(PROJ_DIR)/app/settings/scene/% $(PROJ_DIR)/app/settings/scene/settings_scene_about.c $(PROJ_DIR)/app/settings/scene/settings_scene_app_management.c $(PROJ_DIR)/app/settings/scene/settings_scene_language.c $(PROJ_DIR)/app/settings/scene/settings_scene_lcd_backlight.c $(PROJ_DIR)/app/settings/scene/settings_scene_main.c $(PROJ_DIR)/app/settings/scene/settings_scene_sleep_timeout.c $(PROJ_DIR)/app/settings/scene/settings_scene_storage.c $(PROJ_DIR)/app/ble_stream/% $(PROJ_DIR)/app/switch2_wake/% $(PROJ_DIR)/mod/ble/ble_df_driver.c $(PROJ_DIR)/mod/ble/ble_remote_protocol.c $(SDK_ROOT)/external/mbedtls/library/sha256.c $(PROJ_DIR)/amiibo_info_draw.c $(PROJ_DIR)/mui_qrcode_helper.c $(CHAMELEON_ROOT)/application/src/rfid/nfctag/tag_persistence.c $(CHAMELEON_ROOT)/application/src/rfid/nfctag/tag_emulation.c $(CHAMELEON_ROOT)/application/src/rfid/hex_utils.c $(CHAMELEON_ROOT)/application/src/rfid/crc_utils.c $(CHAMELEON_ROOT)/application/src/rfid/parity.c,$(SRC_FILES)))
 LCD_UI_SIZE_OBJECTS := $(addprefix $(OUTPUT_DIRECTORY)/pixljs/,$(addsuffix .o,$(notdir $(LCD_UI_SIZE_SOURCES))))
 $(LCD_UI_SIZE_OBJECTS): CFLAGS += -Os -flto -ffat-lto-objects
+# Apply the existing LCD size policy to the game UI shell as well. The game
+# engines, frame-pacing driver and OLED build retain their previous options.
+LCD_GAME_UI_SIZE_OBJECTS := app_game.c game_view.c game_scene.c game_scene_game_list.c game_scene_play.c
+$(addprefix $(OUTPUT_DIRECTORY)/pixljs/,$(addsuffix .o,$(LCD_GAME_UI_SIZE_OBJECTS))): CFLAGS += -Os -flto -ffat-lto-objects
+# Apply LCD size optimization to allocator, background helpers and the
+# non-interrupt SDK data structures. Keep the assembler exception-entry
+# unit, BLE dispatch boundary, scanner, and game engines separately compiled.
+LCD_SERVICE_SIZE_SOURCES := $(filter $(PROJ_DIR)/mui/mui_view_dispatcher.c $(COMP_DIR)/cwalk/% $(PROJ_DIR)/mui/mui_canvas.c $(PROJ_DIR)/hal/% $(PROJ_DIR)/mod/settings.c $(PROJ_DIR)/mod/cwalk2.c $(PROJ_DIR)/mui/mui.c $(PROJ_DIR)/mui/mui_mem.c $(COMP_DIR)/tlsf/% $(SDK_ROOT)/components/libraries/atomic% $(SDK_ROOT)/components/libraries/balloc/% $(SDK_ROOT)/components/libraries/ringbuf/% $(SDK_ROOT)/components/libraries/memobj/% $(SDK_ROOT)/components/libraries/queue/% $(SDK_ROOT)/external/fprintf/% $(SDK_ROOT)/components/libraries/log/src/% $(SDK_ROOT)/components/libraries/sortlist/% $(SDK_ROOT)/components/libraries/strerror/% $(SDK_ROOT)/components/libraries/experimental_section_vars/% $(SDK_ROOT)/components/ble/common/ble_advdata.c,$(SRC_FILES))
+LCD_SERVICE_SIZE_OBJECTS := $(addprefix $(OUTPUT_DIRECTORY)/pixljs/,$(addsuffix .o,$(notdir $(LCD_SERVICE_SIZE_SOURCES))))
+$(LCD_SERVICE_SIZE_OBJECTS): CFLAGS += -Os -flto -ffat-lto-objects
 # App698 measurement laboratory only. Bind these choices to the production
 # source manifest (Makefile). Do not enable the global TEST_DIAGNOSTICS switch.
 LCD_MOUNT_PROFILE_OBJECTS := runtime_diag.c hal_spi_flash.c vfs_driver_packed.c df_proto_info.c
@@ -867,6 +888,8 @@ $(OUTPUT_DIRECTORY)/pixljs/packed_fs.c.o: CFLAGS += -DPIXL_TEST_DIAGNOSTICS=1
 # Keep the real CRC entry point callable by the existing linked ARM oracle.
 # LTO may otherwise inline every call in this instrumented laboratory build.
 LDFLAGS += -Wl,--undefined=lfs_crc
+# Preserve the real font-width entry point for the linked LCD layout checks.
+LDFLAGS += -Wl,--undefined=u8g2_GetUTF8Width
 endif
 
 .PHONY: flash flash_softdevice erase

@@ -20,6 +20,7 @@
 #define SCAN_SOC_OBSERVER_PRIO 1
 #define SCAN_TIMESLOT_LEN_US   50000UL // 50 ms per slot
 #define SCAN_RX_WINDOW_US      47000UL // 47 ms RX window (3 ms safety margin)
+#define SCAN_DISABLE_DEADLINE_US 49000UL // leave 1 ms before slot end
 #define SCAN_REQ_TIMEOUT_US    100000UL
 
 static const uint8_t k_adv_channels[3] = {37, 38, 39};
@@ -44,31 +45,42 @@ static switch2_scan_t *m_scan;
 #define m_ret_param (m_scan->returned)
 #define m_timeslot_req (m_scan->request)
 
-static void radio_stop_rx(void) {
-    NRF_RADIO->SHORTS = 0;
-    NRF_RADIO->INTENCLR = 0xFFFFFFFFUL;
-    if (NRF_RADIO->STATE != RADIO_STATE_STATE_Disabled) {
-        NRF_RADIO->EVENTS_DISABLED = 0;
-        NRF_RADIO->TASKS_DISABLE = 1;
-        /* Disable is normally a few microseconds. Never hold priority 0 in
-         * an unbounded hardware wait; the slot retains a 3 ms margin. */
-        for (unsigned wait = 0; wait < 1600 && NRF_RADIO->EVENTS_DISABLED == 0 &&
-             NRF_RADIO->STATE != RADIO_STATE_STATE_Disabled; ++wait) { }
+static void timer0_stop(void);
 
+static void radio_stop_rx(void) {
+    /* SHORTS == 0 marks the final disable for this slot. Keep its interrupt
+     * enabled until hardware confirms Disabled; never return END merely
+     * because a polling budget elapsed. */
+    NRF_RADIO->SHORTS = 0;
+    uint32_t state = NRF_RADIO->STATE;
+    if (state != RADIO_STATE_STATE_Disabled) {
+        if (state != RADIO_STATE_STATE_RxDisable) NRF_RADIO->TASKS_DISABLE = 1;
+        return;
     }
+    NRF_RADIO->INTENCLR = 0xFFFFFFFFUL;
     NRF_RADIO->EVENTS_DISABLED = 0;
     NRF_RADIO->EVENTS_END = 0;
     NRF_RADIO->EVENTS_READY = 0;
     NVIC_DisableIRQ(RADIO_IRQn);
     NVIC_ClearPendingIRQ(RADIO_IRQn);
+    timer0_stop();
+    m_ret_param.callback_action = NRF_RADIO_SIGNAL_CALLBACK_ACTION_END;
 }
 
 static void timer0_stop(void) {
     NRF_TIMER0->TASKS_STOP = 1;
     NRF_TIMER0->INTENCLR = 0xFFFFFFFFUL;
     NRF_TIMER0->EVENTS_COMPARE[0] = 0;
+    NRF_TIMER0->EVENTS_COMPARE[1] = 0;
     NVIC_DisableIRQ(TIMER0_IRQn);
     NVIC_ClearPendingIRQ(TIMER0_IRQn);
+}
+
+/* The interrupt-pending bit alone has no slot identity. Sample the S112
+ * 1-MHz slot clock without stopping or resetting it. CC2 is capture-only. */
+static uint32_t slot_elapsed_us(void) {
+    NRF_TIMER0->TASKS_CAPTURE[2] = 1;
+    return NRF_TIMER0->CC[2];
 }
 
 static void radio_start_ble_rx(uint8_t ch_idx) {
@@ -131,32 +143,39 @@ static nrf_radio_signal_callback_return_param_t *radio_signal_cb(uint8_t signal_
             m_ret_param.callback_action = NRF_RADIO_SIGNAL_CALLBACK_ACTION_END;
             break;
         }
-        // Setup TIMER0 to end timeslot safely before deadline
-        NRF_TIMER0->TASKS_STOP = 1;
-        NRF_TIMER0->TASKS_CLEAR = 1;
-        NRF_TIMER0->MODE = TIMER_MODE_MODE_Timer;
-        NRF_TIMER0->BITMODE = TIMER_BITMODE_BITMODE_32Bit;
-        NRF_TIMER0->PRESCALER = 4; // 1 MHz (1 us)
+        /* S112 starts TIMER0 at 1 MHz from the actual slot start. Preserve
+         * that time base instead of restarting it at the later callback. */
         NRF_TIMER0->CC[0] = SCAN_RX_WINDOW_US;
+        NRF_TIMER0->CC[1] = SCAN_DISABLE_DEADLINE_US;
         NRF_TIMER0->EVENTS_COMPARE[0] = 0;
-        NRF_TIMER0->INTENSET = TIMER_INTENSET_COMPARE0_Msk;
+        NRF_TIMER0->EVENTS_COMPARE[1] = 0;
+        NRF_TIMER0->INTENSET = TIMER_INTENSET_COMPARE0_Msk | TIMER_INTENSET_COMPARE1_Msk;
         NVIC_ClearPendingIRQ(TIMER0_IRQn);
         NVIC_EnableIRQ(TIMER0_IRQn);
-        NRF_TIMER0->TASKS_START = 1;
 
+        /* A delayed START can already be past an absolute compare. */
+        if (slot_elapsed_us() >= SCAN_RX_WINDOW_US) {
+            timer0_stop();
+            m_ret_param.callback_action = NRF_RADIO_SIGNAL_CALLBACK_ACTION_END;
+            break;
+        }
         radio_start_ble_rx(m_scan_ch_idx);
         break;
 
     case NRF_RADIO_CALLBACK_SIGNAL_TYPE_RADIO:
         if (NRF_RADIO->EVENTS_DISABLED) {
+            /* Acknowledge before inspecting STATE. A stale event during the
+             * final disable must not keep the RADIO interrupt asserted. */
             NRF_RADIO->EVENTS_DISABLED = 0;
+            if (NRF_RADIO->SHORTS == 0) {
+                radio_stop_rx();
+                break;
+            }
             NRF_RADIO->EVENTS_END = 0;
             if (NRF_RADIO->CRCSTATUS == RADIO_CRCSTATUS_CRCSTATUS_CRCOk) {
                 if (switch2_wake_parse_packet(m_rx_buf, sizeof(m_scan->rx_words), &m_scan_result)) {
                     m_scan_captured = true;
                     radio_stop_rx();
-                    timer0_stop();
-                    m_ret_param.callback_action = NRF_RADIO_SIGNAL_CALLBACK_ACTION_END;
                     break;
                 }
             }
@@ -166,12 +185,33 @@ static nrf_radio_signal_callback_return_param_t *radio_signal_cb(uint8_t signal_
         }
         break;
 
-    case NRF_RADIO_CALLBACK_SIGNAL_TYPE_TIMER0:
-        radio_stop_rx();
-        timer0_stop();
-        m_scan_ch_idx = (uint8_t)((m_scan_ch_idx + 1) % 3);
-        m_ret_param.callback_action = NRF_RADIO_SIGNAL_CALLBACK_ACTION_END;
+    case NRF_RADIO_CALLBACK_SIGNAL_TYPE_TIMER0: {
+        /* Keep the original S112 time base alive until RADIO is Disabled.
+         * The second compare is armed from START, including if both events
+         * are pending when the callback runs. Never release a live DMA buffer. */
+        bool cutoff = NRF_TIMER0->EVENTS_COMPARE[0] != 0;
+        bool deadline = NRF_TIMER0->EVENTS_COMPARE[1] != 0;
+        /* Clear only observed events, then sample. A newly arriving compare
+         * either has a sufficiently late capture or remains pending. */
+        if (cutoff) NRF_TIMER0->EVENTS_COMPARE[0] = 0;
+        if (deadline) NRF_TIMER0->EVENTS_COMPARE[1] = 0;
+        uint32_t elapsed = slot_elapsed_us();
+        if (cutoff && elapsed >= SCAN_RX_WINDOW_US) {
+            NRF_TIMER0->INTENCLR = TIMER_INTENCLR_COMPARE0_Msk;
+            m_scan_ch_idx = (uint8_t)((m_scan_ch_idx + 1) % 3);
+            radio_stop_rx();
+        }
+        if (deadline && elapsed >= SCAN_DISABLE_DEADLINE_US) {
+            radio_stop_rx();
+            if (m_ret_param.callback_action != NRF_RADIO_SIGNAL_CALLBACK_ACTION_END) {
+                /* Fatal hardware stall: no SVC, logging, heap or filesystem
+                 * calls at priority 0. Reset rather than return END while
+                 * RADIO may still own PACKETPTR. Not a successful scan. */
+                NVIC_SystemReset();
+            }
+        }
         break;
+    }
 
     case NRF_RADIO_CALLBACK_SIGNAL_TYPE_EXTEND_FAILED:
     case NRF_RADIO_CALLBACK_SIGNAL_TYPE_EXTEND_SUCCEEDED:

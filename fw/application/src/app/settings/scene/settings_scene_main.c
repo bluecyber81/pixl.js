@@ -40,7 +40,9 @@ enum settings_main_menu_t {
     SETTINGS_MAIN_MENU_PROFILES,
     SETTINGS_MAIN_MENU_LOAD_STATE,
     SETTINGS_MAIN_MENU_BATTERY_DETAILS,
-    SETTINGS_MAIN_MENU_RECOVERY
+    SETTINGS_MAIN_MENU_RECOVERY,
+    SETTINGS_MAIN_MENU_QUICK_MENU,
+    SETTINGS_MAIN_MENU_HOLDING
 };
 
 static void settings_scene_main_reload(void *user_data);
@@ -180,9 +182,11 @@ static void settings_scene_main_list_view_on_selected(mui_list_view_event_t even
     settings_data_t *p_settings = settings_get_data();
 
     uint32_t selection = (uint32_t)p_item->user_data;
-    if (selection == SETTINGS_MAIN_MENU_LOAD_STATE) return; /* Read-only provenance row. */
+    if (event == MUI_LIST_VIEW_EVENT_SELECTED && selection == SETTINGS_MAIN_MENU_LOAD_STATE) return;
     uint8_t diag_type = event == MUI_LIST_VIEW_EVENT_SELECTED ? INPUT_TYPE_SHORT : INPUT_TYPE_LONG;
     mui_nav_diag_settings(diag_type, selection);
+    /* A long press leaves settings through the same save/confirmation path as Home. */
+    if (diag_type == INPUT_TYPE_LONG) selection = SETTINGS_MAIN_MENU_EXIT;
     switch (selection) {
 #if defined(BOARD_LCD) && defined(LCD_SCREEN)
     case SETTINGS_MAIN_MENU_PROFILES:
@@ -225,6 +229,10 @@ static void settings_scene_main_list_view_on_selected(mui_list_view_event_t even
         break;
 
     case SETTINGS_MAIN_MENU_GO_SLEEP:
+        if (settings_has_pending_edits() && settings_save() != NRF_SUCCESS) {
+            settings_scene_main_save_error(app);
+            break;
+        }
         go_sleep();
         break;
 
@@ -290,6 +298,22 @@ static void settings_scene_main_list_view_on_selected(mui_list_view_event_t even
         settings_scene_main_reload(app);
         break;
 
+#if defined(BOARD_LCD) && defined(LCD_SCREEN)
+    case SETTINGS_MAIN_MENU_HOLDING: {
+        /* One explicit choice updates the existing pair. Mixed individual
+         * choices return to Normal; no new persisted setting is introduced. */
+        bool rotated = !(p_settings->flip_display || p_settings->swap_buttons);
+        SETTINGS_SET(flip_display, rotated);
+        SETTINGS_SET(swap_buttons, rotated);
+        APP_SETTINGS_CHANGED(app, flip_display);
+        APP_SETTINGS_CHANGED(app, swap_buttons);
+        mui_u8g2_set_flip_display(rotated);
+        settings_scene_main_reload(app);
+    } break;
+    case SETTINGS_MAIN_MENU_QUICK_MENU:
+        mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, SETTINGS_SCENE_QUICK_MENU);
+        break;
+#endif
     case SETTINGS_MAIN_MENU_APP_MANAGEMENT:
         mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, SETTINGS_SCENE_APP_MANAGEMENT);
         break;
@@ -328,6 +352,18 @@ static void settings_scene_main_list_view_on_selected(mui_list_view_event_t even
     } break;
     }
 }
+
+#if defined(BOARD_LCD) && defined(LCD_SCREEN)
+static int settings_scene_main_order(const mui_list_item_t *left, const mui_list_item_t *right) {
+    /* Four consecutive groups: handling; display/power; storage/radio;
+     * system. Keep the existing action IDs and one-level navigation. */
+    static const uint8_t order[] = {
+        24, 11, 10, 14, 17, 20, 1, 21, 16, 18, 5, 3, 4, 19, 26,
+        27, 28, 29, 6, 31, 22, 25, 12, 13, 30, 15, 23, 7, 2
+    };
+    return order[(uintptr_t)left->user_data] - order[(uintptr_t)right->user_data];
+}
+#endif
 
 static void settings_scene_main_reload(void *user_data) {
 
@@ -398,8 +434,13 @@ static void settings_scene_main_reload(void *user_data) {
     mui_list_view_add_item_ext(app->p_list_view, 0xe1c9, de ? "Dimmen" : "Auto dim",
                                dim_value, (void *)SETTINGS_MAIN_MENU_LCD_DIM);
 #if defined(BOARD_LCD)
-    mui_list_view_add_item(app->p_list_view, 0xe1c9, de ? "Betriebsprofil" : "Power profile",
-                           (void *)SETTINGS_MAIN_MENU_PROFILES);
+    mui_list_view_add_item_ext(app->p_list_view, 0xe1c9, de ? "Profil" : "Profile",
+                           settings_active_profile_label(), (void *)SETTINGS_MAIN_MENU_PROFILES);
+    const char *holding = p_settings->flip_display != p_settings->swap_buttons ?
+                          (de ? "Individuell" : "Custom") :
+                          p_settings->flip_display ? "180°" : "Normal";
+    mui_list_view_add_item_ext(app->p_list_view, 0xe1c8, _T(APP_SET_HOLDING), holding,
+                               (void *)SETTINGS_MAIN_MENU_HOLDING);
 #endif
 #endif
 
@@ -443,6 +484,9 @@ static void settings_scene_main_reload(void *user_data) {
         enum settings_main_menu_t action;
     } actions[] = {
         {0xe1d0, _L_APP_SET_APP_MGMT, SETTINGS_MAIN_MENU_APP_MANAGEMENT},
+#if defined(BOARD_LCD) && defined(LCD_SCREEN)
+        {0xe1d0, _L_APP_SET_QUICK_MENU, SETTINGS_MAIN_MENU_QUICK_MENU},
+#endif
         {0xe1c9, _L_APP_SET_GO_SLEEP, SETTINGS_MAIN_MENU_GO_SLEEP},
         {0xe1ca, _L_APP_SET_DFU, SETTINGS_MAIN_MENU_DFU},
         {0xe1cb, _L_APP_SET_REBOOT, SETTINGS_MAIN_MENU_REBOOT},
@@ -473,8 +517,13 @@ static void settings_scene_main_reload(void *user_data) {
                                                        (german ? "Lesen offen" : "read pending");
     mui_list_view_add_item_ext(app->p_list_view, 0xe1c7, german ? "Ladebasis" : "Load base", base,
                                (void *)SETTINGS_MAIN_MENU_LOAD_STATE);
-    mui_list_view_add_item(app->p_list_view, 0xe069, _T(BACK_TO_MAIN_MENU), (void *)SETTINGS_MAIN_MENU_EXIT);
+    mui_list_view_add_item_ext(app->p_list_view, 0xe069, _T(BACK_TO_MAIN_MENU),
+                               settings_has_pending_edits() ? (german ? "geändert" : "changed") : "",
+                               (void *)SETTINGS_MAIN_MENU_EXIT);
 
+#if defined(BOARD_LCD) && defined(LCD_SCREEN)
+    mui_list_view_sort(app->p_list_view, settings_scene_main_order);
+#endif
     mui_list_view_set_focus(app->p_list_view, foucs_index);
     mui_list_view_set_scroll_offset(app->p_list_view, scroll_offset);
 }

@@ -1,6 +1,6 @@
 <template>
   <section v-if="eligible" class="lcd-test-panel" aria-labelledby="lcd-test-title">
-    <h3 id="lcd-test-title">LCD {{ batchEligible ? 'App670' : 'App669' }} · Test 1</h3>
+    <h3 id="lcd-test-title">LCD {{ profileLabel }}</h3>
     <p>{{ pick('Hier prüfst du die Verbesserungen für kleine Dateien, die Funk-Konfiguration und die Speicherfreigabe. Zuerst den Teststatus lesen und danach den gewünschten Prüflauf starten.',
       'Check small-file improvements, radio configuration and storage recovery. Read the test status first, then start the desired check.') }}</p>
     <p class="test-scope">{{ pick('Die Ereignisverlängerung ist eine globale Einstellung des Funkstacks. Sie bleibt beim Trennen und Neuverbinden bestehen. Nach einem Geräteneustart ist die Baseline AUS aktiv. Lesen allein verändert nichts.',
@@ -58,6 +58,7 @@
           <div v-if="Number.isFinite(report.durationMilliseconds)"><dt>{{ pick('Dauer des gesamten Prüflaufs', 'Complete test duration') }}</dt><dd>{{ number(report.durationMilliseconds) }} ms</dd></div>
         </dl>
         <p v-if="report.status === 'passed'">{{ report.spaceRecovered ? pick('Der gemeldete freie Speicher ist mindestens wieder auf dem Ausgangswert.', 'Reported free space has returned to at least the starting value.') : pick('Datei und Ordner sind entfernt; der gemeldete freie Speicher hat den Ausgangswert noch nicht erreicht. Bitte die Gesamtdiagnose auslesen.', 'The file and folder are removed; reported free space has not returned to the starting value. Please read the full diagnosis.') }}</p>
+        <p v-if="report.status === 'passed' && !report.spaceRecovered">{{ pick('Ein Unterschied in ganzen Flashblöcken kann durch LittleFS-Metadaten oder die interne Ablage entstehen. Clean bedeutet keine ausstehenden alten PackedFS-Gruppen, nicht identischen freien Speicher. Nicht formatieren; der einzelne Test belegt kein Leck.', 'Whole-block differences can result from LittleFS metadata or internal allocation. Clean means no pending obsolete PackedFS groups, not identical free space. Do not format; one test does not prove a leak.') }}</p>
         <p v-if="report.cleanupRequired">{{ pick('Es kann ein eigener Testordner übrig sein. Nach Verbindungsabbruch wird nicht automatisch weitergelöscht.', 'The dedicated test folder may remain. Deletion does not continue automatically after a disconnect.') }} <code>{{ report.folder }}</code></p>
         <button type="button" :disabled="running" @click="exportReport">{{ pick('Prüfbericht speichern', 'Save test report') }}</button>
       </div>
@@ -79,6 +80,7 @@ let serial=0;
 const pick=(de,en)=>props.locale?.startsWith('de')?de:en;
 const eligible=computed(()=>supportsBleTestDiagnostics(props.firmwareVersion));
 const batchEligible=computed(()=>props.firmwareVersion==='2.22.0-DE3.97');
+const profileLabel=computed(()=>props.firmwareVersion==='2.22.0-DE4.3-o5'?pick('App690 · Funkvergleich','App690 · radio comparison'):(batchEligible.value?'App670':'App669')+' · Test 1');
 const configuration=computed(()=>snapshot.value?.schemaVersion===3?snapshot.value.experiment:null);
 const canRead=computed(()=>eligible.value && props.connected && !props.blocked && !running.value);
 const canAct=computed(()=>canRead.value && !!configuration.value && snapshot.value.sessionReady && snapshot.value.fileMode && snapshot.value.transferIdle);

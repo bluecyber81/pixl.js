@@ -4,7 +4,7 @@
       <div>
         <p class="eyebrow">{{ source === 'metadata' ? (de ? 'Dateieigenschaften · Inhalt ungeprüft' : 'File properties · contents unchecked') : source === 'local' ? (de ? 'Aus Datei gelesen' : 'Read from file') : (de ? 'Figurenkatalog' : 'Figure catalogue') }}</p>
         <h4>{{ catalogueDisplayName(entry, de) || (de ? 'Figureninformationen' : 'Figure information') }}</h4>
-        <p v-if="entry" class="figure-subtitle">{{ entry.series }} <span aria-hidden="true">·</span> {{ entry.type }}</p>
+        <p v-if="entry" class="figure-subtitle">{{ entry.series }} <span aria-hidden="true">·</span> {{ catalogueTypeLabel(entry.type, $t) }}</p>
       </div>
       <span v-if="resolvedId?.endsWith('03')" class="type-badge">V3</span>
     </header>
@@ -60,6 +60,10 @@
       <a :href="ocarinaBotwGuide" target="_blank" rel="noopener noreferrer">{{ de ? 'Spielhinweis von Nintendo Japan' : 'Nintendo Japan game guide' }}</a>
     </div>
     <FigureUsage :id="resolvedId" :locale="locale" />
+    <section class="compatibility-status">
+      <h5>{{ de ? 'Kompatibilität und Nachweisstand' : 'Compatibility and evidence' }}</h5>
+      <dl class="figure-facts"><div v-for="row in compatibilityRows" :key="row[0]"><dt>{{ row[0] }}</dt><dd>{{ row[1] }}</dd></div></dl>
+    </section>
     <details v-if="entry" class="extra-details">
       <summary>{{ de ? 'Regionale Veröffentlichungstermine' : 'Regional release dates' }}</summary>
       <p v-if="ocarinaFigure">{{ de ? 'Nintendo kündigt diese Figur für 2027 an.' : 'Nintendo has announced this figure for 2027.' }}</p>
@@ -87,9 +91,12 @@ import { gameGuides } from '../data/game-guides.js';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import data from '../data/catalogue.json';
+import { catalogueTypeLabel } from '../lib/catalogue.js';
 import { figureId, metadataFigureId, publicFigureImage, publicFigureLink } from '../lib/figure-info.js';
+import { useFigureImages } from '../lib/use-figure-images.js';
 import { publicFigureQr } from '../lib/figure-qr.js';
-const props = defineProps({ id: { type: String, default: null }, metadata: { type: Object, default: null }, inspection: { type: Object, default: null }, source: { type: String, default: 'catalogue' }, catalogueEntry: Object, imageCommit: String, catalogue: Object });
+import { figureCompatibility,figureCompatibilityRows } from '../lib/figure-compatibility.js';
+const props = defineProps({ id: { type: String, default: null }, metadata: { type: Object, default: null }, inspection: { type: Object, default: null }, source: { type: String, default: 'catalogue' }, catalogueEntry: Object, imageCommit: String, catalogue: Object,firmwareVersion:String });
 const { locale } = useI18n();
 const de = computed(() => locale.value.startsWith('de'));
 const resolvedId = computed(() => figureId(props.id) || metadataFigureId(props.metadata));
@@ -100,10 +107,13 @@ const matchingGames = computed(() => gameGuides.filter(game => game.ids.includes
 const vehicles = computed(() => props.inspection?.id === resolvedId.value ? props.inspection?.vehicleCandidates : undefined);
 const catalogueData = computed(() => Array.isArray(props.catalogue?.entries) ? props.catalogue : data);
 const entry = computed(() => resolvedId.value ? (props.catalogueEntry?.id === resolvedId.value ? props.catalogueEntry : catalogueData.value.entries.find(item => item?.id === resolvedId.value)) : null);
+const compatibilityRows=computed(()=>figureCompatibilityRows(figureCompatibility({id:resolvedId.value,entry:entry.value,inspection:props.inspection,firmwareVersion:props.firmwareVersion}),locale.value));
 const ocarinaFigure = computed(() => ocarinaFigureById.get(resolvedId.value));
-const imageUrl = computed(() => entry.value ? publicFigureImage(resolvedId.value, props.imageCommit ?? catalogueData.value.commit) : null);
+const sourceUrl = computed(() => entry.value ? publicFigureImage(resolvedId.value, props.imageCommit ?? catalogueData.value.commit) : null);
 const regions = computed(() => [{ id: 'eu', label: de.value ? 'Europa' : 'Europe' }, { id: 'na', label: de.value ? 'Nordamerika' : 'North America' }, { id: 'jp', label: 'Japan' }, { id: 'au', label: de.value ? 'Australien' : 'Australia' }]);
 const imageRequested = ref(false), imageFailed = ref(false), qrVisible = ref(false);
+const displayImage = useFigureImages(() => imageRequested.value && sourceUrl.value ? [sourceUrl.value] : []);
+const imageUrl = computed(() => displayImage(sourceUrl.value));
 const qr = computed(() => qrVisible.value ? publicFigureQr(resolvedId.value) : null);
 function hideImage() { imageRequested.value = false; imageFailed.value = false; }
 function imageError(event) { if (imageRequested.value && event?.target?.getAttribute?.('src') === imageUrl.value) imageFailed.value = true; }
@@ -121,7 +131,8 @@ function structureIssue(issue) {
 watch(resolvedId, () => { hideImage(); qrVisible.value = false; }, { flush: 'sync' });
 // A new catalogue revision can change the image URL even for the same ID.
 // Keep external requests explicit, and never carry a previous load error over.
-watch(imageUrl, hideImage, { flush: 'sync' });
+watch(sourceUrl, hideImage, { flush: 'sync' });
+watch(imageUrl, () => { imageFailed.value=false; }, {flush:'sync'});
 </script>
 <style scoped>
 .figure-details { border:1px solid #d3dee8; border-radius:14px; padding:18px; background:#fff; color:#193247; margin:12px 0; overflow-wrap:anywhere; box-shadow:0 3px 12px #19324708; }

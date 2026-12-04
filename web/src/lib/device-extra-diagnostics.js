@@ -37,9 +37,12 @@ export function normalizeMtuDiagnostics(value) {
     ...(link ? {link} : {}), ...(experiment ? {experiment} : {})});
 }
 
-// App669/670 Test 1 are explicit experimental identities, not assumptions about
-// future release versions. A valid MTUD v3 capability is still required to act.
-export function supportsBleTestDiagnostics(version) { return ['2.22.0-DE3.96', '2.22.0-DE3.97'].includes(version); }
+// Exact radio-comparison builds only; App690 additionally requires its bound
+// boot/source/engine identity in the setter. Every build still needs MTUD v3.
+export function supportsBleTestDiagnostics(version) {
+  return ['2.22.0-DE3.96', '2.22.0-DE3.97'].includes(version) ||
+    version === '2.22.0-DE4.3-o5' && LCD_Z21_COUNTERS[version] === 690;
+}
 
 // Read-only observations are part of the registered LCD builds from App668 onward. Keeping
 // these gates separate must not enable the experimental EVT! setter.

@@ -46,6 +46,9 @@ const settings_data_t def_settings_data = {.backlight = 0,
                                             .no_sleep_mode = false,
                                             .flip_display = false,
                                             .swap_buttons = false,
+#ifdef BOARD_LCD
+                                            .quick_app_bits = SETTINGS_QUICK_DEFAULT_MASK,
+#endif
                                         };
 
 settings_data_t m_settings_data = {0};
@@ -69,6 +72,10 @@ static uint32_t save_generation;
 static uint32_t edited_fields;
 static uint16_t edited_apps;
 
+bool settings_has_pending_edits(void) {
+    return edited_fields || edited_apps || memcmp(&m_settings_data, &discard_base, sizeof(m_settings_data)) != 0;
+}
+
 static void settings_clear_edits(void) {
     edited_fields = 0;
     edited_apps = 0;
@@ -91,6 +98,25 @@ void settings_toggle_app(uint32_t app_id) {
     edited_apps |= bit;
     m_settings_data.app_enable_bits ^= bit;
 }
+
+#ifdef BOARD_LCD
+static unsigned quick_pin_count(uint16_t pins) {
+    unsigned count = 0;
+    while (pins) { pins &= (uint16_t)(pins - 1); ++count; }
+    return count;
+}
+bool settings_toggle_quick_app(uint32_t app_id) {
+    if (app_id >= 16 || !(SETTINGS_QUICK_ALLOWED_MASK & (1u << app_id))) return false;
+    uint16_t bit = (uint16_t)(1u << app_id);
+    if (!(m_settings_data.quick_app_bits & bit) && quick_pin_count(m_settings_data.quick_app_bits) >= 3)
+        return false;
+    /* One bounded pin selection owns both bytes. A late v3 load must not
+     * combine halves from different selections and exceed the three-pin cap. */
+    edited_fields |= SETTINGS_FIELD_MASK(quick_app_bits) | (SETTINGS_FIELD_MASK(quick_app_bits) << 1);
+    m_settings_data.quick_app_bits ^= bit;
+    return true;
+}
+#endif
 
 static void settings_remember(void) {
     discard_base = m_settings_data;
@@ -167,10 +193,19 @@ void settings_discard_chameleon_changes(void) {
  * interpreting bool objects: an invalid bool representation is not a value
  * which a C compiler is required to preserve through a bool comparison. */
 _Static_assert(sizeof(bool) == 1, "settings bool ABI changed");
-_Static_assert(sizeof(settings_data_t) == 26, "settings file ABI changed");
+#ifdef BOARD_LCD
+_Static_assert(sizeof(settings_data_t) == 28, "LCD settings v3 file ABI changed");
+_Static_assert(offsetof(settings_data_t, quick_app_bits) == 26, "settings v2 prefix changed");
+#else
+_Static_assert(sizeof(settings_data_t) == 26, "settings v2 file ABI changed");
+#endif
 _Static_assert(offsetof(settings_data_t, backlight) == 0, "legacy dim preference moved");
 _Static_assert(offsetof(settings_data_t, no_sleep_mode) == 23, "legacy settings ABI changed");
 #define LEGACY_SETTINGS_SIZE 24
+#define SETTINGS_V2_SIZE 26
+static bool settings_record_size_valid(size_t size) {
+    return size == LEGACY_SETTINGS_SIZE || size == SETTINGS_V2_SIZE || size == sizeof(settings_data_t);
+}
 /* Legacy firmware validated this unused byte as a boolean. Preserve the
  * original file size and both legal old values. Only an explicit opt-in
  * uses the new tag. Older firmware normalizes it to its legacy default. */
@@ -261,6 +296,11 @@ static void validate_settings() {
     BOOL_VALIDATE(m_settings_data.no_sleep_mode, 0);
     BOOL_VALIDATE(m_settings_data.flip_display, 0);
     BOOL_VALIDATE(m_settings_data.swap_buttons, 0);
+#ifdef BOARD_LCD
+    m_settings_data.quick_app_bits &= SETTINGS_QUICK_ALLOWED_MASK;
+    if (quick_pin_count(m_settings_data.quick_app_bits) > 3)
+        m_settings_data.quick_app_bits = SETTINGS_QUICK_DEFAULT_MASK;
+#endif
 }
 
 static void settings_apply_record(const unsigned char *raw, size_t length) {
@@ -271,7 +311,9 @@ static void settings_apply_record(const unsigned char *raw, size_t length) {
         memcpy(&m_settings_data, raw, offsetof(settings_data_t, no_sleep_mode));
         if (m_settings_data.backlight > 1) m_settings_data.backlight = 0;
     } else {
-        memcpy(&m_settings_data, raw, sizeof(settings_data_t));
+        /* v2 keeps its exact byte meanings; the new pins retain RAM defaults.
+         * Load is read-only. Only a later authorized save writes layout v3. */
+        memcpy(&m_settings_data, raw, length);
     }
 
     validate_settings();
@@ -299,7 +341,8 @@ static void settings_merge_initial_edits(const settings_data_t *pending) {
 /* Only the first verified read after a missing or unavailable startup file
  * adopts a new base. This preserves a restore performed before the first save. */
 static int32_t settings_resolve_record(vfs_driver_t *driver, const unsigned char *raw, int32_t length) {
-    if (m_settings_save_allowed && !m_settings_file_absent) return NRF_SUCCESS;
+    bool verified = m_settings_save_allowed && !m_settings_file_absent;
+    if (verified && (length < 0 || (size_t)length == sizeof(settings_data_t))) return NRF_SUCCESS;
     if ((!m_settings_init_attempted && !m_settings_save_allowed) || !driver->stat_file)
         return NRF_ERROR_INVALID_STATE;
     if (length < 0 && length != VFS_ERR_NOOBJ) return length;
@@ -309,8 +352,9 @@ static int32_t settings_resolve_record(vfs_driver_t *driver, const unsigned char
         return NRF_SUCCESS;
     if (status != VFS_OK) return status;
     if (object.type != VFS_TYPE_REG ||
-        (length != LEGACY_SETTINGS_SIZE && length != sizeof(settings_data_t)) ||
+        !settings_record_size_valid((size_t)length) ||
         (size_t)length != object.size) return NRF_ERROR_INVALID_STATE;
+    if (verified) return NRF_SUCCESS; /* validated migration, keep accepted RAM choices */
 
     settings_data_t pending = m_settings_data;
     settings_apply_record(raw, object.size);
@@ -382,15 +426,13 @@ int32_t settings_init() {
         m_settings_save_allowed = true;
         return NRF_SUCCESS;
     }
-    if (err != LEGACY_SETTINGS_SIZE && err != sizeof(settings_data_t)) {
+    if (err < 0 || !settings_record_size_valid((size_t)err)) {
         return NRF_ERROR_INVALID_STATE;
     }
 
-    settings_apply_record(raw, (size_t)err);
-    m_settings_save_allowed = true;
-
-    NRF_LOG_INFO("settings loaded!");
-    return NRF_SUCCESS;
+    /* A legacy-sized prefix of a longer record is not a valid migration.
+     * Reuse the exact stat/read-length check and verified-load merge policy. */
+    return settings_resolve_record(p_driver, raw, err);
 }
 
 int32_t settings_save() {
@@ -425,7 +467,7 @@ int32_t settings_save() {
     } else if (err < 0) {
         NRF_LOG_WARNING("settings read failed (%d), preserving existing file", err);
         return err;
-    } else if (err == LEGACY_SETTINGS_SIZE) {
+    } else if (err == LEGACY_SETTINGS_SIZE || (err == SETTINGS_V2_SIZE && (size_t)err < sizeof(settings_data_t))) {
         needs_write = true;
     } else if ((size_t)err != sizeof(settings_data_t)) {
         NRF_LOG_WARNING("unknown settings size (%d), preserving existing file", err);

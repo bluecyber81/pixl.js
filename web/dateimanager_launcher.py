@@ -318,12 +318,23 @@ def stop(port):
     # a TIME_WAIT row belongs to a closed connection. A remaining listener or
     # a failed observation must keep the state; the table never authorizes a stop.
     deadline = time.monotonic() + 4
+    last_uncertain = None
     while time.monotonic() < deadline:
-        if not listening(port):
+        try:
+            still_listening = listening(port)
+        except LauncherError as exc:
+            # Only after authenticated shutdown: a transient reset is neither
+            # proof of closure nor permission to remove the state. Re-observe.
+            last_uncertain = exc
+            time.sleep(0.1)
+            continue
+        if not still_listening:
             state_path.unlink()
             print('Der lokale Dateimanager auf Port {} ist beendet.'.format(port))
             return
         time.sleep(0.1)
+    if last_uncertain is not None:
+        raise LauncherError('Beenden wurde angefordert, Portstatus nicht sicher geklaert. Status bleibt erhalten. {}'.format(last_uncertain))
     raise LauncherError('Beenden wurde angefordert, der Port ist noch belegt. Status bleibt erhalten; bitte erneut pruefen.')
 
 

@@ -64,6 +64,12 @@ void mui_event_post(mui_event_queue_t *p_queue, mui_event_t *p_event) {
     bool accepted = false;
     uint8_t nested;
     app_util_critical_region_enter(&nested);
+    if (p_event->id == MUI_EVENT_ID_REDRAW) {
+        /* arg_int == 1 is a status-bar-only invalidation. A full redraw wins
+         * even when a previous status event already occupies the queue. */
+        if (!p_queue->redraw_pending) p_queue->full_redraw = false;
+        if (p_event->arg_int != 1) p_queue->full_redraw = true;
+    }
     if (p_queue->events && !(p_event->id == MUI_EVENT_ID_REDRAW && p_queue->redraw_pending)) {
         if (p_event->id == MUI_EVENT_ID_INPUT && p_queue->count == MAX_EVENT_MSG)
             (void)mui_event_make_room_for_input(p_queue);
@@ -97,7 +103,10 @@ void mui_event_dispatch(mui_event_queue_t *p_queue) {
             event = p_queue->events[p_queue->head];
             p_queue->head = (p_queue->head + 1) % MAX_EVENT_MSG;
             p_queue->count--;
-            if (event.id == MUI_EVENT_ID_REDRAW) p_queue->redraw_pending = false;
+            if (event.id == MUI_EVENT_ID_REDRAW) {
+                if (p_queue->full_redraw) event.arg_int = 0;
+                p_queue->redraw_pending = false;
+            }
             dispatcher = p_queue->dispatcher;
             context = p_queue->dispatch_context;
             if (event.id == MUI_EVENT_ID_INPUT)

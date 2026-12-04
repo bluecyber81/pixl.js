@@ -28,7 +28,6 @@ void app_game_on_run(mini_app_inst_t *p_app_inst) {
     p_app_inst->p_handle = p_app_handle;
 
 
-    string_init(p_app_handle->selected_file);
 
     mui_list_view_set_user_data(p_app_handle->p_list_view, p_app_handle);
     game_view_set_user_data(p_app_handle->p_game_view, p_app_handle);
@@ -67,7 +66,6 @@ void app_game_on_kill(mini_app_inst_t *p_app_inst) {
     game_view_free(p_app_handle->p_game_view);
     mui_scene_dispatcher_free(p_app_handle->p_scene_dispatcher);
 
-    string_clear(p_app_handle->selected_file);
     mui_mem_free(p_app_handle);
 
     p_app_inst->p_handle = NULL;

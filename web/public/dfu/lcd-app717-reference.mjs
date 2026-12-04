@@ -1,0 +1,41 @@
+export const lcdApp717 = Object.freeze({
+  "board": "LCD",
+  "firmwareVersion": "2.22.0-DE4.5",
+  "applicationCounter": 717,
+  "chipPart": 337970,
+  "sourceId": "e6d0f7a28dfaf7654da901ec8a0a77a60490619f966070d692b85772612c73a5",
+  "applicationBytes": 360356,
+  "applicationBinSha256": "defe0e4556c3d3163207bc0d65aa7bec1c6b5225b4a9e7336fe031a989b33fc9",
+  "engineSha256": "4d94bbde942eafd286869cbae42b86045ce789f40854ef8d75a5654f70fbedbe",
+  "wasmSha256": "9ec29e8c5418ce2593525d5b19f10e1b548c03e7cb88c8fe00ae0f62ee7a9f66",
+  "artifactStatus": "stable-signed-application",
+  "hardwareAcceptance": "pending",
+  "groupCreateMembers": 8,
+  "guardedWindowCredits": 2,
+  "stagedWindowCredits": 2,
+  "productionInputFiles": 737,
+  "firmwareChannel": "normal",
+  "otaBytes": 265813,
+  "otaSha256": "80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53",
+  "softwareQualification": "passed",
+  "softwareQualificationReportSha256": "b4042ba788008448ab2a085f9708b50bb052abf6d48339ee49ac063c030244c7",
+  "otaQualificationReportSha256": "b4042ba788008448ab2a085f9708b50bb052abf6d48339ee49ac063c030244c7",
+  "signingReportSha256": "5bdf34206dd68dfeab56b2827ef6f257e002173d127d6d42c9962e1107457e47",
+  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.69.2/Allmiibo_LCD_App717_Quellcode.zip",
+  "releaseTag": "de4.5"
+});
+
+export const lcdApp717Package = Object.freeze({
+  "id": "de4.5-lcd-app",
+  "version": "2.22.0-DE4.5",
+  "counter": 717,
+  "file": "Allmiibo_LCD_DE4_5_App717_NUR_APP.zip",
+  "bytes": 265813,
+  "sha256": "80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53",
+  "board": "LCD",
+  "storage": "PFS1",
+  "bootloader": "Z21",
+  "softDevice": "S112 7.3.0",
+  "applicationOnly": true,
+  "migrationRequired": false
+});

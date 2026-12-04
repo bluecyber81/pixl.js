@@ -2,10 +2,11 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 import { deploymentBase } from './src/lib/deployment-path.js'
+import { webSourceBindingPlugin } from './scripts/web-source-binding.mjs'
 
 export default defineConfig({
   base: deploymentBase(process.env.ALLMIIBO_BASE_PATH || '/'),
-  plugins: [vue()],
+  plugins: [vue(), webSourceBindingPlugin(fileURLToPath(new URL('.', import.meta.url)))],
   publicDir: 'public',
   resolve: { alias: { '~': fileURLToPath(new URL('./src', import.meta.url)) } },
   define: {

@@ -27,6 +27,7 @@
       </select></label>
       <label class="gallery-switch"><input v-model="showImages" type="checkbox" />{{ de ? 'Bilder anzeigen' : 'Show images' }}</label>
     </div>
+    <OfflineFigureImages :de="de" :page="pagePictures" :selected="selectedId ? imageFor(selectedId) : null" />
     <template v-if="selectedGame">
       <GameGuide :game="selectedGame" :de="de" />
       <p class="presence-scope">{{ de ? 'Die Auswahl enthält Katalog-IDs mit belegter Spielzuordnung. Mit dem Bestandsfilter kannst du die Treffer auf dein Gerät eingrenzen.' : 'This selection lists catalogue IDs with a documented game association. Use the collection filter to show matches from your device.' }}</p>
@@ -36,7 +37,7 @@
       <summary>{{ de ? 'Filter' : 'Filters' }}<span v-if="activeFilters" class="filter-count">{{ activeFilters }}</span></summary>
       <div class="filters">
         <label>{{ de ? 'Serie' : 'Series' }}<select v-model="series"><option value="">{{ de ? 'Alle Serien' : 'All series' }}</option><option v-if="series && !seriesOptions.includes(series)" :value="series">{{ series }} · {{ de ? 'nicht im Katalog' : 'not in catalogue' }}</option><option v-for="item in seriesOptions" :key="item">{{ item }}</option></select></label>
-        <label>{{ de ? 'Art' : 'Type' }}<select v-model="kind"><option value="">{{ de ? 'Alle Arten' : 'All types' }}</option><option v-if="kind && !typeOptions.includes(kind)" :value="kind">{{ kind }} · {{ de ? 'nicht im Katalog' : 'not in catalogue' }}</option><option v-for="item in typeOptions" :key="item">{{ item }}</option></select></label>
+        <label>{{ de ? 'Art' : 'Type' }}<select v-model="kind"><option value="">{{ de ? 'Alle Arten' : 'All types' }}</option><option v-if="kind && !typeOptions.includes(kind)" :value="kind">{{ catalogueTypeLabel(kind, $t) }} · {{ de ? 'nicht im Katalog' : 'not in catalogue' }}</option><option v-for="item in typeOptions" :key="item" :value="item">{{ catalogueTypeLabel(item, $t) }}</option></select></label>
       </div>
       <label class="known"><input v-model="knownOnly" type="checkbox" />{{ de ? 'Nur Figuren mit Namen in LCD DE3.89' : 'Only figures named in LCD DE3.89' }}</label>
     </details>
@@ -134,7 +135,7 @@
     <ul class="entries">
       <li v-for="entry in result.entries" :key="entry.id" :class="['presence-' + presenceFor(entry.id).state, { selected: selectedId === entry.id }]" :data-presence="presenceFor(entry.id).state">
         <div v-if="showImages" class="entry-picture">
-          <img v-if="!failedImages.has(imageFor(entry.id))" :key="imageFor(entry.id)" :src="imageFor(entry.id)" :alt="catalogueDisplayName(entry, de)" width="160" height="140" loading="lazy" decoding="async" referrerpolicy="no-referrer" crossorigin="anonymous" @error="imageFailed(entry.id, $event)" />
+          <img v-if="!failedImages.has(displayImage(imageFor(entry.id)))" :key="imageFor(entry.id)" :src="displayImage(imageFor(entry.id))" :alt="catalogueDisplayName(entry, de)" width="160" height="140" loading="lazy" decoding="async" referrerpolicy="no-referrer" crossorigin="anonymous" @error="imageFailed(entry.id, $event)" />
           <span v-else class="image-placeholder"><span aria-hidden="true">◇</span>{{ de ? 'Bild nicht verfügbar' : 'Image unavailable' }}</span>
         </div>
         <button type="button" class="web-favorite" :aria-pressed="favoriteSet.has(entry.id)"
@@ -162,7 +163,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import baseline from '../data/catalogue.json';
-import { filterCatalogue, catalogueMatcher, cataloguePage, releaseLabel } from '../lib/catalogue.js';
+import OfflineFigureImages from './OfflineFigureImages.vue';
+import { useFigureImages } from '../lib/use-figure-images.js';
+import { catalogueTypeLabel, filterCatalogue, catalogueMatcher, cataloguePage, releaseLabel } from '../lib/catalogue.js';
 import { buildCollectionPresence, collectionPresenceFor } from '../lib/collection-presence.js';
 import { publicFigureImage } from '../lib/figure-info.js';
 import { announcementGroups, catalogueDisplayName } from '../data/announced-figures.js';
@@ -386,9 +389,9 @@ function applyPreset() {
 const showImages = ref(false), failedImages = ref(new Set());
 const imageFor = id => publicFigureImage(id, data.value.commit);
 function imageFailed(id, event) {
-  const url = imageFor(id);
+  const url = displayImage(imageFor(id));
   // A delayed event from another page/revision cannot hide a current image.
-  if (!showImages.value || !result.value.entries.some(entry => entry.id === id) || event?.target?.getAttribute?.('src') !== url) return;
+  if (!url || !showImages.value || !result.value.entries.some(entry => entry.id === id) || event?.target?.getAttribute?.('src') !== url) return;
   failedImages.value = new Set([...failedImages.value, url]);
 }
 const selectedId = ref(null), detailAnchor = ref(null), searchInput = ref(null), resultAnchor = ref(null);
@@ -424,6 +427,8 @@ const filtered = computed(() => filterCatalogue(data.value.entries, { query: que
   return presenceFilter.value === 'unconfirmed' ? state === 'unknown' || state === 'stale' : state === presenceFilter.value;
 }));
 const result = computed(() => cataloguePage(filtered.value, page.value));
+const pagePictures = computed(() => result.value.entries.map(entry => imageFor(entry.id)));
+const displayImage = useFigureImages(() => showImages.value ? pagePictures.value : []);
 async function changePage(nextPage) {
   if (!Number.isInteger(nextPage) || nextPage < 1 || nextPage > result.value.pages || nextPage === result.value.page) return;
   page.value = nextPage;

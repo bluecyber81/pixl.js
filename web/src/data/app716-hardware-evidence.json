@@ -1,0 +1,65 @@
+{
+  "board": "LCD",
+  "firmware": "2.22.0-DE4.4-t22",
+  "counter": 716,
+  "firmwareSourceId": "a389a534c128de6ea0592e25bb9ae53b6f18c331ce208996024ec75a3075bd01",
+  "hardwareAcceptance": "pending",
+  "sessions": [
+    {
+      "date": "2026-12-03",
+      "web": "3.69.0-beta.23.8",
+      "distribution": "private",
+      "webSourceId": "6e3e6fff84358d78b2a75fb287fd88905af82c908eaf45c1135e1ef1e2f17fa9",
+      "checks": [
+        {
+          "id": "installation",
+          "status": "confirmed",
+          "de": "Installierte App716 zurückgelesen. Die 28 Einstellungsbytes stimmten mit der Sicherung überein.",
+          "en": "App716 was read back after installation. All 28 settings bytes matched the backup."
+        },
+        {
+          "id": "files13",
+          "status": "confirmed",
+          "de": "Zwei Läufe mit je 13 Dateien und sechs Anhängevorgängen. Inhalte und alle 128 Metadatenbytes je Datei stimmten beim Rücklesen überein.",
+          "en": "Two runs of 13 files and six appends each. Readback matched the contents and all 128 metadata bytes per file."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "web": "3.69.0-beta.23.9",
+      "distribution": "public",
+      "webSourceId": "14c74b2ab666fcf464611893962b4aa171cc886b3e459e38aafd05bb63b332e0",
+      "checks": [
+        {
+          "id": "game",
+          "status": "confirmed",
+          "de": "Tiny Arkanoid bestätigte drei Spieltasten, Pause, Fortsetzen und Spielende.",
+          "en": "Tiny Arkanoid acknowledged all three game buttons, pause, resume and exit."
+        },
+        {
+          "id": "photo",
+          "status": "confirmed",
+          "de": "Bei fünf Displayfotos stimmten jeweils alle 8.192 Browserpixel mit dem empfangenen LCD-Bildpuffer überein.",
+          "en": "For each of five screenshots, all 8,192 browser pixels matched the received LCD framebuffer."
+        },
+        {
+          "id": "image",
+          "status": "confirmed",
+          "de": "Der Bildempfänger quittierte alle 32 Datenstücke. Der Besitzer sah „716“ mit Rechtspfeil auf dem LCD.",
+          "en": "The image receiver acknowledged all 32 chunks. The owner saw “716” with a right arrow on the LCD."
+        },
+        {
+          "id": "files1081",
+          "status": "partial",
+          "de": "1.081 Dateien, 658.806 Byte. Bei zehn Minuten waren 580 Dateien bestätigt, vor der Unterbrechung 995 nach 15:11,812. Endzeit, vollständiger Inhalt und Raw128 bleiben offen.",
+          "en": "1,081 files, 658,806 bytes. At ten minutes 580 files were acknowledged, and 995 after 15:11.812 before interruption. End time and complete content and Raw128 readback remain open."
+        }
+      ]
+    }
+  ],
+  "open": [
+    "native-android",
+    "current-web-device-validation"
+  ]
+}

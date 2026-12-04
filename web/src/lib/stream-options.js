@@ -1,7 +1,7 @@
 const KEY = 'allmiibo.stream.options.v1';
 export const STREAM_OPTION_DEFAULTS = Object.freeze({
   fit: 'fit', rotation: 0, dither: 'threshold', threshold: 128,
-  invert: false, fps: 5, loopVideo: true,
+  invert: false, fps: 5, adaptive: true, loopVideo: true,
 });
 const sessionOptions = new WeakMap();
 let restrictedOptions = {...STREAM_OPTION_DEFAULTS};
@@ -25,6 +25,7 @@ export function normalizeStreamOptions(value) {
   if (Number.isInteger(value.threshold) && value.threshold >= 0 && value.threshold <= 255) out.threshold = value.threshold;
   if (typeof value.invert === 'boolean') out.invert = value.invert;
   if ([1, 2, 5, 10, 15].includes(value.fps)) out.fps = value.fps;
+  if (typeof value.adaptive === 'boolean') out.adaptive = value.adaptive;
   if (typeof value.loopVideo === 'boolean') out.loopVideo = value.loopVideo;
   return out;
 }

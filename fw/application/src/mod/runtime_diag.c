@@ -60,6 +60,17 @@ typedef struct {
     uint32_t allocated, maximum_allocated, samples, vfs_errors;
 } runtime_diag_state_t;
 static runtime_diag_state_t state;
+/* Separate optional ABI: the legacy PXDG snapshot and its counters are intact.
+ * A number identifies one dispatched VFS wire request, including its chunk,
+ * not a whole file upload or an operation in another connection/application. */
+static struct {
+    uint32_t session, operation, failed_session, failed_operation;
+    int32_t error;
+    uint16_t chunk, failed_chunk;
+    uint8_t command, failed_command;
+    bool active;
+} vfs_operation;
+_Static_assert(sizeof(vfs_operation) <= 28, "VFS operation diagnostic RAM budget");
 _Static_assert(sizeof(state) <= 56, "runtime diagnostic RAM budget");
 /* Volatile observations, not retained reset history or a USB/VBUS detector.
  * The bootloader may already have cleared RESETREAS bits before main(). */
@@ -157,12 +168,41 @@ void runtime_diag_ble_disconnected(uint8_t hci_reason) {
     increment16(&state.disconnects);
     CRITICAL_REGION_EXIT();
 }
+void runtime_diag_wire_suspend(void) { vfs_operation.active = false; }
+#ifdef PIXL_SAVE_PHASES
+/* Early shard allocation is experimental and opted into for one connection. */
+static bool group_optimized;
+#endif
+void runtime_diag_wire_disconnect(void) {
+#ifdef PIXL_SAVE_PHASES
+    group_optimized = false;
+#endif
+    vfs_operation.active = false;
+    increment32(&vfs_operation.session);
+    vfs_operation.operation = 0;
+    vfs_operation.command = 0;
+    vfs_operation.chunk = 0;
+}
+void runtime_diag_wire_begin(uint8_t command, uint16_t chunk) {
+    if (!vfs_operation.session) vfs_operation.session = 1;
+    increment32(&vfs_operation.operation);
+    vfs_operation.command = command;
+    vfs_operation.chunk = chunk;
+    vfs_operation.active = true;
+}
 void runtime_diag_vfs_error(uint8_t command, int32_t error) {
     if (error >= 0) return;
     CRITICAL_REGION_ENTER();
     state.vfs_command = command;
     state.vfs_error = error;
     increment32(&state.vfs_errors);
+    const bool bound = vfs_operation.active && command == vfs_operation.command &&
+                       vfs_operation.session != UINT32_MAX && vfs_operation.operation != UINT32_MAX;
+    vfs_operation.error = error;
+    vfs_operation.failed_command = command;
+    vfs_operation.failed_session = bound ? vfs_operation.session : 0;
+    vfs_operation.failed_operation = bound ? vfs_operation.operation : 0;
+    vfs_operation.failed_chunk = bound ? vfs_operation.chunk : 0;
     CRITICAL_REGION_EXIT();
 }
 
@@ -290,13 +330,38 @@ static void put16(uint8_t *out, uint16_t value) {
     out[0] = (uint8_t)value; out[1] = (uint8_t)(value >> 8);
 }
 static void put32(uint8_t *out, uint32_t value) {
+#if defined(BOARD_LCD) && defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    /* Preserve the LE wire bytes; let the compiler select legal accesses. */
+    __builtin_memcpy(out, &value, sizeof(value));
+#else
     for (unsigned i = 0; i < 4; ++i) out[i] = (uint8_t)(value >> (8 * i));
+#endif
 }
 #ifdef PIXL_SAVE_PHASES
 /* Only the cooperative filesystem worker updates these values. The information
  * command also runs on that worker. Failed operations never accumulate. */
-static uint32_t save_stamp[4], save_row[2][6], sync_sum[2][2], sync_work[2];
+static uint32_t save_stamp[5], save_row[2][6], sync_sum[2][2], sync_work[2];
+typedef struct {
+    uint32_t strategy, records, files, payload;
+} copy_sample_t;
+_Static_assert(sizeof(copy_sample_t) == 16, "PXOC sample size");
+static copy_sample_t copy_work, copy_ring[2];
+
+bool runtime_diag_group_strategy(void) {
+    return group_optimized;
+}
+void runtime_diag_group_plan(unsigned before, unsigned after, bool early) {
+    /* At most 64 shards. The policy decision and result survive a later SET. */
+    copy_work.strategy |= (before << 8) | (after << 16) | ((uint32_t)early << 1);
+}
+void runtime_diag_group_copied(bool file, uint32_t payload) {
+    copy_work.records++;
+    copy_work.files += file;
+    copy_work.payload += payload;
+}
 void runtime_diag_save_mark(unsigned phase) {
+    /* Phase 1 follows any preflight journal recovery, before staged storage work. */
+    if (phase == 1) copy_work = (copy_sample_t){ .strategy = runtime_diag_group_strategy() };
     if (phase == 0) memset(sync_work, 0, sizeof(sync_work));
     save_stamp[phase] = app_timer_cnt_get();
 }
@@ -312,6 +377,46 @@ void runtime_diag_save_finish(unsigned kind, uint32_t units) {
     for (unsigned i = 1; i < 4; ++i)
         row[2+i] += app_timer_cnt_diff_compute(save_stamp[i], save_stamp[i-1]);
 }
+/* The most recent two successful stage commits, written only on the foreground
+ * filesystem worker. The existing PXSP guarded and file-CLOSE totals remain independent. */
+typedef struct {
+    uint32_t members, total, preflight, plan, rebuild, publish, shard_sync, manifest_sync;
+} staged_sample_t;
+_Static_assert(sizeof(staged_sample_t) == 32, "PXSG record wire size");
+static staged_sample_t staged_samples[2];
+static uint32_t staged_sequence;
+
+void runtime_diag_staged_finish(unsigned members) {
+    staged_sample_t *sample = &staged_samples[staged_sequence & 1u];
+    sample->members = members;
+    sample->total = app_timer_cnt_diff_compute(app_timer_cnt_get(), save_stamp[0]);
+    sample->preflight = app_timer_cnt_diff_compute(save_stamp[1], save_stamp[0]);
+    sample->plan = app_timer_cnt_diff_compute(save_stamp[4], save_stamp[1]);
+    sample->rebuild = app_timer_cnt_diff_compute(save_stamp[2], save_stamp[4]);
+    sample->publish = app_timer_cnt_diff_compute(save_stamp[3], save_stamp[2]);
+    sample->shard_sync = sync_work[0];
+    sample->manifest_sync = sync_work[1];
+    copy_ring[staged_sequence & 1u] = copy_work;
+    staged_sequence++;
+}
+
+void runtime_diag_group_copy_snapshot(uint8_t *out, const uint8_t *selection) {
+    if (selection) group_optimized = *selection != 0;
+    memcpy(out, "PXOC\x01\x2c\0\0", 8);
+    out[6] = runtime_diag_group_strategy();
+    put32(out + 8, staged_sequence);
+    memcpy(out + 12, copy_ring, sizeof(copy_ring));
+}
+
+bool runtime_diag_staged_snapshot(uint8_t *out, size_t capacity) {
+    if (!out || capacity < 80) return false;
+    memcpy(out, "PXSG\x01\x50\0\0", 8);
+    put32(out + 8, APP_TIMER_CLOCK_FREQ / (APP_TIMER_CONFIG_RTC_FREQUENCY + 1u));
+    put32(out + 12, staged_sequence);
+    memcpy(out + 16, staged_samples, sizeof(staged_samples));
+    return true;
+}
+
 bool runtime_diag_save_snapshot(uint8_t *out, size_t capacity) {
     if (!out || capacity < 76) return false;
     memcpy(out, "PXSP\x01\x4c\0\0", 8);
@@ -414,6 +519,30 @@ bool runtime_diag_power_snapshot(uint8_t *out, size_t capacity) {
 bool runtime_diag_power_snapshot_v2(uint8_t *out, size_t capacity) {
     return power_snapshot(out, capacity, true);
 }
+bool runtime_diag_vfs_operation_snapshot(uint8_t *out, size_t capacity) {
+    if (!out || capacity < VFS_OPERATION_DIAG_SIZE) return false;
+    /* The protocol lifecycle and VFS failures are serialized in foreground.
+     * Keep an atomic snapshot for callers also observing the legacy counters. */
+    CRITICAL_REGION_ENTER();
+    memset(out, 0, VFS_OPERATION_DIAG_SIZE);
+    memcpy(out, "PXVO", 4);
+    out[4] = 1;
+    out[5] = VFS_OPERATION_DIAG_SIZE;
+    out[6] = (vfs_operation.operation ? 1u : 0u) | (vfs_operation.error < 0 ? 2u : 0u) |
+             (vfs_operation.failed_operation ? 4u : 0u) |
+             (vfs_operation.session == UINT32_MAX || vfs_operation.operation == UINT32_MAX ? 8u : 0u);
+    out[7] = vfs_operation.command;
+    put32(out + 8, vfs_operation.session);
+    put32(out + 12, vfs_operation.operation);
+    put32(out + 16, vfs_operation.failed_session);
+    put32(out + 20, vfs_operation.failed_operation);
+    put32(out + 24, (uint32_t)vfs_operation.error);
+    put16(out + 28, vfs_operation.failed_chunk);
+    out[30] = vfs_operation.failed_command;
+    CRITICAL_REGION_EXIT();
+    return true;
+}
+
 bool runtime_diag_snapshot(uint8_t *out, size_t capacity) {
     if (out == NULL || capacity < RUNTIME_DIAG_SIZE) return false;
     /* Foreground-only query. Monitoring samples the pool without allocation. */

@@ -7,6 +7,10 @@
 #include "../runtime_diag.h"
 #include "../boot_diag.h"
 #include "boards.h"
+#if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
+#include "bat.h"
+#include "app_util_platform.h"
+#endif
 #if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
 #include "vfs_packed_runtime.h"
 #endif
@@ -165,6 +169,11 @@ static void df_proto_handler_info_runtime_diagnostic(df_event_t *evt) {
         runtime_diag_snapshot(out.data, sizeof(out.data))) {
         out.status = DF_STATUS_OK;
         out.length = RUNTIME_DIAG_SIZE;
+    } else if (evt->df->length == 1 && evt->df->data[0] == 1 &&
+               !evt->df->status && !evt->df->chunk &&
+               runtime_diag_vfs_operation_snapshot(out.data, sizeof(out.data))) {
+        out.status = DF_STATUS_OK;
+        out.length = VFS_OPERATION_DIAG_SIZE;
     }
     df_core_send_frame(&out);
 }
@@ -192,22 +201,50 @@ static void df_proto_handler_info_power_diagnostic(df_event_t *evt) {
         runtime_diag_power_snapshot(out.data, sizeof(out.data))) {
         out.status = DF_STATUS_OK;
         out.length = POWER_DIAG_SIZE;
-    } else if (evt->df->length == 1 && evt->df->data[0] == 1 &&
-               evt->df->status == 0 && evt->df->chunk == 0 &&
-               runtime_diag_power_snapshot_v2(out.data, sizeof(out.data))) {
-        out.status = DF_STATUS_OK;
-        out.length = POWER_DIAG_V2_SIZE;
+    } else if (evt->df->length == 1 && evt->df->status == 0 && evt->df->chunk == 0) {
+        uint8_t selector = evt->df->data[0];
+        if (selector == 1 && runtime_diag_power_snapshot_v2(out.data, sizeof(out.data))) {
+            out.status = DF_STATUS_OK;
+            out.length = POWER_DIAG_V2_SIZE;
+        }
+#if defined(BOARD_LCD) && defined(PIXL_RUNTIME_DIAGNOSTICS)
+        if (selector == 2) {
+            /* Keep the cached voltage and its sampling interval in the same RTC tick. */
+            bat_details_t sample;
+            CRITICAL_REGION_ENTER();
+            if (runtime_diag_power_snapshot_v2(out.data, sizeof(out.data))) {
+                bat_get_details(&sample);
+                out.data[4] = 3;
+                out.data[5] = POWER_DIAG_V2_SIZE + 2;
+                out.data[30] = (uint8_t)sample.age_ms;
+                out.data[31] = (uint8_t)(sample.age_ms >> 8);
+                out.length = out.data[5];
+                out.status = DF_STATUS_OK;
+            }
+            CRITICAL_REGION_EXIT();
+        }
+#endif
     }
     df_core_send_frame(&out);
 }
 
-/* A cached startup trace. Reading cannot restart, mount, mutate or clear it. */
+/* Startup requests only read cached diagnostics. The independent test opcode
+ * also accepts an explicit volatile selection while file transfer is idle. */
 static void df_proto_handler_info_startup_diagnostic(df_event_t *evt) {
     if (evt->type != DF_EVENT_DATA_RECEVIED) return;
     df_frame_t out = {0};
-    OUT_FRAME_NO_DATA(out, DF_PROTO_CMD_INFO_STARTUP_DIAGNOSTIC, DF_STATUS_ERR);
+    OUT_FRAME_NO_DATA(out, evt->df->cmd, DF_STATUS_ERR);
     if (!evt->df->status && !evt->df->chunk) {
         bool ready = false;
+#ifdef PIXL_SAVE_PHASES
+        if (evt->df->cmd == DF_PROTO_CMD_TEST_GROUP_COPY) {
+            const df_frame_t *req = evt->df;
+            if (!req->length || (req->length == 1 && req->data[0] <= 1 && df_proto_vfs_is_idle())) {
+                runtime_diag_group_copy_snapshot(out.data, req->length ? req->data : NULL);
+                ready = true;
+            }
+        } else
+#endif
         if (!evt->df->length)
             ready = runtime_diag_startup_snapshot(out.data, sizeof(out.data), false);
         else if (evt->df->length == 1) {
@@ -217,6 +254,7 @@ static void df_proto_handler_info_startup_diagnostic(df_event_t *evt) {
                 case 3: ready = runtime_diag_startup_cache_snapshot(out.data, sizeof(out.data)); break;
 #ifdef PIXL_SAVE_PHASES
                 case 5: ready = runtime_diag_save_snapshot(out.data, sizeof(out.data)); break;
+                case 6: ready = runtime_diag_staged_snapshot(out.data, sizeof(out.data)); break;
 #endif
 #if defined(PIXL_TEST_DIAGNOSTICS) || (defined(BOARD_LCD) && defined(PIXL_MOUNT_PROFILE_DIAGNOSTICS))
                 case 4: ready = runtime_diag_startup_profile_snapshot(out.data, sizeof(out.data)); break;
@@ -239,19 +277,25 @@ static void df_proto_handler_info_build_fault(df_event_t *evt) {
     if (evt->type != DF_EVENT_DATA_RECEVIED) return;
     df_frame_t out = {0};
     OUT_FRAME_NO_DATA(out, DF_PROTO_CMD_INFO_BUILD_FAULT, DF_STATUS_ERR);
-    if (!evt->df->length && !evt->df->status && !evt->df->chunk) {
+    if (!evt->df->status && !evt->df->chunk &&
+        (!evt->df->length || (evt->df->length == 1 && evt->df->data[0] == 1))) {
+        const bool extended = evt->df->length != 0;
         const fault_note_t *note = fault_note_previous();
         memcpy(out.data, "PXBI", 4);
-        out.data[4] = 1;
-        out.data[5] = 80;
+        out.data[4] = extended ? 2 : 1;
+        out.data[5] = extended ? 88 : 80;
         out.data[6] = 1; /* compiled LCD profile */
         out.data[7] = (uint8_t)note->kind;
         memcpy(out.data + 8, version_get_source_id(), 64);
         for (unsigned i = 0; i < 4; ++i) {
             out.data[72+i] = (uint8_t)(note->sdk_id >> (8*i));
             out.data[76+i] = (uint8_t)(note->pc >> (8*i));
+            if (extended) {
+                out.data[80+i] = (uint8_t)(note->cfsr >> (8*i));
+                out.data[84+i] = (uint8_t)(note->hfsr >> (8*i));
+            }
         }
-        out.length = 80;
+        out.length = out.data[5];
         out.status = DF_STATUS_OK;
     }
     df_core_send_frame(&out);
@@ -313,6 +357,9 @@ const df_cmd_entry_t df_proto_handler_info_entries[] = {
     {DF_PROTO_CMD_INFO_BOOT_DIAGNOSTIC, df_proto_handler_info_boot_diagnostic},
     {DF_PROTO_CMD_INFO_POWER_DIAGNOSTIC, df_proto_handler_info_power_diagnostic},
     {DF_PROTO_CMD_INFO_STARTUP_DIAGNOSTIC, df_proto_handler_info_startup_diagnostic},
+#ifdef PIXL_SAVE_PHASES
+    {DF_PROTO_CMD_TEST_GROUP_COPY, df_proto_handler_info_startup_diagnostic},
+#endif
 #ifdef LCD_SCREEN
     {DF_PROTO_CMD_INFO_DISPLAY_PAGE, df_proto_handler_info_display_page},
     {DF_PROTO_CMD_INFO_FLASH_JEDEC, df_proto_handler_info_flash_jedec},

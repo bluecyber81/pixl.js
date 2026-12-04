@@ -316,12 +316,12 @@ h4{margin:0 0 .45rem;font-size:1rem;display:flex;gap:.6rem;align-items:center}
 p{margin:.35rem 0 .7rem;line-height:1.55;overflow-wrap:anywhere}
 .check-header>div{flex:1 1 20rem}.draft-status{font-size:.78rem;padding:.45rem .7rem;border:1px solid #b5cbd5;border-radius:1rem;background:#f4f9fb;color:#274957}
 .actions{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}.file-input{display:none}
-.local-hint,.context-hint,.progress-summary p{font-size:.83rem;color:#4a5d69}.local-hint{margin-top:-.5rem}
+.local-hint,.context-hint,.progress-summary p{font-size:.83rem;color:var(--studio-muted,#4a5d69)}.local-hint{margin-top:-.5rem}
 .step,.progress-summary{border:1px solid #d2dce4;border-radius:14px;padding:1rem;background:#fff}
-.step-number{display:inline-grid;place-items:center;width:1.65rem;height:1.65rem;flex-shrink:0;border-radius:50%;background:#e2eef5;color:#25495e;font-size:.85rem}
+.step-number{display:inline-grid;place-items:center;width:1.65rem;height:1.65rem;flex-shrink:0;border-radius:50%;background:#e2eef5;color:var(--studio-ink,#25495e);font-size:.85rem}
 .summary-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin-bottom:.8rem}
 .summary-cards>div{display:flex;flex-direction:column;gap:.15rem;padding:.7rem;border-radius:10px;background:#f1f6f9;overflow-wrap:anywhere}
-.summary-cards strong{font-size:1.6rem;color:#25495e}.summary-cards span{font-size:.8rem}.summary-cards .has-differences{background:#fff1df}.summary-cards .has-differences strong{color:#8a4907}
+.summary-cards strong{font-size:1.6rem;color:var(--studio-ink,#25495e)}.summary-cards span{font-size:.8rem}.summary-cards .has-differences{background:#fff1df}.summary-cards .has-differences strong{color:var(--studio-warning,#8a4907)}
 .progress-label{font-size:.85rem;font-weight:600}progress{display:block;width:100%;height:.7rem;margin:.5rem 0;accent-color:#397d96}
 .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.field-grid label,.check-row label,.source-prefix{display:grid;gap:.4rem;min-width:0}
 label{font-size:.87rem}.route-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.check-row{padding:.9rem;border:1px solid #d8e3eb;border-radius:10px;background:#f8fbfd;min-width:0}

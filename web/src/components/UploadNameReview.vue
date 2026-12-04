@@ -5,7 +5,7 @@
     </button>
     <p v-if="review.problems" role="status">{{ de ? 'Namen mit Prüfhinweis' : 'Names to review' }}: {{ review.problems }}</p>
     <template v-if="open">
-      <p>{{ de ? 'Ändere den Namen auf dem Allmiibo oder überspringe den Eintrag. Änderungen an einem Ordner gelten für alle Dateien darin.' : 'Edit the name on the Allmiibo or skip an item. Folder changes apply to all files inside.' }}</p>
+      <p class="name-help">{{ de ? 'Zielnamen ändern oder Einträge überspringen. Ordneränderungen gelten für alle enthaltenen Dateien.' : 'Edit target names or skip entries. Folder edits apply to all contained files.' }}</p>
       <label><input type="checkbox" v-model="issuesOnly" @change="page=1"> {{ de ? 'Nur Prüfhinweise und bearbeitete Einträge' : 'Only issues and edited items' }}</label>
       <div class="sync-name-row" v-for="row in pageRows" :key="row.id" :data-source="row.source">
         <label><span>{{ row.directory ? (de ? 'Ordner' : 'Folder') : (de ? 'Datei' : 'File') }} · {{ row.source }}</span>
@@ -13,7 +13,7 @@
           <input type="text" :disabled="busy || row.skipped || row.inheritedSkip" :value="row.name" @input="change(row,{name:$event.target.value})">
         </label>
         <label><input type="checkbox" :disabled="busy || row.inheritedSkip" :checked="row.skipped || row.inheritedSkip" @change="change(row,{skipped:$event.target.checked})"> {{ de ? 'Überspringen' : 'Skip' }}</label>
-        <small>{{ row.target }}</small>
+        <small v-if="row.directory || row.error || !issuesOnly" class="target-path">{{ row.target }}</small>
         <button v-if="row.suggestion" type="button" class="name-suggestion" :disabled="busy" @click="change(row,{name:row.suggestion})">
           {{ de ? 'Vorschlag übernehmen' : 'Use suggested name' }} · {{ row.suggestion }}
         </button>
@@ -76,4 +76,5 @@ function reason(error){
 <style scoped>
 .sync-name-review{margin:12px 0;border:1px solid #cfdddd;border-radius:8px;padding:10px}.toggle,.pages button{border:1px solid #c1d4d6;background:#f0f7f6;color:#164e55;border-radius:6px;padding:7px 10px;cursor:pointer}.sync-name-review p,.sync-name-review small{font-size:.86rem}.sync-name-row{margin-top:8px;padding:8px 0;border-top:1px solid #dce6e6;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end;overflow-wrap:anywhere}.sync-name-row label:first-child span{display:block}.sync-name-row label:first-child span+span{color:#526c72;font-size:.78rem}.sync-name-row input[type=text]{width:100%;font:inherit;padding:6px;box-sizing:border-box;border:1px solid #9cb3b5;border-radius:4px}.sync-name-row small{grid-column:1/-1;color:#526c72}.sync-name-row .issue{color:#8b3c10}.pages{display:flex;align-items:center;gap:12px;margin-top:8px}@media(max-width:500px){.sync-name-row{grid-template-columns:minmax(0,1fr)}}
 .name-suggestion{grid-column:1/-1;justify-self:start;max-width:100%;overflow-wrap:anywhere;padding:.45rem .65rem;border:1px solid #9bbfb6;border-radius:6px;background:#f0f7f6;color:#164e55;cursor:pointer}
+@media(max-width:650px){.sync-name-review{margin:7px 0;padding:7px}.sync-name-review .toggle{min-height:44px;width:100%;text-align:left;padding:6px 9px}.sync-name-review p{margin:4px 0;line-height:1.3}.sync-name-row{margin-top:4px;padding:5px 0;gap:3px 6px}.sync-name-row input[type=text]{min-height:42px}.sync-name-row label{overflow-wrap:anywhere}.sync-name-row label:first-child span+span{margin-top:2px}.sync-name-review .name-help{font-size:.8rem}.sync-name-review input[type=checkbox]{min-width:18px;min-height:18px;vertical-align:middle}}
 </style>

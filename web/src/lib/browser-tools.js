@@ -1,11 +1,27 @@
 import { assertNameByteLimit, assertPathByteLimit } from './portable-names.js';
 
-// Display filtering never changes the device's file identities.
+const foldedRows = new WeakMap();
+const fold = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+
+function searchFields(row) {
+  const {name, notes} = row;
+  let fields = foldedRows.get(row);
+  if (!fields || fields.name !== name || fields.notes !== notes) {
+    fields = {name, notes, foldedName:fold(name), foldedNotes:fold(notes)};
+    foldedRows.set(row, fields);
+  }
+  return fields;
+}
+
+// Keep displayed names and device paths verbatim. Dropping a listing releases its search cache.
 export function filterRows(rows, query = '', type = 'all') {
-  const fold = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase();
   const needle = fold(query.trim());
-  return rows.filter(row => (type === 'all' || row.type === type || row.type === 'DRIVE') &&
-    (!needle || fold(row.name).includes(needle) || fold(row.notes).includes(needle)));
+  return rows.filter(row => {
+    if (type !== 'all' && row.type !== type && row.type !== 'DRIVE') return false;
+    if (!needle) return true;
+    const fields = searchFields(row);
+    return fields.foldedName.includes(needle) || fields.foldedNotes.includes(needle);
+  });
 }
 
 export function joinDevicePath(directory, name) {

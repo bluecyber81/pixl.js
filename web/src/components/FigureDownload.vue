@@ -5,7 +5,7 @@
       {{ name }} <span aria-hidden="true">↓</span>
     </button>
     <strong v-else>{{ name }}</strong>
-    <span class="entry-type">{{ entry.type }}</span>
+    <span class="entry-type">{{ catalogueTypeLabel(entry.type, $t) }}</span>
   </div>
   <details ref="editor" class="figure-download-link" @toggle="toggleEditor">
     <summary>{{ link ? (de ? 'Downloadlink bearbeiten' : 'Edit download link') : (de ? 'Downloadlink eintragen' : 'Add download link') }}</summary>
@@ -37,6 +37,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { catalogueTypeLabel } from '../lib/catalogue.js';
 import { FIGURE_DOWNLOAD_LIMITS, prepareFigureTransfer, suggestedFigureFilename } from '../lib/figure-transfer.js';
 import { observeFigureDownloadLink, readFigureDownloadLink, writeFigureDownloadLink, withFigureLinkLock } from '../lib/figure-download-links.js';
 import { saveBlob } from '../lib/browser-tools.js';

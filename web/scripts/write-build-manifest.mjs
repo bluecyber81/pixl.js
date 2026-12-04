@@ -1,37 +1,59 @@
+import {lcdTest716, lcdTest716Package} from '../public/dfu/lcd-app716-reference.mjs';
+import {lcdTest708, lcdTest708Package} from '../public/dfu/lcd-app708-reference.mjs';
+import {lcdApp717 as lcdRelease, lcdApp717Package as lcdReleasePackage} from '../public/dfu/lcd-app717-reference.mjs';
+import {lcdFinal707, lcdFinal707Package} from '../public/dfu/lcd-app707-reference.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import {webSourceBinding} from './web-source-binding.mjs';
 import {lcdReleasePackage as previousPackage, lcdRelease as previousRelease} from '../public/dfu/lcd-release-reference.mjs';
 
+import {lcdTest683, lcdTest683Package} from '../public/dfu/lcd-app683-reference.mjs';
+import {lcdTest688, lcdTest688Package} from '../public/dfu/lcd-app688-reference.mjs';
+import {lcdTest685, lcdTest685Package} from '../public/dfu/lcd-app685-reference.mjs';
+import {lcdTest684, lcdTest684Package} from '../public/dfu/lcd-app684-reference.mjs';
 import {lcdTest679, lcdTest679Package} from '../public/dfu/lcd-app679-reference.mjs';
-import {lcdFinal680 as lcdRelease, lcdFinal680Package as lcdReleasePackage} from '../public/dfu/lcd-app680-reference.mjs';
+import {lcdFinal680, lcdFinal680Package} from '../public/dfu/lcd-app680-reference.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
-const targets = {root:['dist','/'], pages:['dist-pages','/pixl.js/'], 'test-app670':['dist-test-app670','/pixl.js/test/app670/']};
+const targets = {root:['dist','/'], main:['dist-main','/pixl.js/'], pages:['dist-beta-pages','/pixl.js/test/app716/'], 'test-app670':['dist-test-app670','/pixl.js/test/app670/'], mobile:['dist-mobile','/pixl.js/test/app708-mobile/app/'], 'mobile-local':['dist-mobile-local','/pixl.js/test/mobile-local/app/']};
 const mode = process.argv[2];
-if (!Object.hasOwn(targets, mode) || process.argv.length !== 3) throw new Error('Expected root, pages or test-app670');
+if (!Object.hasOwn(targets, mode) || process.argv.length !== 3) throw new Error('Expected root, pages, test-app670, mobile or mobile-local');
 const [folder, base] = targets[mode], output = path.join(web, folder);
 const packageBytes = fs.readFileSync(path.join(web, 'package.json'));
 const release = JSON.parse(packageBytes);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 if (!fs.statSync(path.join(output, 'index.html')).isFile()) throw new Error('Built UI is missing');
+const webBuildIdentity = JSON.parse(fs.readFileSync(path.join(output, 'web-build-identity.json'), 'utf8'));
+const currentBinding = webSourceBinding(web);
+if (webBuildIdentity.status !== 'compiled' || webBuildIdentity.sourceId !== currentBinding.sourceId ||
+    webBuildIdentity.applicationVersion !== release.version || webBuildIdentity.inputFiles !== currentBinding.inputFiles ||
+    webBuildIdentity.basePath !== base)
+    throw new Error('Compiled web source identity does not match the current build inputs');
 const firmwarePath = 'firmware/' + lcdReleasePackage.file;
 const firmware = fs.readFileSync(path.join(output, firmwarePath));
 if (firmware.length !== lcdReleasePackage.bytes || digest(firmware) !== lcdReleasePackage.sha256 ||
     lcdReleasePackage.sha256 !== lcdRelease.otaSha256) throw new Error('Built firmware package differs from its exact release binding');
-const manifest = {schema:1, application:'allmiibo-dateimanager', version:release.version,
-  base, channel:mode === 'test-app670' ? 'isolated-test-path' : 'normal',
+const manifest = {schema:1, application:'allmiibo-dateimanager', version:release.version, webBuildIdentity,
+  base, sourceTag:null, sourceDistribution:'public-stable', sourceBaseTag:'web3.69.0-beta.22.1', channel:'stable',
   packageManifestSha256:digest(packageBytes), firmware:{id:lcdReleasePackage.id,
     version:lcdReleasePackage.version, counter:lcdReleasePackage.counter,
+    sourceId:lcdRelease.sourceId, applicationOnly:true, applicationBinSha256:lcdRelease.applicationBinSha256,
+    hardwareAcceptance:lcdRelease.hardwareAcceptance, softwareQualification:lcdRelease.softwareQualification,
+    sourceUrl:lcdRelease.publicSourceUrl, sourceTag:lcdRelease.releaseTag, engineSha256:lcdRelease.engineSha256, simulatorSha256:lcdRelease.wasmSha256,
     path:firmwarePath, bytes:firmware.length, sha256:digest(firmware)}};
-manifest.optionalLcdFirmware = [[previousPackage,previousRelease],[lcdTest679Package,lcdTest679]].map(([entry,reference]) => {
+manifest.optionalLcdFirmware = [[lcdFinal707Package,lcdFinal707],[lcdTest716Package,lcdTest716],[lcdTest708Package,lcdTest708],[previousPackage,previousRelease],[lcdTest679Package,lcdTest679],[lcdTest683Package,lcdTest683],[lcdTest684Package,lcdTest684],[lcdTest685Package,lcdTest685],[lcdTest688Package,lcdTest688],[lcdFinal680Package,lcdFinal680]].map(([entry,reference]) => {
     const pathName = 'firmware/' + entry.file;
     const bytes = fs.readFileSync(path.join(output,pathName));
     if (bytes.length !== entry.bytes || digest(bytes) !== entry.sha256 || entry.sha256 !== reference.otaSha256)
         throw new Error('Optional LCD firmware package differs from the signed reference: ' + entry.file);
     return {id:entry.id, version:entry.version, counter:entry.counter, channel:entry.channel,
-        path:pathName, bytes:entry.bytes, sha256:entry.sha256, sourceTag:reference.releaseTag};
+        path:pathName, bytes:entry.bytes, sha256:entry.sha256, sourceTag:reference.releaseTag,
+        ...([lcdTest683,lcdTest684,lcdTest685,lcdTest688].includes(reference) ? {distribution:'prerelease', sourceCommit:reference.sourceCommit,
+            sourceId:reference.sourceId, engineSha256:reference.engineSha256, simulatorSha256:reference.wasmSha256,
+            deviceAcceptance:reference.hardwareAcceptance} : {})};
 });
+manifest.testLcdFirmware = {...manifest.optionalLcdFirmware.find(p=>p.counter===716),applicationOnly:true,sourceId:lcdTest716.sourceId,applicationBinSha256:lcdTest716.applicationBinSha256,sourceUrl:lcdTest716.publicSourceUrl,engineSha256:lcdTest716.engineSha256,simulatorSha256:lcdTest716.wasmSha256,hardwareAcceptance:lcdTest716.hardwareAcceptance};
 fs.writeFileSync(path.join(output, 'release.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(JSON.stringify({mode, version:release.version, firmware:lcdReleasePackage.id, manifest:'release.json'}));

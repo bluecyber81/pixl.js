@@ -151,7 +151,7 @@ const char * const lang_de_DE[_L_COUNT] = {
     [_L_APP_AMIIDB_SORT_FIELD] = "Sortierfeld",
     [_L_APP_AMIIDB_SORT_DEFAULT] = "Standard",
     [_L_APP_AMIIDB_SORT_NAME] = "Name",
-    [_L_APP_AMIIDB_NOT_SUPPORT_V3] = "V3 nicht unterstützt",
+    [_L_APP_AMIIDB_NOT_SUPPORT_V3] = "V3: ganze Datei laden.\nNicht aus ID erzeugen.",
     [_L_APP_CHAMELEON] = "Kartenemulator",
     [_L_APP_CHAMELEON_TAG_MF1_WRITE_NORMAL] = "Normal",
     [_L_APP_CHAMELEON_TAG_MF1_WRITE_DENIED] = "Verweigern",
@@ -288,5 +288,12 @@ const char * const lang_de_DE[_L_COUNT] = {
     [_L_UID_KEEP] = "Links: behalten",
     [_L_RECOVERY_ENTER_ACTION] = "Im Lesemodus neu starten",
     [_L_RECOVERY_ENTER_ASK] = "Start ohne Speichern?",
+    [_L_APP_SET_QUICK_MENU] = "Schnellmenü (L lang)",
+    [_L_APP_SET_QUICK_LIMIT] = "Maximal 3 Apps",
+    [_L_APP_SET_HOLDING] = "Haltung",
+    [_L_APP_SET_QUICK_HINT_KEY] = "L lang",
+    [_L_APP_SET_QUICK_HINT_MENU] = "Menü",
+    [_L_DE45_TAG_UNAVAILABLE] = "Tag nicht bereit",
+    [_L_DE45_STREAM_RECONNECT] = "Neu verbinden",
 #endif
 };

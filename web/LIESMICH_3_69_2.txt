@@ -1,0 +1,21 @@
+Allmiibo Color Studio · Öffentliche Ausgabe 3.69.2
+
+Dateien, Übertragen, Sicherung, Firmware, Fernbedienung, Bild & Video, Gerät, Figurenkatalog und Extras. Acht Sprachen, dunkles und helles Farbschema.
+LCD DE4.5 / App717 wird beim Verbinden erkannt. Die mitgelieferten öffentlichen LCD-/OLED-Firmwareangebote und die Auswahl eigener signierter ZIP-Dateien stehen im Firmwarebereich. App716-Simulatormodell und Quellcode: Quellen und Lizenzen.
+
+Public release with nine workspaces, eight languages, light and dark themes. Connect an LCD with DE4.5 / App717 to use its features. Public LCD/OLED firmware and local signed ZIP selection are available in Firmware. Simulator and web sources: Sources and licenses.
+
+Firmware: LCD DE4.5 / App717 ist die stabile Ausgabe. Die Einstellungen sind in vier Gruppen angeordnet. Im Schnellmenü zeigt das LCD den langen Linksdruck an. Haltung kombiniert Drehung und Tastentausch. BLE und NFC melden die Fehlerursache genauer. Die Hardwareabnahme dieser Version ist offen. App716 ist eine optionale experimentelle LCD-Anwendung für PackedFS, Z21 und S112 7.3.0. Firmware und Web-Dateimanager haben getrennte Downloads. Für die Umstellung des Speichers zeigt der Migrationsassistent die Sicherung und Wiederherstellung.
+
+Firmware: LCD DE4.5 / App717 is the stable release. Settings are arranged in four groups. The launcher shows how to open the quick menu. Orientation sets rotation and button order together. BLE and NFC report more specific errors. Device acceptance for this version is pending. App716 is an optional experimental application for LCD with PackedFS, Z21 and S112 7.3.0. Firmware and the web file manager have separate downloads. Use the migration assistant for storage backup and restoration during conversion.
+
+Änderungen in dieser Webfassung
+Dateiaktionen werden beim Öffnen des jeweiligen Zeilenmenüs geladen. Das verkürzt den Aufbau, die Suche und den Seitenwechsel bei großen Ordnern.
+Die App716-Anleitung öffnet Fernbedienung und Bildempfang direkt und erklärt das manuelle Displayfoto im Spiel. Die ergänzende Protokolldatei remote-game-v1.json dokumentiert Spieltasten und Sitzungskennungen. Die Akku-Detailansicht zeigt das vom Gerät gemeldete Alter der Spannungsmessung.
+
+Changes in this web release
+File action menus load when opened, reducing rendering, filtering and pagination time in large folders.
+The App716 guide links directly to the remote and image sender and explains manual screenshots during a game. The remote-game-v1.json extension documents game controls and session tokens. Battery details show the age of the voltage sample reported by the device.
+
+Auftragsübersicht und Prüfbelege unter Übertragen, Versionen & Downloads in Extras, größere mobile Auswahlflächen und datierte LCD-Prüfergebnisse.
+Transfer jobs and receipts in Transfer, Versions & Downloads in Extras, larger mobile selection targets and dated LCD test results.

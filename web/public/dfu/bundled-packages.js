@@ -5,10 +5,11 @@
 }(typeof globalThis!=='undefined'?globalThis:this,function(DfuValidationError){
     'use strict';
     const MAX_BYTES=2*1024*1024;
+    const MAX_PACKAGES=41;
     const keys=['id','version','counter','file','bytes','sha256','board','storage','bootloader','softDevice','applicationOnly','migrationRequired'];
     const need=(ok,de,en)=>{if(!ok)throw new DfuValidationError(de,en);};
     function validateCatalog(input){
-        need(input&&Object.keys(input).sort().join(',')==='packages,schema'&&input.schema===1&&Array.isArray(input.packages)&&input.packages.length<=33,'Ungültiger lokaler Firmware-Katalog.', 'Invalid local firmware catalogue.');
+        need(input&&Object.keys(input).sort().join(',')==='packages,schema'&&input.schema===1&&Array.isArray(input.packages)&&input.packages.length<=MAX_PACKAGES,'Ungültiger lokaler Firmware-Katalog.', 'Invalid local firmware catalogue.');
         const seen=new Set();
         const packages=input.packages.map(item=>{
             const fields = item?.channel === 'prerelease' ? [...keys, 'channel'] : keys;
@@ -18,6 +19,15 @@
                 item.file === 'Allmiibo_LCD_DE4_1_678_NUR_APP.zip' && !item.channel && item.bootloader === 'Z21',
                 'Unpassendes LCD-App678-Profil.', 'Incorrect LCD App678 profile.');
             const transfers = {
+                '2.22.0-DE4.5': {"counter": 717, "id": "de4.5-lcd-app", "file": "Allmiibo_LCD_DE4_5_App717_NUR_APP.zip", "bytes": 265813, "sha256": "80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53"},
+                '2.22.0-DE4.4-t22': {"counter": 716, "id": "de4.4-t22-lcd-app-test", "file": "Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip", "bytes": 264372, "sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22"},
+                '2.22.0-DE4.4-t14': {"counter": 708, "id": "de4.4-t14-lcd-app-test", "file": "Allmiibo_LCD_DE4_4_t14_App708_NUR_APP_TEST.zip", "bytes": 262570, "sha256": "897f204aa751c43d452c9a8ea916dae4880c4c66be0524a8b68b5c0fd5f38727"},
+                '2.22.0-DE4.4-t13': {counter:707, id:'de4.4-lcd-app', file:'Allmiibo_LCD_DE4_4_App707_NUR_APP.zip', bytes:261529, sha256:'df828f94c10371e43bf1394f08ea11188a49e1c241cdd5da1105bd0a65eaefc7'},
+                '2.22.0-DE4.3-o5': {counter:690, id:'de4.3-o5-lcd-app-test', file:'Allmiibo_LCD_DE4_3_o5_App690_NUR_APP_TEST.zip', bytes:357245, sha256:'8e947d4e632dbf76ad4b8b8463684411aab0f34a5925acdff02221cff6c7c77c'},
+                '2.22.0-DE4.3-b7': {counter:688, id:'de4.3-b7-lcd-app-test', file:'Allmiibo_LCD_DE4_3_b7_App688_NUR_APP_TEST.zip', bytes:255250, sha256:'60bc4a8f4af9fda3cb5ab5622f0fe2c95fd454a957a7b716b3dafbaa36a4f31b'},
+                '2.22.0-DE4.3-b4': {counter:685, id:'de4.3-b4-lcd-app-test', file:'Allmiibo_LCD_DE4_3_b4_App685_NUR_APP_TEST.zip', bytes:255383, sha256:'c1173f4260c020c94359105591a9b6ef1f6bbd9c24e73e3956f802472156db38'},
+                '2.22.0-DE4.3-b3': {counter:684, id:'de4.3-b3-lcd-app-test', file:'Allmiibo_LCD_DE4_3_b3_App684_NUR_APP_TEST.zip', bytes:265216, sha256:'30978b023a7f55f8f36a3885a00e761edc003ff8a0d444274c8aac924166654b'},
+                '2.22.0-DE4.3-b2': {counter:683, id:'de4.3-b2-lcd-app-test', file:'Allmiibo_LCD_DE4_3_b2_App683_NUR_APP_TEST.zip', bytes:255217, sha256:'6ca4c5c7184ebe303812185026969f69b704b88171e320fb2ac08c19f6e6a36b'},
                 '2.22.0-DE4.2-b1': {counter:679, id:'de4.2-b1-lcd-app-test', file:'Allmiibo_LCD_DE4_2_b1_App679_NUR_APP_TEST.zip', bytes:257000, sha256:'1e508061e86d75addb1345d5d8c9b0eac94ebf02081c519517461e952a7f5f17'},
                 '2.22.0-DE4.2-b2': {counter:680, id:'de4.2-lcd-app', file:'Allmiibo_LCD_DE4_2_App680_NUR_APP.zip', bytes:257040, sha256:'4348e1757224b076064039feda58b86329b4db0d84681f15fcb22918f148f7ca'},
             };
@@ -25,7 +35,7 @@
             if (transfer) {
                 need(!seen.has(item.id) && Object.entries(transfer).every(([key,value]) => item[key] === value) &&
                     item.board === 'LCD' && item.storage === 'PFS1' && item.bootloader === 'Z21' && item.softDevice === 'S112 7.3.0' &&
-                    (transfer.counter === 680 ? !item.channel : item.channel === 'prerelease') && item.applicationOnly === true && item.migrationRequired === false,
+                    ([680,707,717].includes(transfer.counter) ? !item.channel : item.channel === 'prerelease') && item.applicationOnly === true && item.migrationRequired === false,
                     `Das Paket passt nicht zum signierten LCD-App${transfer.counter}.`, `The package does not match the signed LCD App${transfer.counter} release.`);
                 seen.add(item.id);
                 return Object.freeze({...item});
@@ -76,9 +86,9 @@
             privatePreview: reference.artifactStatus !== 'stable-signed-application'}
             : catalog.packages.find(item => item.sha256 === candidate.archiveSha256 && item.bytes === candidate.archiveBytes);
         const targetCounter = candidate.image?.target?.counter;
-        if (board === 'LCD' && (targetCounter === 679 || targetCounter === 680)) {
-            const required = targetCounter === 679 ? '2.22.0-DE4.2-b1' : '2.22.0-DE4.2-b2';
-            need(entry?.version === required && candidate.image.target.softDevices.length === 1,
+        if (board === 'LCD' && [679,680,683,684,685,688,690,707,708,709,710,711,712,713,714,715,716,717].includes(targetCounter)) {
+            const required = {679:'2.22.0-DE4.2-b1',680:'2.22.0-DE4.2-b2',683:'2.22.0-DE4.3-b2',684:'2.22.0-DE4.3-b3',685:'2.22.0-DE4.3-b4',688:'2.22.0-DE4.3-b7',690:'2.22.0-DE4.3-o5',707:'2.22.0-DE4.4-t13',708:'2.22.0-DE4.4-t14',709:'2.22.0-DE4.4-t15',710:'2.22.0-DE4.4-t16',711:'2.22.0-DE4.4-t17',712:'2.22.0-DE4.4-t18',713:'2.22.0-DE4.4-t19',714:'2.22.0-DE4.4-t20',715:'2.22.0-DE4.4-t21',716:'2.22.0-DE4.4-t22',717:'2.22.0-DE4.5'}[targetCounter];
+            need(entry?.version === required && Array.isArray(candidate.image.target.softDevices) && candidate.image.target.softDevices.length === 1,
                 `Wähle für App${targetCounter} die passende signierte LCD-ZIP.`, `For App${targetCounter}, select the matching signed LCD ZIP.`);
         }
         need(!entry || entry.board === board, 'Diese ZIP gehört zum anderen Display. Wähle das passende Gerät und Paket.',
@@ -88,7 +98,7 @@
         if (entry) {
             const target = candidate.image?.target;
             const fwid = entry.board === 'OLED' ? 0x0103 : 0x0126;
-            need(target?.counter === entry.counter && target.hardware === 52 && target.softDevices.includes(fwid) &&
+            need(target?.counter === entry.counter && target.hardware === 52 && Array.isArray(target.softDevices) && target.softDevices.includes(fwid) &&
                 (entry.board !== 'OLED' || target.softDevices.length === 1),
                 'Startpaket und Katalogprofil widersprechen sich.', 'The init packet conflicts with its catalogue profile.');
         }
@@ -164,5 +174,5 @@
             }
         }
     }
-    return Object.freeze({validateCatalog,validatePackage,packageUrl,Loader,MAX_BYTES});
+    return Object.freeze({validateCatalog,validatePackage,packageUrl,Loader,MAX_BYTES,MAX_PACKAGES});
 }));

@@ -2,6 +2,35 @@ import { lcdTest676 } from '../../public/dfu/lcd-app676-reference.mjs';
 import { lcdTest677 } from '../../public/dfu/lcd-app677-reference.mjs';
 import { lcdRelease } from '../../public/dfu/lcd-release-reference.mjs';
 import { lcdFinal680 } from '../../public/dfu/lcd-app680-reference.mjs';
+import { lcdTest683 } from '../../public/dfu/lcd-app683-reference.mjs';
+import { lcdTest691 } from '../../public/dfu/lcd-app691-reference.mjs';
+import { lcdTest693 } from '../../public/dfu/lcd-app693-reference.mjs';
+import { lcdTest695 } from '../../public/dfu/lcd-app695-reference.mjs';
+import { lcdTest696 } from '../../public/dfu/lcd-app696-reference.mjs';
+import { lcdTest697 } from '../../public/dfu/lcd-app697-reference.mjs';
+import { lcdTest700 } from '../../public/dfu/lcd-app700-reference.mjs';
+import { lcdTest709 } from '../../public/dfu/lcd-app709-reference.mjs';
+import { lcdTest710 } from '../../public/dfu/lcd-app710-reference.mjs';
+import { lcdTest711 } from '../../public/dfu/lcd-app711-reference.mjs';
+import { lcdTest713 } from '../../public/dfu/lcd-app713-reference.mjs';
+import { lcdApp717 } from '../../public/dfu/lcd-app717-reference.mjs';
+import { lcdTest716 } from '../../public/dfu/lcd-app716-reference.mjs';
+import { lcdTest715 } from '../../public/dfu/lcd-app715-reference.mjs';
+import { lcdTest714 } from '../../public/dfu/lcd-app714-reference.mjs';
+import { lcdTest712 } from '../../public/dfu/lcd-app712-reference.mjs';
+import { lcdTest708 } from '../../public/dfu/lcd-app708-reference.mjs';
+import { lcdTest707 } from '../../public/dfu/lcd-app707-reference.mjs';
+import { lcdTest706 } from '../../public/dfu/lcd-app706-reference.mjs';
+import { lcdTest705 } from '../../public/dfu/lcd-app705-reference.mjs';
+import { lcdTest704 } from '../../public/dfu/lcd-app704-reference.mjs';
+import { lcdTest703 } from '../../public/dfu/lcd-app703-reference.mjs';
+import { lcdTest702 } from '../../public/dfu/lcd-app702-reference.mjs';
+import { lcdTest701 } from '../../public/dfu/lcd-app701-reference.mjs';
+import { lcdTest690 } from '../../public/dfu/lcd-app690-reference.mjs';
+import { lcdTest689 } from '../../public/dfu/lcd-app689-reference.mjs';
+import { lcdTest688 } from '../../public/dfu/lcd-app688-reference.mjs';
+import { lcdTest685 } from '../../public/dfu/lcd-app685-reference.mjs';
+import { lcdTest684 } from '../../public/dfu/lcd-app684-reference.mjs';
 import { lcdTest679 } from '../../public/dfu/lcd-app679-reference.mjs';
 import { lcdRelease as app675 } from '../../public/dfu/lcd-app675-reference.mjs';
 import { lcdRelease as app674 } from '../../public/dfu/lcd-app674-reference.mjs';
@@ -216,7 +245,7 @@ const app662 = Object.freeze({
   "releaseTag": "de3.89"
 });
 
-const references = [lcdFinal680, lcdRelease, lcdTest679, lcdTest677, lcdTest676, app675, app674, app673, app672, app671, ...lcdPreviews, app662, app661, app660, app659, app658, TEST_FIRMWARE_REFERENCE, app645, app646, app647, app648, app649, app650, app652, app653, app654, app655, app656, app657, oledTest1, oledTest2, oledTest3, oledTest4, oledTest5, oledTest6];
+const references = [lcdApp717, lcdTest716, lcdTest715, lcdTest714, lcdTest713, lcdTest712, lcdTest711, lcdTest710, lcdTest709, lcdTest708, lcdTest707, lcdTest706, lcdTest705, lcdTest704, lcdTest703, lcdTest702, lcdTest701, lcdTest700, lcdTest697, lcdTest696, lcdTest695, lcdTest693, lcdTest691, lcdTest690, lcdTest689, lcdTest688, lcdTest685, lcdTest684, lcdTest683, lcdFinal680, lcdRelease, lcdTest679, lcdTest677, lcdTest676, app675, app674, app673, app672, app671, ...lcdPreviews, app662, app661, app660, app659, app658, TEST_FIRMWARE_REFERENCE, app645, app646, app647, app648, app649, app650, app652, app653, app654, app655, app656, app657, oledTest1, oledTest2, oledTest3, oledTest4, oledTest5, oledTest6];
 const word = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
 export function diagnosticBuildIdentity({ firmwareVersion, boot, build } = {}) {
   const version = typeof firmwareVersion === 'string' && /^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]{1,48})?$/.test(firmwareVersion) ? firmwareVersion : null;

@@ -66,7 +66,11 @@ static void ntag_reload_error_back(mui_msg_box_event_t event, mui_msg_box_t *box
 
 static void ntag_reload_error(app_amiibolink_t *app) {
     mui_msg_box_set_header(app->p_msg_box, getLangString(_L_ERR));
+#if defined(BOARD_LCD)
+    mui_msg_box_set_message(app->p_msg_box, getLangString(_L_DE45_TAG_UNAVAILABLE));
+#else
     mui_msg_box_set_message(app->p_msg_box, getLangString(_L_FAILED));
+#endif
     mui_msg_box_set_btn_text(app->p_msg_box, NULL, getLangString(_L_BACK), NULL);
     mui_msg_box_set_btn_focus(app->p_msg_box, 1);
     mui_msg_box_set_event_cb(app->p_msg_box, ntag_reload_error_back);

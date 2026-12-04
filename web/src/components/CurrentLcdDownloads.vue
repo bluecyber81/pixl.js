@@ -3,16 +3,16 @@
     <h3>Allmiibo LCD</h3>
     <div class="lcd-options">
       <div v-if="entry">
-        <a v-if="choices.app" :href="applicationUrl">{{ de ? `Aktuell · ${applicationLabel} herunterladen (ZIP)` : `Current · Download ${applicationLabel} (ZIP)` }}</a>
-        <strong v-else>{{ applicationLabel }}</strong>
+        <a v-if="choices.app" :href="applicationUrl">{{ de ? `Stabile Ausgabe · ${applicationLabel} herunterladen (ZIP)` : `Stable release · Download ${applicationLabel} (ZIP)` }}</a>
+        <strong v-else>{{ de ? 'Stabile Ausgabe' : 'Stable release' }} · {{ applicationLabel }}</strong>
         <p>{{ de ? 'Für LCD mit Packed LittleFS (PFS1), Z21 und S112 7.3.0.' : 'For LCD with Packed LittleFS (PFS1), Z21 and S112 7.3.0.' }}</p>
       </div>
-      <div v-if="legacyEntry">
+      <details v-if="legacyEntry"><summary>{{ de ? 'Archiv / Wiederherstellung' : 'Archive / recovery' }}</summary>
         <a v-if="choices.combo" :href="legacyRelease + combo">{{ de ? 'Komplettpaket für Android (ZIP)' : 'Full package for Android (ZIP)' }}</a>
         <strong v-else>{{ de ? 'Komplettpaket für Android' : 'Full package for Android' }}</strong>
         <p>{{ de ? 'S112 7.3.0, Bootloader Z21 und App662 für passende LCD mit Bootloader-Zähler unter 21. Installation mit nRF Device Firmware Update.' : 'S112 7.3.0, Z21 bootloader and App662 for compatible LCD devices with bootloader counter below 21. Install with nRF Device Firmware Update.' }}</p>
         <p v-if="entry">{{ de ? `Dieses Komplettpaket enthält die ältere App662. Danach ${applicationLabel} als separates Anwendungsupdate installieren.` : `This full package contains the older App662. Afterwards, install ${applicationLabel} as a separate application update.` }}</p>
-      </div>
+      </details>
     </div>
     <a class="instructions" :href="guide">{{ de ? 'Z21-Komplettpaket: Voraussetzungen und Anleitung' : 'Z21 full package: requirements and instructions' }}</a>
   </section>
@@ -23,12 +23,12 @@ import { computed } from 'vue';
 import { deploymentPath } from '../lib/deployment-path.js';
 import { currentLcdDownloads, packagePresentation } from '../lib/release-packages.js';
 import releases from '../data/firmware-releases.json';
-import { lcdFinal680Package as lcdReleasePackage } from '../../public/dfu/lcd-app680-reference.mjs';
+import { lcdApp717Package as lcdReleasePackage } from '../../public/dfu/lcd-app717-reference.mjs';
 
 const props = defineProps({ connected: Boolean, version: String, boot: Object, locale: String });
 const entry = releases.packages.find(item => item.id === lcdReleasePackage.id);
 const legacyEntry = releases.packages.find(item => item.id === 'de3.89-lcd-app');
-const applicationLabel = entry ? `DE4.2 / App${entry.counter}` : '';
+const applicationLabel = entry ? `DE4.5 / App${entry.counter}` : '';
 const applicationUrl = entry ? packagePresentation(entry).downloadUrl : null;
 const legacyRelease = 'https://github.com/bluecyber81/pixl.js/releases/download/de3.89/';
 const combo = 'Allmiibo_LCD_S112_7_3_0_Z21_DE3_89_662_KOMPLETT.zip';

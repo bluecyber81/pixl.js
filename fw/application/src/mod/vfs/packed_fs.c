@@ -18,6 +18,14 @@
 #define MAX_RECORDS 384u
 #define IX 12u
 #define CATALOG_SLOTS 32u
+/* Canonical portable-engine defaults. Firmware and WASM consume these exact
+ * source-bound choices; only isolated qualification probes override them. */
+#ifndef PIXL_PUBLISH_COALESCE
+#define PIXL_PUBLISH_COALESCE 1
+#endif
+#ifndef PIXL_SLACK_BUDGET
+#define PIXL_SLACK_BUDGET 1
+#endif
 #define MANIFEST "/.pfs_manifest"
 #define NEXT "/.pfs_next"
 #define STAGE "/.pfs_stage"
@@ -54,8 +62,8 @@ typedef struct {
   uint32_t id, count, body, filter[8];
 } catalog_t;
 /* Separate exact-ID parent filters survive collisions in the 32-slot index cache. */
-typedef struct { uint32_t id, parents[2]; } parent_catalog_t;
-typedef struct { catalog_t index; uint32_t parents[2]; } built_catalog_t;
+typedef struct { uint32_t id, parents[2], subtrees; } parent_catalog_t;
+typedef struct { catalog_t index; uint32_t parents[2], subtrees; } built_catalog_t;
 typedef struct {
   uint32_t shard, index, offset, count, body;
   io_t io;
@@ -64,6 +72,7 @@ struct pfs {
   lfs_t lfs;
   struct lfs_config cfg;
   manifest_t current;
+  uint32_t sealed_slack, slack_generation; /* exact current manifest, zero = unknown */
   catalog_t catalog[CATALOG_SLOTS];
   parent_catalog_t parent_catalog[PFS_MAX_SHARDS];
   pfs_alloc_fn alloc;
@@ -88,7 +97,7 @@ struct pfs_file {
   location_t loc;
   uint32_t pos;
   int flags;
-  bool writing, commit_started;
+  bool writing, commit_started, clean_stage;
 };
 struct pfs_dir {
   handle_t h;
@@ -96,14 +105,14 @@ struct pfs_dir {
   cursor_t cursor;
   char path[PFS_PATH_MAX];
 };
-typedef enum { PUT, ATTR, RENAME, REMOVE } op_t;
+typedef enum { PUT, ATTR, RENAME, REMOVE, COMPACT } op_t;
 typedef struct {
   op_t op;
   const char *path, *target;
   pfs_info_t info;
   pfs_file_t *stage;
   const uint8_t *memory; /* Borrowed only during a synchronous create-only PUT. */
-  bool subtree, exists;
+  bool subtree, exists, directory_publish;
 } change_t;
 
   static const uint32_t table[256] = {
@@ -231,9 +240,28 @@ static void catalog_parent_add(uint32_t parents[2], const char *path) {
   unsigned bit = catalog_parent_bit(path);
   parents[bit >> 5] |= 1u << (bit & 31);
 }
+/* Keep the immediate-parent filter selective for directory reads. The separate
+ * mask includes every non-root ancestor and each directory itself, even when
+ * a directory and all its children reside in different immutable shards. */
+static uint32_t subtree_bits(const pfs_info_t *info) {
+  uint32_t hash = 2166136261u, bits = 0;
+  for (const char *p = info->path; *p; ++p) {
+    if (*p == '/' && p != info->path)
+      bits |= 1u << (hash & 31u);
+    hash = (hash ^ (uint8_t)*p) * 16777619u;
+  }
+  if (info->type == PFS_DIR)
+    bits |= 1u << (hash & 31u);
+  return bits;
+}
+enum { SUBTREE_FILTER = 64, NO_FILTER = 96 };
 static bool parent_excluded(const pfs_t *fs, unsigned slot, uint32_t id, unsigned bit) {
   const parent_catalog_t *cat = &fs->parent_catalog[slot];
-  return cat->id == id && !(cat->parents[bit >> 5] & (1u << (bit & 31)));
+  if (cat->id != id || bit >= NO_FILTER)
+    return false;
+  if (bit >= SUBTREE_FILTER)
+    return !(cat->subtrees & (1u << (bit - SUBTREE_FILTER)));
+  return !(cat->parents[bit >> 5] & (1u << (bit & 31)));
 }
 static void index_add(index_t *index, unsigned count, uint32_t hash,
                       uint32_t offset) {
@@ -251,8 +279,18 @@ static uint32_t u32(const uint8_t *p) {
          ((uint32_t)p[3] << 24);
 }
 static void put32(uint8_t *p, uint32_t n) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  /* Byte-copy semantics preserve aliasing/alignment safety; the configured
+   * compiler selects accesses valid for its target, as it does for u32. */
+  __builtin_memcpy(p, &n, sizeof(n));
+#else
   for (unsigned i = 0; i < 4; i++)
     p[i] = (uint8_t)(n >> (8 * i));
+#endif
+}
+/* The same full CRC check at each existing validation boundary. */
+static bool checked_crc(const uint8_t *bytes, size_t length) {
+  return u32(bytes + length) == ~crc(~0u, bytes, length);
 }
 static void shard_name(uint32_t id, char name[16]) {
   static const char hex[] = "0123456789abcdef";
@@ -315,6 +353,7 @@ static int ready(pfs_t *fs, bool write) {
     return LFS_ERR_IO;
   return 0;
 }
+__attribute__((noinline,noclone))
 static int io_error(pfs_t *fs, int result) {
   if (result == LFS_ERR_IO || result == LFS_ERR_CORRUPT)
     fs->poisoned = true;
@@ -329,6 +368,13 @@ static int io_open(pfs_t *fs, io_t *io, const char *path, int flags) {
   int r = lfs_file_opencfg(&fs->lfs, &io->f, path, flags, &io->cfg);
   io->open = r == 0;
   return r;
+}
+/* Name formatting and opening are common; each caller retains its original
+ * missing-file mapping and closes a successfully opened handle as before. */
+static int open_shard(pfs_t *fs, io_t *io, uint32_t id, int flags) {
+  char path[16];
+  shard_name(id, path);
+  return io_open(fs, io, path, flags);
 }
 static int io_close(pfs_t *fs, io_t *io, int status) {
   if (!io->open)
@@ -346,6 +392,12 @@ static int read_at(pfs_t *fs, io_t *io, uint32_t pos, void *buffer,
     return (int)r;
   lfs_ssize_t got = lfs_file_read(&fs->lfs, &io->f, buffer, n);
   return got == (lfs_ssize_t)n ? 0 : got < 0 ? (int)got : LFS_ERR_CORRUPT;
+}
+/* Preserve read errors before comparing the full stored checksum. */
+static int verify_tail(pfs_t *fs, io_t *io, uint32_t offset, uint8_t stored[4],
+                       uint32_t sum) {
+  int r = read_at(fs, io, offset, stored, 4);
+  return r ? r : u32(stored) == ~sum ? 0 : LFS_ERR_CORRUPT;
 }
 static int emit(pfs_t *fs, io_t *io, const void *data, uint32_t n, uint32_t *rc,
                 uint32_t *sc) {
@@ -372,7 +424,7 @@ static int shard_header(pfs_t *fs, io_t *io, uint32_t id, uint32_t *count,
   if (size < 0)
     return (int)size;
   if (u32(b) != S_MAGIC || u32(b + 4) != PFS_FORMAT_VERSION ||
-      u32(b + 8) != id || u32(b + 20) != ~crc(~0u, b, 20) ||
+      u32(b + 8) != id || !checked_crc(b, 20) ||
       u32(b + 12) > MAX_RECORDS ||
       u32(b + 16) > DISK - SH - 4 - u32(b + 12) * IX ||
       size != (lfs_soff_t)(SH + u32(b + 16) + u32(b + 12) * IX + 4))
@@ -395,14 +447,14 @@ static int read_record_prefix(pfs_t *fs, io_t *io, uint32_t offset, uint32_t lim
     return r;
   unsigned n = (unsigned)b[8] | ((unsigned)b[9] << 8);
   uint32_t size = u32(b + 4);
-  if (u32(b) != R_MAGIC || b[11] || u32(b + 12) != ~crc(~0u, b, 12) || !n ||
+  if (u32(b) != R_MAGIC || b[11] || !checked_crc(b, 12) || !n ||
       n >= PFS_PATH_MAX || (b[10] != PFS_FILE && b[10] != PFS_DIR) ||
       size > DISK || (b[10] == PFS_DIR && size) ||
       RH + n + PFS_META_SIZE + 4 > limit - offset ||
       size > limit - offset - (RH + n + PFS_META_SIZE + 4))
     return LFS_ERR_CORRUPT;
   if (record_crc)
-    *record_crc = crc_pair(~0u, body_crc, b, sizeof(b));
+    *record_crc = body_crc ? crc_pair(~0u, body_crc, b, sizeof(b)) : crc(~0u, b, sizeof(b));
   memset(info, 0, sizeof(*info));
   info->size = size;
   info->type = b[10];
@@ -412,7 +464,7 @@ static int read_record_prefix(pfs_t *fs, io_t *io, uint32_t offset, uint32_t lim
   if (memchr(info->path, 0, n) || valid_path(info->path, false))
     return LFS_ERR_CORRUPT;
   if (record_crc)
-    *record_crc = crc_pair(*record_crc, body_crc, info->path, n);
+    *record_crc = body_crc ? crc_pair(*record_crc, body_crc, info->path, n) : crc(*record_crc, info->path, n);
   if (want_meta) {
     r = read_at(fs, io, offset + RH + n, info->meta, PFS_META_SIZE);
     if (r)
@@ -432,27 +484,36 @@ static int read_record(pfs_t *fs, io_t *io, uint32_t offset, uint32_t limit,
 static int copy_verified_record(pfs_t *fs, io_t *io, const location_t *loc,
                                 io_t *output, uint32_t *body_crc) {
   uint32_t sum = ~0u;
-  for (uint32_t off = 0; off < loc->size - 4;) {
-    uint32_t n = loc->size - 4 - off;
+  int stage_error = 0;
+  bool stage = output && !body_crc;
+  uint32_t end = loc->offset + loc->size - 4;
+  for (uint32_t pos = loc->offset; pos < end;) {
+    uint32_t n = end - pos;
     if (n > PFS_CACHE_SIZE)
       n = PFS_CACHE_SIZE;
-    int r = read_at(fs, io, loc->offset + off, fs->copy, n);
+    int r = read_at(fs, io, pos, fs->copy, n);
     if (r)
       return r;
-    if (output) {
+    if (output && body_crc) {
       r = emit(fs, output, fs->copy, n, &sum, body_crc);
       if (r)
         return r;
     } else {
       sum = crc(sum, fs->copy, n);
+      /* The private stage contains only the payload. Finish checking the
+       * source even if the stage is full, preserving source-error priority. */
+      if (stage && !stage_error && pos + n > loc->data) {
+        uint32_t skip = pos < loc->data ? loc->data - pos : 0;
+        stage_error = emit(fs, output, fs->copy + skip, n - skip, NULL, NULL);
+      }
     }
-    off += n;
+    pos += n;
   }
   uint8_t stored[4];
-  int r = read_at(fs, io, loc->offset + loc->size - 4, stored, 4);
-  if (r || u32(stored) != ~sum)
-    return r ? r : LFS_ERR_CORRUPT;
-  return output ? emit(fs, output, stored, sizeof(stored), NULL, NULL) : 0;
+  int r = verify_tail(fs, io, end, stored, sum);
+  if (r)
+    return r;
+  return output && body_crc ? emit(fs, output, stored, sizeof(stored), NULL, NULL) : stage_error;
 }
 /* Mount consumes immutable records in order. Decode the prefix and include
  * those same bytes in both checksums before reading metadata and payload.
@@ -479,8 +540,12 @@ static int read_verified_record(pfs_t *fs, io_t *io, uint32_t offset,
     pos += length;
   }
   uint8_t stored[4];
-  r = read_at(fs, io, end, stored, sizeof(stored));
-  return r ? r : u32(stored) == ~sum ? 0 : LFS_ERR_CORRUPT;
+  return verify_tail(fs, io, end, stored, sum);
+}
+/* The identical index-entry read and CRC boundary shared by all readers. */
+static int read_index_at(pfs_t *fs, io_t *io, uint32_t offset, uint8_t entry[IX]) {
+  int r = read_at(fs, io, offset, entry, IX);
+  return r ? r : checked_crc(entry, 8) ? 0 : LFS_ERR_CORRUPT;
 }
 /* Allocation-free mount fallback: every sequentially verified record must
  * occur in the on-disk index. The later pass checks the complete index CRC,
@@ -492,11 +557,9 @@ static int mount_index_contains(pfs_t *fs, io_t *io, uint32_t count,
   while (lo < hi) {
     uint32_t mid = lo + (hi - lo) / 2;
     uint8_t entry[IX];
-    int r = read_at(fs, io, SH + body + mid * IX, entry, IX);
+    int r = read_index_at(fs, io, SH + body + mid * IX, entry);
     if (r)
       return r;
-    if (u32(entry + 8) != ~crc(~0u, entry, 8))
-      return LFS_ERR_CORRUPT;
     uint32_t h = u32(entry), o = u32(entry + 4);
     if (h == hash && o == offset)
       return 0;
@@ -513,9 +576,7 @@ static int cursor_close(pfs_t *fs, cursor_t *c, int r) {
 /* Every ID selected from a published manifest names an immutable shard.
  * A missing backing file is corruption, distinct from an absent logical path. */
 static int open_manifest_shard(pfs_t *fs, io_t *io, uint32_t id) {
-  char name[16];
-  shard_name(id, name);
-  int r = io_open(fs, io, name, LFS_O_RDONLY);
+  int r = open_shard(fs, io, id, LFS_O_RDONLY);
   return r == LFS_ERR_NOENT ? LFS_ERR_CORRUPT : r;
 }
 static int next_record(pfs_t *fs, const manifest_t *m, cursor_t *c,
@@ -527,7 +588,7 @@ static int next_record(pfs_t *fs, const manifest_t *m, cursor_t *c,
       /* Only a fully mounted, immutable shard may rule out this parent.
        * Cold/replaced/evicted shards fall back to the complete traversal.
        * Comparing the exact ID also preserves open directory snapshots. */
-      if (!c->offset && parent_bit < 64 && parent_excluded(fs, c->shard, id, parent_bit)) {
+      if (!c->offset && parent_excluded(fs, c->shard, id, parent_bit)) {
         c->shard++;
         c->index = 0;
         continue;
@@ -575,13 +636,9 @@ static int get_catalog(pfs_t *fs, unsigned slot, catalog_t **out) {
     r = shard_header(fs, &io, id, &c->count, &c->body);
     for (unsigned i = 0; !r && i < c->count; i++) {
       uint8_t entry[IX];
-      r = read_at(fs, &io, SH + c->body + i * IX, entry, IX);
+      r = read_index_at(fs, &io, SH + c->body + i * IX, entry);
       if (r)
         break;
-      if (u32(entry + 8) != ~crc(~0u, entry, 8)) {
-        r = LFS_ERR_CORRUPT;
-        break;
-      }
       catalog_add(c, u32(entry));
     }
     r = io_close(fs, &io, r);
@@ -606,22 +663,18 @@ static int lookup_in_shard(pfs_t *fs, io_t *io, uint32_t id, uint32_t count,
   uint8_t entry[IX];
   while (lo < hi) {
     uint32_t mid = lo + (hi - lo) / 2;
-    r = read_at(fs, io, SH + body + mid * IX, entry, IX);
+    r = read_index_at(fs, io, SH + body + mid * IX, entry);
     if (r)
       return r;
-    if (u32(entry + 8) != ~crc(~0u, entry, 8))
-      return LFS_ERR_CORRUPT;
     if (u32(entry) < hash)
       lo = mid + 1;
     else
       hi = mid;
   }
   for (; lo < count; lo++) {
-    r = read_at(fs, io, SH + body + lo * IX, entry, IX);
+    r = read_index_at(fs, io, SH + body + lo * IX, entry);
     if (r)
       return r;
-    if (u32(entry + 8) != ~crc(~0u, entry, 8))
-      return LFS_ERR_CORRUPT;
     if (u32(entry) != hash)
       break;
     uint32_t offset = u32(entry + 4);
@@ -723,11 +776,16 @@ static int manifest_load(pfs_t *fs, manifest_t *m) {
   uint32_t count = u32(b + 16);
   if (u32(b) != M_MAGIC || u32(b + 4) != PFS_FORMAT_VERSION ||
       count > PFS_MAX_SHARDS || size != (lfs_soff_t)(MH + 4 * count + 4) ||
-      u32(b + size - 4) != ~crc(~0u, b, (size_t)size - 4) || !u32(b + 8) ||
+      !checked_crc(b, (size_t)size - 4) || !u32(b + 8) ||
       !u32(b + 12) || u32(b + 24) > 1 || u32(b + 28) > 1 ||
       (!u32(b + 24) && !u32(b + 28)))
     return LFS_ERR_CORRUPT;
   memset(m, 0, sizeof(*m));
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  _Static_assert(offsetof(manifest_t, archive) == 24 && offsetof(manifest_t, ids) == 56,
+                 "manifest fields must be contiguous for byte-copy encoding");
+  memcpy(m, b + 8, 56);
+#else
   m->generation = u32(b + 8);
   m->next_id = u32(b + 12);
   m->count = count;
@@ -735,6 +793,7 @@ static int manifest_load(pfs_t *fs, manifest_t *m) {
   m->pending = u32(b + 24);
   m->bound = u32(b + 28);
   memcpy(m->archive, b + 32, 32);
+#endif
   for (unsigned i = 0; i < count; i++) {
     m->ids[i] = u32(b + MH + 4 * i);
     if (!m->ids[i] || m->ids[i] >= m->next_id)
@@ -756,7 +815,18 @@ static int save_sync(lfs_t *lfs, lfs_file_t *file, unsigned which) {
 #else
 #define save_sync(lfs, file, which) lfs_file_sync(lfs, file)
 #endif
-static int publish(pfs_t *fs, const manifest_t *m) {
+/* Logical unused capacity in immutable segments, not free physical flash.
+ * Accumulate only alongside work already required for mount/planning/build. */
+__attribute__((noinline,noclone))
+static uint32_t segment_slack(uint32_t count, uint32_t body) {
+  uint32_t used = SH + body + count * IX + 4;
+  return used < PFS_SHARD_TARGET ? PFS_SHARD_TARGET - used : 0;
+}
+/* The planner supplies a complete aggregate only for a successfully built
+ * manifest. Install it at the same durable boundary as the manifest itself. */
+static void retire_known(pfs_t *fs, const uint32_t *old, unsigned n, int err);
+static int publish_slack(pfs_t *fs, const manifest_t *m,
+                         uint32_t sealed_slack, bool slack_known, bool retire) {
   union {
     uint8_t bytes[MH + PFS_MAX_SHARDS * 4 + 4];
     manifest_t observed;
@@ -765,6 +835,11 @@ static int publish(pfs_t *fs, const manifest_t *m) {
   memset(b, 0, sizeof(scratch.bytes));
   put32(b, M_MAGIC);
   put32(b + 4, PFS_FORMAT_VERSION);
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  /* Exact byte layout above; validation and the atomic publication are unchanged. */
+  memcpy(b + 8, m, 56);
+  memcpy(b + MH, m->ids, m->count * sizeof(m->ids[0]));
+#else
   put32(b + 8, m->generation);
   put32(b + 12, m->next_id);
   put32(b + 16, m->count);
@@ -774,6 +849,7 @@ static int publish(pfs_t *fs, const manifest_t *m) {
   memcpy(b + 32, m->archive, 32);
   for (unsigned i = 0; i < m->count; i++)
     put32(b + MH + 4 * i, m->ids[i]);
+#endif
   uint32_t n = MH + 4 * m->count;
   put32(b + n, ~crc(~0u, b, n));
   io_t io;
@@ -811,8 +887,24 @@ static int publish(pfs_t *fs, const manifest_t *m) {
     fs->poisoned = true;
     return r;
   }
+  /* The new manifest is durable. Reuse its serializer scratch to remember
+   * exactly which old IDs to check after switching the live snapshot. */
+  unsigned old_count = fs->current.count;
+  if (retire) memcpy(scratch.observed.ids, fs->current.ids, old_count * sizeof(uint32_t));
   fs->current = *m;
+  if (retire) retire_known(fs, scratch.observed.ids, old_count, 0);
+  fs->slack_generation = slack_known ? m->generation : 0;
+  if (slack_known)
+    fs->sealed_slack = sealed_slack;
   return 0;
+}
+/* Metadata-only publication and test fixtures retain the original checked
+ * cache carry-over. A changed shard list still invalidates the aggregate. */
+static int publish(pfs_t *fs, const manifest_t *m) {
+  bool known = fs->slack_generation == fs->current.generation &&
+      fs->current.count == m->count &&
+      !memcmp(fs->current.ids, m->ids, m->count * sizeof(m->ids[0]));
+  return publish_slack(fs, m, fs->sealed_slack, known, false);
 }
 static bool manifest_has(const manifest_t *m, uint32_t id) {
   for (unsigned i = 0; i < m->count; i++)
@@ -951,16 +1043,26 @@ int pfs_gc(pfs_t *fs) {
     return BUSY;
   return collect(fs);
 }
+__attribute__((noinline,noclone))
 static uint32_t blocks_for(uint32_t bytes) {
   return (bytes + (PFS_BLOCK_SIZE - 33)) / (PFS_BLOCK_SIZE - 32);
 }
-static int reserve(pfs_t *fs, uint32_t blocks) {
+static lfs_ssize_t free_blocks(pfs_t *fs) {
   lfs_ssize_t used = lfs_fs_size(&fs->lfs);
   if (used < 0)
-    return io_error(fs, (int)used);
+    return used;
   if ((uint32_t)used > PFS_BLOCK_COUNT)
-    return io_error(fs, LFS_ERR_CORRUPT);
-  return blocks > PFS_BLOCK_COUNT - (uint32_t)used ? LFS_ERR_NOSPC : 0;
+    return LFS_ERR_CORRUPT;
+  return PFS_BLOCK_COUNT - (uint32_t)used;
+}
+static lfs_ssize_t available_blocks(pfs_t *fs) {
+  return io_error(fs, (int)free_blocks(fs));
+}
+static int reserve(pfs_t *fs, uint32_t blocks) {
+  lfs_ssize_t available = available_blocks(fs);
+  if (available < 0)
+    return (int)available;
+  return blocks > (uint32_t)available ? LFS_ERR_NOSPC : 0;
 }
 
 pfs_t *pfs_new(const struct lfs_config *cfg, pfs_alloc_fn alloc,
@@ -1032,6 +1134,89 @@ int pfs_destroy(pfs_t *fs) {
   fs->release(fs);
   return 0;
 }
+/* A manual merge verifies both complete inputs before publishing replacements.
+ * Mount uses this same header, record, index and footer validation. */
+static int validate_shard(pfs_t *fs, unsigned i, uint32_t *objects, uint32_t *sealed_slack) {
+  io_t io;
+  int r = open_shard(fs, &io, fs->current.ids[i], LFS_O_RDONLY);
+  if (r)
+    return r;
+  uint32_t count = 0, body;
+  r = shard_header(fs, &io, fs->current.ids[i], &count, &body);
+  /* Reuse the first sequential validation pass to build the exact index.
+   * This avoids seeking back through every payload for each index entry.
+   * At most 384 * 8 bytes, released before opening the next shard. A low
+   * heap uses the bounded on-disk fallback without losing any checks. */
+  index_t *expected = !r && count ? fs->alloc(count * sizeof(*expected)) : NULL;
+  catalog_t *cat = &fs->catalog[i % CATALOG_SLOTS];
+  memset(cat, 0, sizeof(*cat));
+  uint32_t offset = SH, sum = ~0u;
+  for (unsigned j = 0; !r && j < count; j++) {
+    pfs_info_t info;
+    location_t loc;
+    r = read_verified_record(fs, &io, offset, SH + body, &info, &loc, &sum);
+    if (!r) {
+      uint32_t hash = path_hash(info.path);
+      if (expected)
+        index_add(expected, j, hash, offset);
+      else
+        r = mount_index_contains(fs, &io, count, body, hash, offset);
+    }
+    if (!r) {
+      catalog_parent_add(fs->parent_catalog[i].parents, info.path);
+      fs->parent_catalog[i].subtrees |= subtree_bits(&info);
+      offset += loc.size;
+      (*objects)++;
+    }
+  }
+  uint8_t footer[4];
+  if (!r && offset != SH + body)
+    r = LFS_ERR_CORRUPT;
+  uint32_t previous = 0, previous_offset = 0;
+#if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
+  uint32_t index_profile = runtime_diag_profile_begin();
+#endif
+  for (unsigned j = 0; !r && j < count; j++) {
+    uint8_t entry[IX];
+    r = read_index_at(fs, &io, offset, entry);
+    if (r)
+      break;
+    uint32_t hash = u32(entry), record_offset = u32(entry + 4);
+    if ((j && (hash < previous ||
+               (hash == previous && record_offset <= previous_offset))) ||
+        record_offset < SH || record_offset >= SH + body) {
+      r = LFS_ERR_CORRUPT;
+      break;
+    }
+    if (expected && (hash != expected[j].hash ||
+                     record_offset != expected[j].offset))
+      r = LFS_ERR_CORRUPT;
+    if (!r)
+      catalog_add(cat, hash);
+    previous = hash;
+    previous_offset = record_offset;
+    sum = crc(sum, entry, IX);
+    offset += IX;
+  }
+#if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
+  runtime_diag_profile_end(MOUNT_PROFILE_INDEX, index_profile);
+#endif
+  if (!r)
+    r = verify_tail(fs, &io, offset, footer, sum);
+  r = io_close(fs, &io, r);
+  if (expected)
+    fs->release(expected);
+  /* Reuse this already verified index. An unsuccessful shard never
+   * becomes a valid cache entry, including footer/close failures. */
+  if (!r) {
+    cat->count = count;
+    cat->body = body;
+    cat->id = fs->current.ids[i];
+    fs->parent_catalog[i].id = cat->id;
+    if (i + 1 < fs->current.count) *sealed_slack += segment_slack(count, body);
+  }
+  return r;
+}
 int pfs_mount(pfs_t *fs) {
   if (!fs)
     return LFS_ERR_INVAL;
@@ -1047,89 +1232,10 @@ int pfs_mount(pfs_t *fs) {
   memset(fs->catalog, 0, sizeof(fs->catalog));
   memset(fs->parent_catalog, 0, sizeof(fs->parent_catalog));
   r = manifest_load(fs, &fs->current);
-  uint32_t objects = 0;
+  uint32_t objects = 0, sealed_slack = 0;
+  fs->slack_generation = 0;
   for (unsigned i = 0; !r && i < fs->current.count; i++) {
-    char path[16];
-    shard_name(fs->current.ids[i], path);
-    io_t io;
-    r = io_open(fs, &io, path, LFS_O_RDONLY);
-    if (r)
-      break;
-    uint32_t count = 0, body;
-    r = shard_header(fs, &io, fs->current.ids[i], &count, &body);
-    /* Reuse the first sequential validation pass to build the exact index.
-     * This avoids seeking back through every payload for each index entry.
-     * At most 384 * 8 bytes, released before opening the next shard. A low
-     * heap uses the bounded on-disk fallback without losing any checks. */
-    index_t *expected = !r && count ? fs->alloc(count * sizeof(*expected)) : NULL;
-    catalog_t *cat = &fs->catalog[i % CATALOG_SLOTS];
-    memset(cat, 0, sizeof(*cat));
-    uint32_t offset = SH, sum = ~0u;
-    for (unsigned j = 0; !r && j < count; j++) {
-      pfs_info_t info;
-      location_t loc;
-      r = read_verified_record(fs, &io, offset, SH + body, &info, &loc, &sum);
-      if (!r) {
-        uint32_t hash = path_hash(info.path);
-        if (expected)
-          index_add(expected, j, hash, offset);
-        else
-          r = mount_index_contains(fs, &io, count, body, hash, offset);
-      }
-      if (!r) {
-        catalog_parent_add(fs->parent_catalog[i].parents, info.path);
-        offset += loc.size;
-        objects++;
-      }
-    }
-    uint8_t footer[4];
-    if (!r && offset != SH + body)
-      r = LFS_ERR_CORRUPT;
-    uint32_t previous = 0, previous_offset = 0;
-#if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
-    uint32_t index_profile = runtime_diag_profile_begin();
-#endif
-    for (unsigned j = 0; !r && j < count; j++) {
-      uint8_t entry[IX];
-      r = read_at(fs, &io, offset, entry, IX);
-      if (r)
-        break;
-      uint32_t hash = u32(entry), record_offset = u32(entry + 4);
-      if (u32(entry + 8) != ~crc(~0u, entry, 8) ||
-          (j && (hash < previous ||
-                 (hash == previous && record_offset <= previous_offset))) ||
-          record_offset < SH || record_offset >= SH + body) {
-        r = LFS_ERR_CORRUPT;
-        break;
-      }
-      if (expected && (hash != expected[j].hash ||
-                       record_offset != expected[j].offset))
-        r = LFS_ERR_CORRUPT;
-      if (!r)
-        catalog_add(cat, hash);
-      previous = hash;
-      previous_offset = record_offset;
-      sum = crc(sum, entry, IX);
-      offset += IX;
-    }
-#if defined(BOARD_LCD) && defined(PIXL_TEST_DIAGNOSTICS)
-    runtime_diag_profile_end(MOUNT_PROFILE_INDEX, index_profile);
-#endif
-    if (!r)
-      r = read_at(fs, &io, offset, footer, 4);
-    if (!r && u32(footer) != ~sum)
-      r = LFS_ERR_CORRUPT;
-    r = io_close(fs, &io, r);
-    if (expected)
-      fs->release(expected);
-    /* Reuse this already verified index. An unsuccessful shard never
-     * becomes a valid cache entry, including footer/close failures. */
-    if (!r) {
-      cat->count = count;
-      cat->body = body;
-      cat->id = fs->current.ids[i];
-      fs->parent_catalog[i].id = cat->id;
-    }
+    r = validate_shard(fs, i, &objects, &sealed_slack);
   }
   if (!r && objects != fs->current.objects)
     r = LFS_ERR_CORRUPT;
@@ -1137,6 +1243,8 @@ int pfs_mount(pfs_t *fs) {
     lfs_unmount(&fs->lfs);
     return r;
   }
+  fs->sealed_slack = sealed_slack;
+  fs->slack_generation = fs->current.generation;
   fs->mounted = true;
   fs->poisoned = false;
   fs->gc_state = GC_UNKNOWN;
@@ -1162,7 +1270,7 @@ int pfs_format(pfs_t *fs) {
   memset(fs->parent_catalog, 0, sizeof(fs->parent_catalog));
   manifest_t m = {0};
   m.generation = m.next_id = m.pending = 1;
-  r = publish(fs, &m);
+  r = publish_slack(fs, &m, 0, true, false);
   if (r)
     fs->poisoned = true;
   maintain(fs);
@@ -1219,13 +1327,13 @@ int pfs_space(pfs_t *fs, uint32_t *total, uint32_t *free_bytes) {
   int r = ready(fs, false);
   if (r)
     return r;
-  lfs_ssize_t n = lfs_fs_size(&fs->lfs);
+  /* Unlike mutation reservations, this read-only query retains its prior
+   * error policy: return the error without introducing a write lockout. */
+  lfs_ssize_t n = free_blocks(fs);
   if (n < 0)
     return (int)n;
-  if ((uint32_t)n > PFS_BLOCK_COUNT)
-    return LFS_ERR_CORRUPT;
   *total = DISK;
-  *free_bytes = DISK - (uint32_t)n * PFS_BLOCK_SIZE;
+  *free_bytes = (uint32_t)n * PFS_BLOCK_SIZE;
   return 0;
 }
 int pfs_stat(pfs_t *fs, const char *path, pfs_info_t *info) {
@@ -1275,7 +1383,7 @@ static int transform(const change_t *c, pfs_info_t *info, bool *keep) {
 }
 static int write_record(pfs_t *fs, io_t *output, const pfs_info_t *info,
                         io_t *input, uint32_t input_offset,
-                        const uint8_t *memory, uint32_t *body_crc) {
+                        const uint8_t *memory, uint32_t *body_crc, uint32_t *old_crc) {
   uint8_t h[RH] = {0};
   put32(h, R_MAGIC);
   put32(h + 4, info->size);
@@ -1292,35 +1400,48 @@ static int write_record(pfs_t *fs, io_t *output, const pfs_info_t *info,
     r = emit(fs, output, info->meta, PFS_META_SIZE, &sum, body_crc);
   if (!r && memory && info->size)
     r = emit(fs, output, memory, info->size, &sum, body_crc);
-  for (uint32_t off = 0; !memory && !r && off < info->size;) {
+  /* RENAME checks the immutable source before reporting a destination error.
+   * Its old CRC already covers the original header, path and raw metadata.
+   * All writes here are to an unpublished shard. */
+  for (uint32_t off = 0; !memory && (!r || old_crc) && off < info->size;) {
     uint32_t n = info->size - off;
     if (n > PFS_CACHE_SIZE)
       n = PFS_CACHE_SIZE;
     if (!input)
       return LFS_ERR_CORRUPT;
-    r = read_at(fs, input, input_offset + off, fs->copy, n);
+    int source_error = read_at(fs, input, input_offset + off, fs->copy, n);
+    if (source_error)
+      return source_error;
+    if (old_crc)
+      *old_crc = crc(*old_crc, fs->copy, n);
     if (!r)
       r = emit(fs, output, fs->copy, n, &sum, body_crc);
     off += n;
+  }
+  if (old_crc) {
+    int source_error = verify_tail(fs, input, input_offset + info->size, h, *old_crc);
+    if (source_error)
+      return source_error;
   }
   put32(h, ~sum);
   return r ? r : emit(fs, output, h, 4, NULL, NULL);
 }
 static void rebuild_index_add(index_t *index, unsigned count, uint32_t offset,
-                              const char *path, built_catalog_t *built) {
-  uint32_t hash = path_hash(path);
+                              const pfs_info_t *info, built_catalog_t *built) {
+  uint32_t hash = path_hash(info->path);
   index_add(index, count, hash, offset);
   if (built) {
     catalog_add(&built->index, hash);
-    catalog_parent_add(built->parents, path);
+    catalog_parent_add(built->parents, info->path);
+    built->subtrees |= subtree_bits(info);
   }
 }
 /* Keep the two IO caches local to rebuilding, never to planning/publication. */
 __attribute__((noinline))
-static int rebuild(pfs_t *fs, const change_t *c, uint32_t oldid, uint32_t newid,
+static int rebuild_many(pfs_t *fs, const change_t *c, uint32_t oldid, uint32_t newid,
                    uint32_t count, uint32_t body, bool add,
                    const pfs_small_item_t *items, unsigned item_count,
-                   built_catalog_t *built) {
+                   built_catalog_t *built, const uint32_t *oldids, unsigned sources) {
   if (built) {
     memset(built, 0, sizeof(*built));
     built->index.id = newid;
@@ -1334,11 +1455,9 @@ static int rebuild(pfs_t *fs, const change_t *c, uint32_t oldid, uint32_t newid,
     return LFS_ERR_NOMEM;
   unsigned indexed = 0;
   uint32_t output_offset = SH;
-  char path[16];
-  shard_name(newid, path);
   io_t output, input;
   memset(&input, 0, sizeof(input));
-  int r = io_open(fs, &output, path, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_EXCL);
+  int r = open_shard(fs, &output, newid, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_EXCL);
   if (r) {
     fs->release(index);
     return r;
@@ -1352,50 +1471,74 @@ static int rebuild(pfs_t *fs, const change_t *c, uint32_t oldid, uint32_t newid,
   put32(h + 20, ~crc(~0u, h, 20));
   r = emit(fs, &output, h, sizeof(h), NULL, NULL);
   uint32_t sum = ~0u;
-  if (!r && oldid) {
-    shard_name(oldid, path);
-    r = io_open(fs, &input, path, LFS_O_RDONLY);
+  for (unsigned source = 0; !r && source < sources; ++source) {
+    if (oldids) oldid = oldids[source];
+    r = open_shard(fs, &input, oldid, LFS_O_RDONLY);
     uint32_t oldcount = 0, oldbody = 0;
     if (!r)
       r = shard_header(fs, &input, oldid, &oldcount, &oldbody);
     uint32_t offset = SH;
+    pfs_info_t info;
+    location_t loc;
+    if (!r && c->stage && c->exists && oldid == c->stage->loc.shard) {
+      /* Validate the real index again on the input handle used to rewrite it.
+       * This also catches an index damaged since the exclusive OPEN. */
+      r = lookup_in_shard(fs, &input, oldid, oldcount, oldbody, path_hash(c->path),
+                          c->path, &info, &loc);
+      if (!r && loc.offset != c->stage->loc.offset) r = LFS_ERR_CORRUPT;
+    }
     for (unsigned j = 0; !r && j < oldcount; j++) {
-      pfs_info_t info;
-      location_t loc;
-      r = read_record(fs, &input, offset, SH + oldbody, &info, &loc,
-                      c->op == RENAME);
+      uint32_t source_crc;
+      bool rename = c->op == RENAME;
+      r = read_record_prefix(fs, &input, offset, SH + oldbody, &info, &loc,
+                             false, rename ? &source_crc : NULL, NULL);
       if (r)
         break;
       bool changed = matches(c, info.path);
-      r = copy_verified_record(fs, &input, &loc, changed ? NULL : &output, &sum);
+      bool verify_on_write = changed && rename;
+      if (verify_on_write) {
+        r = read_at(fs, &input, loc.data - PFS_META_SIZE, info.meta, PFS_META_SIZE);
+        if (!r) source_crc = crc(source_crc, info.meta, PFS_META_SIZE);
+      } else
+        r = copy_verified_record(fs, &input, &loc, changed ? NULL : &output, &sum);
       if (r)
         break;
+#ifdef PIXL_SAVE_PHASES
+      /* Bulk-create never replaces records. Count a completed old-record copy
+       * at its actual write, including empty files and directory records. */
+      if (item_count) runtime_diag_group_copied(info.type == PFS_FILE, info.size);
+#endif
       bool replaced = c->op == PUT && !strcmp(info.path, c->path), keep;
       r = transform(c, &info, &keep);
       if (!r && keep) {
-        rebuild_index_add(index, indexed++, output_offset, info.path, built);
+        rebuild_index_add(index, indexed++, output_offset, &info, built);
         output_offset += record_size(&info);
       }
       if (!r && keep && changed)
         r = write_record(fs, &output, &info, replaced ? &c->stage->io : &input,
-                         replaced ? 0 : loc.data, NULL, &sum);
+                         replaced ? 0 : loc.data, NULL, &sum,
+                         verify_on_write ? &source_crc : NULL);
       offset += loc.size;
     }
+    /* An output remains unpublished until every immutable source, each old
+     * record CRC and the single new index/footer have been checked. Close each
+     * source before opening the next; preserve the first failing result. */
+    if (source + 1 < sources) r = io_close(fs, &input, r);
   }
   if (!r && add) {
-    rebuild_index_add(index, indexed++, output_offset, c->info.path, built);
+    rebuild_index_add(index, indexed++, output_offset, &c->info, built);
     output_offset += record_size(&c->info);
   }
   if (!r && add)
     r = write_record(fs, &output, &c->info, c->stage ? &c->stage->io : NULL, 0,
-                     c->memory, &sum);
+                     c->memory, &sum, NULL);
   for (unsigned i = 0; !r && i < item_count; i++) {
     pfs_info_t info = {.type = PFS_FILE, .size = items[i].size};
     strcpy(info.path, items[i].path);
     memset(info.meta, 0xff, sizeof(info.meta));
-    rebuild_index_add(index, indexed++, output_offset, info.path, built);
+    rebuild_index_add(index, indexed++, output_offset, &info, built);
     output_offset += record_size(&info);
-    r = write_record(fs, &output, &info, NULL, 0, items[i].bytes, &sum);
+    r = write_record(fs, &output, &info, NULL, 0, items[i].bytes, &sum, NULL);
   }
   r = io_close(fs, &input, r);
   if (!r && (indexed != count || output_offset != SH + body))
@@ -1415,6 +1558,13 @@ static int rebuild(pfs_t *fs, const change_t *c, uint32_t oldid, uint32_t newid,
     r = save_sync(&fs->lfs, &output.f, 0);
   return io_close(fs, &output, r);
 }
+static int rebuild(pfs_t *fs, const change_t *c, uint32_t oldid, uint32_t newid,
+                   uint32_t count, uint32_t body, bool add,
+                   const pfs_small_item_t *items, unsigned item_count,
+                   built_catalog_t *built) {
+  return rebuild_many(fs, c, oldid, newid, count, body, add, items, item_count,
+                      built, NULL, oldid ? 1u : 0u);
+}
 /* Planning needs only record count and body length, not a complete Bloom
  * filter. Reading a cold header avoids scanning every index and preserves the
  * verified parent filters of other live groups in the bounded catalogue. */
@@ -1428,9 +1578,7 @@ static int shard_dimensions(pfs_t *fs, unsigned slot, uint32_t *count,
     return 0;
   }
   io_t io;
-  char path[16];
-  shard_name(id, path);
-  int r = io_open(fs, &io, path, LFS_O_RDONLY);
+  int r = open_shard(fs, &io, id, LFS_O_RDONLY);
   if (r)
     return r;
   r = shard_header(fs, &io, id, count, body);
@@ -1441,12 +1589,32 @@ static int shard_dimensions(pfs_t *fs, unsigned slot, uint32_t *count,
  * call boundaries prevent -Os from merging all three phases into one frame.
  * No additional heap allocation or persistent workspace is introduced. */
 typedef struct {
-  bool affected[PFS_MAX_SHARDS];
+  uint8_t affected[PFS_MAX_SHARDS]; /* 0 retained, 1 rebuilt, 2 coalesced input */
   uint32_t counts[PFS_MAX_SHARDS], bodies[PFS_MAX_SHARDS];
   uint32_t objects, slots;
   int addslot;
 } transaction_plan_t;
 
+/* Shared arithmetic preserves the exact transform/space-error ordering. */
+static int plan_record(transaction_plan_t *plan, unsigned slot,
+                        const change_t *c, pfs_info_t *info, const location_t *loc) {
+  plan->affected[slot] = 1;
+  bool keep;
+  int r = transform(c, info, &keep);
+  if (r)
+    return r;
+  plan->bodies[slot] -= loc->size;
+  if (keep) {
+    uint32_t size = record_size(info);
+    if (size > DISK - plan->bodies[slot])
+      return LFS_ERR_NOSPC;
+    plan->bodies[slot] += size;
+  } else {
+    plan->counts[slot]--;
+    plan->objects--;
+  }
+  return 0;
+}
 __attribute__((noinline))
 static int plan_transaction(pfs_t *fs, const change_t *c,
                             transaction_plan_t *plan) {
@@ -1460,57 +1628,71 @@ static int plan_transaction(pfs_t *fs, const change_t *c,
     if (r)
       return io_error(fs, r);
   }
+  if (c->op == COMPACT) {
+    plan->slots = fs->current.count;
+    plan->addslot = -1;
+    for (unsigned j = 1; j < plan->slots; ++j) {
+      unsigned i = j - 1;
+      uint32_t count = plan->counts[i] + plan->counts[j];
+      uint32_t body = plan->bodies[i] + plan->bodies[j];
+      uint32_t bytes = SH + body + IX * count + 4;
+      if (count > MAX_RECORDS || bytes > PFS_SHARD_TARGET)
+        continue;
+      uint32_t left = SH + plan->bodies[i] + IX * plan->counts[i] + 4;
+      uint32_t right = bytes - left + SH + 4;
+      /* Old lengths give a lower bound (even CTZ block 0 holds at most 4KiB).
+       * The output includes a conservative CTZ allowance. Inline files do
+       * not contribute a data block. Require at least one block of benefit. */
+      uint32_t old_blocks = (left <= fs->lfs.inline_max ? 0 : (left + PFS_BLOCK_SIZE - 1) / PFS_BLOCK_SIZE)
+                          + (right <= fs->lfs.inline_max ? 0 : (right + PFS_BLOCK_SIZE - 1) / PFS_BLOCK_SIZE);
+      if (blocks_for(bytes) >= old_blocks)
+        continue;
+      uint32_t records = 0, slack = 0;
+      r = validate_shard(fs, i, &records, &slack);
+      if (!r) r = validate_shard(fs, j, &records, &slack);
+      if (r || records != count) return io_error(fs, r ? r : LFS_ERR_CORRUPT);
+      plan->affected[i] = 1;
+      plan->affected[j] = 2;
+      plan->counts[i] = count;
+      plan->bodies[i] = body;
+      plan->counts[j] = plan->bodies[j] = 0;
+      return 0;
+    }
+    return PFS_COMPACT_NO_CHANGE;
+  }
   if (c->subtree) {
     cursor_t cursor = {0};
-    while ((r = next_record(fs, &fs->current, &cursor, &info, &loc, 64)) > 0) {
+    unsigned filter = c->op == RENAME ? SUBTREE_FILTER + (path_hash(c->path) & 31u) : NO_FILTER;
+    while ((r = next_record(fs, &fs->current, &cursor, &info, &loc, filter)) > 0) {
       if (!matches(c, info.path))
         continue;
       unsigned slot = cursor.shard;
-      plan->affected[slot] = true;
-      bool keep;
-      r = transform(c, &info, &keep);
+      r = plan_record(plan, slot, c, &info, &loc);
       if (r)
         break;
-      plan->bodies[slot] -= loc.size;
-      if (keep) {
-        uint32_t size = record_size(&info);
-        if (size > DISK - plan->bodies[slot]) {
-          r = LFS_ERR_NOSPC;
-          break;
-        }
-        plan->bodies[slot] += size;
-      } else {
-        plan->counts[slot]--;
-        plan->objects--;
-      }
     }
     r = cursor_close(fs, &cursor, r < 0 ? r : 0);
     if (r)
       return io_error(fs, r);
   } else if (c->exists) {
-    r = lookup(fs, &fs->current, c->path, &info, &loc);
-    if (r)
-      return io_error(fs, r);
+    if (c->stage) {
+      /* This writer excludes every other mutation until it closes. The old
+       * record, including its payload CRC, is still checked during rebuild. */
+      loc = c->stage->loc;
+      info = c->info;
+    } else {
+      r = lookup(fs, &fs->current, c->path, &info, &loc);
+      if (r)
+        return io_error(fs, r);
+    }
     unsigned slot = 0;
     while (slot < fs->current.count && fs->current.ids[slot] != loc.shard)
       slot++;
     if (slot == fs->current.count)
       return io_error(fs, LFS_ERR_CORRUPT);
-    plan->affected[slot] = true;
-    bool keep;
-    r = transform(c, &info, &keep);
+    r = plan_record(plan, slot, c, &info, &loc);
     if (r)
       return r;
-    plan->bodies[slot] -= loc.size;
-    if (keep) {
-      uint32_t size = record_size(&info);
-      if (size > DISK - plan->bodies[slot])
-        return LFS_ERR_NOSPC;
-      plan->bodies[slot] += size;
-    } else {
-      plan->counts[slot]--;
-      plan->objects--;
-    }
   }
   plan->addslot = -1;
   bool append = c->op == PUT && !c->exists;
@@ -1540,16 +1722,61 @@ static int plan_transaction(pfs_t *fs, const change_t *c,
 
 __attribute__((noinline))
 static int build_transaction(pfs_t *fs, const change_t *c, manifest_t *m,
-                             bool staged) {
+                             bool staged, uint32_t *sealed_slack) {
   transaction_plan_t plan;
   int r = plan_transaction(fs, c, &plan);
   if (r)
     return r;
+  /* Model/build opt-in only. Merge only adjacent segments that this subtree
+   * RENAME must already rewrite. No unrelated segment joins the transaction,
+   * and the existing record/index limits remain unchanged. Absorbed sources
+   * stay alive through the old manifest until the single publication. */
+  if (PIXL_PUBLISH_COALESCE && c->op == RENAME && c->subtree && c->directory_publish) {
+    for (unsigned i = 0; i < plan.slots; ++i) {
+      if (plan.affected[i] != 1 || !plan.counts[i]) continue;
+      for (unsigned j = i + 1; j < plan.slots && plan.affected[j] == 1; ++j) {
+        uint32_t count = plan.counts[i] + plan.counts[j];
+        uint32_t body = plan.bodies[i] + plan.bodies[j];
+        if (!plan.counts[j] || count > MAX_RECORDS ||
+            SH + body + count * IX + 4 > PFS_SHARD_TARGET) break;
+        plan.counts[i] = count;
+        plan.bodies[i] = body;
+        plan.counts[j] = plan.bodies[j] = 0;
+        plan.affected[j] = 2;
+      }
+    }
+  }
+  lfs_ssize_t available = available_blocks(fs);
+  /* Keep a sizeable newly written file or new directory branch away from a
+   * populated tail. This avoids copying that tail now and on a later update
+   * or subtree publication. Retain the usual placement on a tight device. */
+  unsigned slots = fs->current.count;
+  if (slots && slots < PFS_MAX_SHARDS && plan.addslot == (int)slots - 1 &&
+      fs->current.bound && !fs->current.pending &&
+      (c->info.type == PFS_DIR || (staged && c->info.size >= 512)) &&
+      fs->slack_generation == fs->current.generation && available >= 24 &&
+      (unsigned)available - 8 <= (PFS_MAX_SHARDS - slots) * (PFS_SHARD_TARGET / PFS_BLOCK_SIZE)) {
+    uint32_t size = record_size(&c->info);
+    unsigned tail = slots - 1;
+    uint32_t old_body = plan.bodies[tail] - size;
+    if (old_body >= 2 * PFS_BLOCK_SIZE &&
+        fs->sealed_slack + segment_slack(plan.counts[tail] - 1, old_body) <= 2 * PFS_SHARD_TARGET) {
+      plan.bodies[tail] = old_body;
+      plan.counts[tail]--;
+      plan.affected[tail] = 0;
+      plan.bodies[slots] = size;
+      plan.counts[slots] = plan.affected[slots] = 1;
+      plan.addslot = (int)slots;
+      plan.slots++;
+    }
+  }
   uint32_t needed = 8;
   for (unsigned i = 0; i < plan.slots; i++)
     if (plan.affected[i] && plan.counts[i])
       needed += blocks_for(SH + plan.bodies[i] + plan.counts[i] * IX + 4);
-  r = reserve(fs, needed);
+  r = available < 0 ? (int)available : needed > (uint32_t)available ? LFS_ERR_NOSPC : 0;
+  if (!r && c->op == COMPACT && needs_collection(fs))
+    r = collect(fs);
   if (r == LFS_ERR_NOSPC && staged) {
     r = collect(fs);
     if (!r)
@@ -1565,7 +1792,13 @@ static int build_transaction(pfs_t *fs, const change_t *c, manifest_t *m,
     c->stage->commit_started = true;
   fs->transaction = true;
   fs->gc_state = GC_PENDING;
+  uint32_t last_slack = 0;
+  *sealed_slack = 0;
   for (unsigned i = 0; !r && i < plan.slots; i++) {
+    if (!plan.affected[i] || plan.counts[i]) {
+      *sealed_slack += last_slack;
+      last_slack = segment_slack(plan.counts[i], plan.bodies[i]);
+    }
     if (!plan.affected[i]) {
       m->ids[m->count++] = fs->current.ids[i];
       continue;
@@ -1577,14 +1810,35 @@ static int build_transaction(pfs_t *fs, const change_t *c, manifest_t *m,
       break;
     }
     uint32_t id = m->next_id++;
-    r = rebuild(fs, c, i < fs->current.count ? fs->current.ids[i] : 0, id,
-                plan.counts[i], plan.bodies[i], (int)i == plan.addslot, NULL, 0, NULL);
+    unsigned sources = i < fs->current.count ? 1u : 0u;
+    while (i + sources < plan.slots &&
+           plan.affected[i + sources] == 2) ++sources;
+    r = rebuild_many(fs, c, 0, id, plan.counts[i], plan.bodies[i],
+                     (int)i == plan.addslot, NULL, 0, NULL,
+                     sources ? fs->current.ids + i : NULL, sources);
     if (!r)
       m->ids[m->count++] = id;
   }
   return r;
 }
 
+/* With a clean pre-transaction root, these are the only possible obsolete
+ * files. Keep any old reader's snapshot until its final reference is gone. */
+static void retire_known(pfs_t *fs, const uint32_t *old, unsigned n, int err) {
+  bool pinned = false;
+  for (unsigned i = 0; !err && i < n; i++) {
+    if (manifest_has(&fs->current, old[i])) continue;
+    if (referenced(fs, old[i], NULL)) {
+      pinned = true;
+    } else {
+      char path[16];
+      shard_name(old[i], path);
+      err = lfs_remove(&fs->lfs, path);
+    }
+  }
+  if (!err) fs->gc_state = pinned ? GC_PINNED : GC_CLEAN;
+  (void)collected(fs, io_error(fs, err));
+}
 static int transact(pfs_t *fs, const change_t *c) {
   int r = ready(fs, true);
   if (r)
@@ -1601,13 +1855,15 @@ static int transact(pfs_t *fs, const change_t *c) {
    * only if the reserved transaction space actually needs them. A retry after
    * an earlier commit attempt must also collect its unpublished outputs. */
   bool staged = fs->writer && fs->writer == c->stage;
-  if (needs_collection(fs) && (!staged || c->stage->commit_started)) {
+  if (c->op != COMPACT && needs_collection(fs) && (!staged || c->stage->commit_started)) {
     r = collect(fs);
     if (r)
       return r;
   }
   manifest_t m;
-  r = build_transaction(fs, c, &m, staged);
+  uint32_t sealed_slack;
+  bool clean_publish = c->directory_publish && fs->gc_state == GC_CLEAN;
+  r = build_transaction(fs, c, &m, staged, &sealed_slack);
   /* The builder sets transaction only after successful planning/reservation,
    * at exactly the old boundary before the first unpublished shard is made.
    * Early refusal therefore retains its old no-maintenance error path. */
@@ -1617,14 +1873,14 @@ static int transact(pfs_t *fs, const change_t *c) {
   if (c->stage) runtime_diag_save_mark(2);
 #endif
   if (!r)
-    r = publish(fs, &m);
+    r = publish_slack(fs, &m, sealed_slack, true, clean_publish);
 #ifdef PIXL_SAVE_PHASES
   if (c->stage) runtime_diag_save_mark(3);
 #endif
   fs->transaction = false;
   r = io_error(fs, r);
   /* A staged writer owns its scratch file until close/abort. */
-  maintain(fs);
+  if (!clean_publish || r) maintain(fs);
   return r;
 }
 static int create_leaf(pfs_t *fs, const char *path, const uint8_t *memory, size_t size) {
@@ -1688,7 +1944,7 @@ int pfs_setattr(pfs_t *fs, const char *path,
   memcpy(c.info.meta, meta, PFS_META_SIZE);
   return transact(fs, &c);
 }
-int pfs_rename(pfs_t *fs, const char *path, const char *target) {
+static int rename_entry(pfs_t *fs, const char *path, const char *target, bool directory_publish) {
   int r = ready(fs, true);
   if (!r)
     r = valid_path(path, false);
@@ -1703,9 +1959,11 @@ int pfs_rename(pfs_t *fs, const char *path, const char *target) {
   r = lookup(fs, &fs->current, path, &info, &loc);
   if (r)
     return r;
+  bool dir = info.type == PFS_DIR;
+  if (directory_publish && !dir)
+    return LFS_ERR_NOTDIR;
   if (!strcmp(path, target))
     return 0;
-  bool dir = info.type == PFS_DIR;
   if (dir && descendant(target, path))
     return LFS_ERR_INVAL;
   r = lookup(fs, &fs->current, target, &info, &loc);
@@ -1719,8 +1977,23 @@ int pfs_rename(pfs_t *fs, const char *path, const char *target) {
   c.path = path;
   c.target = target;
   c.subtree = dir;
+  c.directory_publish = directory_publish;
   c.exists = true;
   return transact(fs, &c);
+}
+int pfs_compact_once(pfs_t *fs) {
+  int r = ready(fs, true);
+  if (r) return r;
+  if (!pfs_idle(fs) || fs->current.pending) return BUSY;
+  /* Empty paths cannot match a live record. Copy every selected record verbatim. */
+  const change_t change = {.op = COMPACT, .path = ""};
+  return transact(fs, &change);
+}
+int pfs_rename(pfs_t *fs, const char *path, const char *target) {
+  return rename_entry(fs, path, target, false);
+}
+int pfs_publish_directory(pfs_t *fs, const char *stage, const char *target) {
+  return rename_entry(fs, stage, target, true);
 }
 int pfs_remove(pfs_t *fs, const char *path, bool recursive) {
   int r = ready(fs, true);
@@ -1738,7 +2011,7 @@ int pfs_remove(pfs_t *fs, const char *path, bool recursive) {
   bool dir = info.type == PFS_DIR;
   if (dir && !recursive) {
     cursor_t cursor = {0};
-    while ((r = next_record(fs, &fs->current, &cursor, &info, &loc, 64)) > 0)
+    while ((r = next_record(fs, &fs->current, &cursor, &info, &loc, NO_FILTER)) > 0)
       if (descendant(info.path, path)) {
         r = LFS_ERR_NOTEMPTY;
         break;
@@ -1836,25 +2109,15 @@ int pfs_open(pfs_t *fs, const char *path, int flags, pfs_file_t **output) {
     if (!r)
       r = reserve(fs, 8 + blocks_for(flags & LFS_O_TRUNC ? 0 : info.size));
     if (!r) {
+      file->clean_stage = fs->gc_state == GC_CLEAN;
       fs->gc_state = GC_PENDING;
       r = io_open(fs, &file->io, STAGE, LFS_O_RDWR | LFS_O_CREAT | LFS_O_EXCL);
     }
     if (!r && exists && !(flags & LFS_O_TRUNC)) {
-      char name[16];
-      shard_name(loc.shard, name);
       io_t old;
-      r = io_open(fs, &old, name, LFS_O_RDONLY);
+      r = open_shard(fs, &old, loc.shard, LFS_O_RDONLY);
       if (!r)
-        r = copy_verified_record(fs, &old, &loc, NULL, NULL);
-      for (uint32_t offset = 0; !r && offset < info.size;) {
-        uint32_t n = info.size - offset;
-        if (n > PFS_CACHE_SIZE)
-          n = PFS_CACHE_SIZE;
-        r = read_at(fs, &old, loc.data + offset, fs->copy, n);
-        if (!r)
-          r = emit(fs, &file->io, fs->copy, n, NULL, NULL);
-        offset += n;
-      }
+        r = copy_verified_record(fs, &old, &loc, &file->io, NULL);
       r = io_close(fs, &old, r);
     }
     if (!r) {
@@ -1865,9 +2128,7 @@ int pfs_open(pfs_t *fs, const char *path, int flags, pfs_file_t **output) {
         r = (int)pos;
     }
   } else {
-    char name[16];
-    shard_name(loc.shard, name);
-    r = io_open(fs, &file->io, name, LFS_O_RDONLY);
+    r = open_shard(fs, &file->io, loc.shard, LFS_O_RDONLY);
     if (!r)
       r = copy_verified_record(fs, &file->io, &loc, NULL, NULL);
   }
@@ -1993,6 +2254,13 @@ int pfs_close(pfs_file_t *file) {
   c.info.size = (uint32_t)size;
   c.stage = file;
   c.exists = file->loc.shard != 0;
+  /* A first commit on a previously clean volume can retire just one shard:
+   * the old file's shard, or the previous tail when appending a new file.
+   * The writer excludes all other mutations from open through publication. */
+  bool known_cleanup = file->clean_stage && !file->commit_started;
+  uint32_t old_id = file->loc.shard;
+  if (!old_id && fs->current.count)
+    old_id = fs->current.ids[fs->current.count - 1];
   r = transact(fs, &c);
   if (r)
     return r;
@@ -2001,7 +2269,14 @@ int pfs_close(pfs_file_t *file) {
   if (r)
     fs->poisoned = true;
   fs->writer = NULL;
-  detach(&file->h, true);
+  if (known_cleanup && !fs->poisoned) {
+    /* Both paths are regular files opened by this exclusive writer. Remove
+     * in the same order as root iteration. Leave PENDING on failure; a
+     * published result stays successful and normal GC can retry. */
+    r = lfs_remove(&fs->lfs, STAGE);
+    retire_known(fs, &old_id, old_id != 0, r);
+  }
+  detach(&file->h, !known_cleanup);
 #ifdef PIXL_SAVE_PHASES
   runtime_diag_save_finish(1, (uint32_t)size);
 #endif
@@ -2143,8 +2418,7 @@ int pfs_create_small_group(pfs_t *fs, uint32_t expected, const pfs_small_item_t 
     if (r) return io_error(fs, r);
     if (fs->current.generation == UINT32_MAX) return LFS_ERR_NOSPC;
     if (needs_collection(fs) && (r = collect(fs))) return r;
-    /* Four files <=572 bytes can cross at most one shard boundary. Preserve
-     * release layout, including filling the old tail and all 64 slots. */
+    /* Up to eight 572-byte members can cross at most one shard boundary. */
     bulk_shard_t shards[2] = {{0}};
     uint32_t old_slots = fs->current.count;
     if (old_slots) {
@@ -2152,6 +2426,12 @@ int pfs_create_small_group(pfs_t *fs, uint32_t expected, const pfs_small_item_t 
         if (r) return io_error(fs, r);
         shards[0].old_id = fs->current.ids[old_slots - 1];
     }
+    const bool slack_known = fs->slack_generation == fs->current.generation;
+    uint32_t sealed_slack = fs->sealed_slack;
+    const uint32_t old_tail_slack = segment_slack(shards[0].count, shards[0].body);
+#ifdef PIXL_SAVE_PHASES
+    const uint32_t old_body = shards[0].body;
+#endif
     unsigned slot = 0;
     for (unsigned i = 0; i < count; i++) {
         uint32_t size = RH + (uint32_t)strlen(items[i].path) + PFS_META_SIZE + items[i].size + 4;
@@ -2168,11 +2448,36 @@ int pfs_create_small_group(pfs_t *fs, uint32_t expected, const pfs_small_item_t 
     unsigned first = shards[0].added ? 0 : 1;
     uint32_t outputs = slot - first + 1, needed = 8;
     if (UINT32_MAX - fs->current.next_id < outputs) return LFS_ERR_NOSPC;
+    lfs_ssize_t available = available_blocks(fs);
+    if (available < 0) return (int)available;
+#ifdef PIXL_SAVE_PHASES
+    /* Keeping an immutable tail avoids rewriting already published records.
+     * Spend a slot only when the remaining shards can address all current
+     * free media outside the eight-block mandatory publication reserve.
+     * Reuse the same free-block snapshot as the ordinary space reservation. */
+    const unsigned blocks_per_shard = PFS_SHARD_TARGET / PFS_BLOCK_SIZE;
+    bool early = runtime_diag_group_strategy() && shards[0].added &&
+        count >= 4 && old_body >= PFS_BLOCK_SIZE &&
+        old_slots + 2 <= PFS_MAX_SHARDS &&
+        (unsigned)available >= 2 * blocks_per_shard + 8 &&
+        (unsigned)available - 8 <= (PFS_MAX_SHARDS - old_slots) * blocks_per_shard;
+    /* Fail closed for unknown/stale revisions. The aggregate covers all
+     * sealed segments, including IDs evicted from the 32-entry index cache.
+     * Sealing the present tail must fit the whole-volume 64-KiB slack limit. */
+    if (PIXL_SLACK_BUDGET)
+        early = early && slack_known &&
+            sealed_slack + old_tail_slack <= 2 * PFS_SHARD_TARGET;
+    if (early) {
+        uint32_t new_body = shards[0].body - old_body + shards[1].body;
+        shards[1] = (bulk_shard_t){.count=count, .body=new_body, .added=count};
+        first = slot = 1;
+    }
+#endif
     for (unsigned i = first; i <= slot; i++) {
         const bulk_shard_t *s = &shards[i];
         needed += blocks_for(SH + s->body + s->count * IX + 4);
     }
-    if ((r = reserve(fs, needed))) return r;
+    if (needed > (uint32_t)available) return LFS_ERR_NOSPC;
     manifest_t m = fs->current;
     m.generation++;
     m.objects += count;
@@ -2182,6 +2487,9 @@ int pfs_create_small_group(pfs_t *fs, uint32_t expected, const pfs_small_item_t 
     /* Only publish filters for a successfully committed immutable shard.
      * A failed transaction can reuse its IDs; never install speculative data. */
     built_catalog_t built[2];
+#ifdef PIXL_SAVE_PHASES
+    runtime_diag_save_mark(4);
+#endif
     for (unsigned i = first; !r && i <= slot; i++) {
         const bulk_shard_t *s = &shards[i];
         const uint32_t id = m.next_id++;
@@ -2195,16 +2503,21 @@ int pfs_create_small_group(pfs_t *fs, uint32_t expected, const pfs_small_item_t 
 #ifdef PIXL_SAVE_PHASES
     runtime_diag_save_mark(2);
 #endif
-    if (!r) r = publish(fs, &m);
+    if (!r && slack_known && old_slots && m.count > old_slots)
+        sealed_slack += first == 0 ? segment_slack(shards[0].count, shards[0].body) : old_tail_slack;
+    if (!r) r = publish_slack(fs, &m, sealed_slack, slack_known, false);
 #ifdef PIXL_SAVE_PHASES
     runtime_diag_save_mark(3);
 #endif
     if (!r) {
+#ifdef PIXL_SAVE_PHASES
+        runtime_diag_group_plan(old_slots, m.count, early);
+#endif
         for (unsigned i = first; i <= slot; ++i) {
             const unsigned published_slot = m.count - 1 - (slot - i);
             fs->catalog[published_slot % CATALOG_SLOTS] = built[i].index;
             fs->parent_catalog[published_slot] = (parent_catalog_t){
-                built[i].index.id, {built[i].parents[0], built[i].parents[1]}};
+                built[i].index.id, {built[i].parents[0], built[i].parents[1]}, built[i].subtrees};
         }
     }
     fs->transaction = false;
@@ -2212,4 +2525,3 @@ int pfs_create_small_group(pfs_t *fs, uint32_t expected, const pfs_small_item_t 
     maintain(fs);
     return r;
 }
-

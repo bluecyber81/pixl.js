@@ -1,5 +1,6 @@
 """Serve only the built local UI, with the original amiibo QR route."""
 import argparse
+import errno
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
@@ -163,14 +164,28 @@ def main():
     token = args.instance_token or secrets.token_hex(16)
     if not re.fullmatch(r'[a-f0-9]{32}', token):
         parser.error('The instance token must contain exactly 32 lowercase hexadecimal characters')
-    with LocalHTTPServer(('127.0.0.1', args.port), partial(AppHandler, directory=str(directory), instance_token=token)) as server:
+    try:
+        server = LocalHTTPServer(('127.0.0.1', args.port), partial(AppHandler, directory=str(directory), instance_token=token))
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE and getattr(exc, 'winerror', None) != 10048:
+            raise
+        print(
+            f'SERVERFEHLER: Port {args.port} ist bereits belegt. '
+            'Falls dort eine fruehere Dateimanager-Version laeuft: Stop-Dateimanager.cmd '
+            'im Ordner dieser alten Version ausfuehren, dann die neue Version starten. '
+            'Fuer den Parallelbetrieb: Start-Dateimanager.cmd -Port <freier Port>. '
+            'Browserdaten sind je Adresse und Port getrennt. '
+            f'(errno={exc.errno}, winerror={getattr(exc, "winerror", None)})',
+            file=sys.stderr, flush=True)
+        return 1
+    with server:
         print(f'Allmiibo Dateimanager {VERSION}: http://127.0.0.1:{args.port}/', flush=True)
         server.serve_forever()
 
 
 if __name__ == '__main__':
     try:
-        main()
+        sys.exit(main())
     except KeyboardInterrupt:
         print('Der lokale Dateimanager wurde beendet.', flush=True)
     except OSError as exc:

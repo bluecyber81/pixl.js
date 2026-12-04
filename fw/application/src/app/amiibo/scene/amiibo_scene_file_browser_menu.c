@@ -371,6 +371,14 @@ static void amiibo_scene_file_browser_menu_on_selected(mui_list_view_event_t eve
     uint32_t index = (uint32_t)p_item->user_data;
     vfs_driver_t *p_driver = vfs_get_driver(app->current_drive);
     switch (index) {
+    case FILE_BROWSER_MENU_FILE_NAME:
+        amiibo_scene_file_browser_show_messege(app, string_get_cstr(app->current_file));
+#if defined(BOARD_LCD)
+        mui_msg_box_set_detail_header(app->p_msg_box, getLanguage() == LANGUAGE_DE_DE ? "Dateiname" : "File name");
+#else
+        mui_msg_box_set_header(app->p_msg_box, getLanguage() == LANGUAGE_DE_DE ? "Dateiname" : "File name");
+#endif
+        break;
     case FILE_BROWSER_MENU_CREATE_FOLDER: {
         mui_text_input_set_header(app->p_text_input, getLangString(_L_INPUT_FOLDER_NAME));
         mui_text_input_set_input_text(app->p_text_input, "");

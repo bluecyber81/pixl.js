@@ -7,7 +7,7 @@
 
 #ifdef MUI_MEM_USE_TLSF
 
-static uint8_t m_mem[MUI_MEM_BUFF_SIZE];
+_Alignas(4) static uint8_t m_mem[MUI_MEM_BUFF_SIZE];
 static tlsf_t m_tlsf = NULL;
 
 static void mui_mem_walker(void * ptr, size_t size, int used, void * user)

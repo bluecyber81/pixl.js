@@ -4,13 +4,17 @@ import { ByteBuffer, loadFileCodec } from "./file-codec.js"
 
 import { parseFlashDiagnostics, supportsFlashDiagnostics } from "./flash-diagnostics.js"
 import { parseBootDiagnostics } from "./boot-diagnostics.js"
+import { parseGroupCopyProfile, supportsGroupCopyProfile } from "./group-copy-profile.js";
 import { captureDisplayPhoto, parseDisplayPage, supportsDisplayPhoto } from "./display-photo.js"
 import { parsePowerDiagnostics } from "./power-diagnostics.js"
 import { buildDiagnosticBoard, parseBuildDiagnostics } from "./lcd-build-diagnostics.js"
-import { lacksOledSystemDiagnostics, hasOledSystemDiagnostics, LCD_Z21_COUNTERS, supportsLegacyLcdFeature } from "./hardware-profile.js"
-import { parseStartupDiagnostics } from "./startup-diagnostics.js"
+import { parseVfsOperation } from './vfs-operation-diagnostics.js'
+import { lacksOledSystemDiagnostics, hasOledSystemDiagnostics, requiresBoundStorageIdentity, matchesPrivateStorageIdentity, LCD_Z21_COUNTERS, supportsLegacyLcdFeature } from "./hardware-profile.js"
+import { parseStagedGroupProfile, supportsStagedGroupProfile } from "./staged-group-profile.js";
+import { parseStartupDiagnostics, parseWriteProfileDiagnostics, supportsWriteProfileDiagnostics } from "./startup-diagnostics.js"
 import { parseMenuDiagnostics, parseMtuDiagnostics, parseUiDiagnostics, parseStorageGcDiagnostics, supportsMenuDiagnostics, supportsBleTestDiagnostics, supportsLinkDiagnostics, supportsStorageGcDiagnostics } from "./device-extra-diagnostics.js"
 import { metadataNoteInfo } from "./metadata-note.js"
+import { supportsStorageRecoveryDiagnostics, parseStorageRecoveryDiagnostics, recoveryAllowsCommand } from "./storage-recovery.js"
 
 import { groupCreateFrames } from "./group-create-wire.js"
 import i18n from '../i18n'
@@ -39,12 +43,162 @@ var small_read_probe = null
 var small_batch_capability = null
 var small_batch_probe = null
 var small_create_tx = 0
+var guarded_create_probe = null
 var group_create_probe = null
+var window_create_probe = null
+var stage_window_create_probe = null
+const WINDOW_FIRMWARE_VERSION = '2.22.0-DE4.3-o5'
+function stageWindowFirmware(version) { return (version === '2.22.0-DE4.3-o6' && LCD_Z21_COUNTERS[version] === 691) || (version === '2.22.0-DE4.3-o8' && LCD_Z21_COUNTERS[version] === 693) || (version === '2.22.0-DE4.4-t1' && LCD_Z21_COUNTERS[version] === 695) || (version === '2.22.0-DE4.4-t2' && LCD_Z21_COUNTERS[version] === 696) || (version === '2.22.0-DE4.4-t3' && LCD_Z21_COUNTERS[version] === 697) || (version === '2.22.0-DE4.4-t6' && LCD_Z21_COUNTERS[version] === 700) || (version === '2.22.0-DE4.4-t7' && LCD_Z21_COUNTERS[version] === 701) || (version === '2.22.0-DE4.4-t8' && LCD_Z21_COUNTERS[version] === 702) || (version === '2.22.0-DE4.4-t9' && LCD_Z21_COUNTERS[version] === 703) || (version === '2.22.0-DE4.4-t10' && LCD_Z21_COUNTERS[version] === 704) || (version === '2.22.0-DE4.4-t11' && LCD_Z21_COUNTERS[version] === 705) || (version === '2.22.0-DE4.4-t12' && LCD_Z21_COUNTERS[version] === 706) || (version === '2.22.0-DE4.4-t13' && LCD_Z21_COUNTERS[version] === 707) || (version === '2.22.0-DE4.4-t14' && LCD_Z21_COUNTERS[version] === 708) || (version === '2.22.0-DE4.4-t15' && LCD_Z21_COUNTERS[version] === 709) || (version === '2.22.0-DE4.4-t16' && LCD_Z21_COUNTERS[version] === 710) || (version === '2.22.0-DE4.4-t17' && LCD_Z21_COUNTERS[version] === 711) || (version === '2.22.0-DE4.4-t18' && LCD_Z21_COUNTERS[version] === 712) || (version === '2.22.0-DE4.4-t19' && LCD_Z21_COUNTERS[version] === 713) || (version === '2.22.0-DE4.4-t20' && LCD_Z21_COUNTERS[version] === 714) || (version === '2.22.0-DE4.4-t21' && LCD_Z21_COUNTERS[version] === 715) || (version === '2.22.0-DE4.4-t22' && LCD_Z21_COUNTERS[version] === 716) || (version === '2.22.0-DE4.5' && LCD_Z21_COUNTERS[version] === 717); }
+function windowFirmware(version) { return (version === WINDOW_FIRMWARE_VERSION && LCD_Z21_COUNTERS[version] === 690) || stageWindowFirmware(version); }
 const groupFramesOption = Symbol('grouped file create')
+const groupWindowOption = Symbol('credit-controlled grouped create')
+const groupObservationOption = Symbol('group receive observation')
+// Count ONLY complete, correlated application commit receipts in this connection.
+const newGroupObservations = () => ({stagedGroups:0, stagedFiles:0, guardedGroups:0, guardedFiles:0, windowedGroups:0, windowedFiles:0, deferred:0, payloadBytes:0, oneFrameWindows:0, twoFrameWindows:0, bySize:Array(8).fill(0)});
+let groupObservations = newGroupObservations();
+const newGroupCapabilityObservations=()=>({staged:{state:'unprobed',reason:null,maxMembers:0,window:'unprobed'},guarded:{state:'unprobed',reason:null,maxMembers:0,window:'unprobed'}});
+let groupCapabilityObservations=newGroupCapabilityObservations();
+function noteGroupCapability(kind,state,reason=null,maxMembers=0,window='unprobed') {
+    groupCapabilityObservations[kind]={state,reason,maxMembers,window};
+}
+// Browser request counts only: the peripheral may perform multiple filesystem
+// or physical reads for one command. Never retain/reuse a free-space reply.
+const driveSpaceCallers = ['driveList','deviceInfo','diagnosticSnapshot','uploadPreflight','transferPreflight','other'];
+const newDriveSpaceObservations = () => Object.fromEntries(driveSpaceCallers.map(caller => [caller,{requested:0,succeeded:0,failed:0}]));
+let driveSpaceObservations = newDriveSpaceObservations();
+const countDriveSpace = (bucket, field) => { bucket[field] = Math.min(Number.MAX_SAFE_INTEGER, bucket[field] + 1); };
+// Passive, bounded observations of commands that have settled. No request or
+// response bytes enter this collector. Its lifetime is one browser connection;
+// retain the final failed commands after disconnect until the next connection.
+const timingFields = ['count','notStarted','multiStep','protocolReplyCommands','queueSamples','queueUs',
+    'singleReplySamples','singleReplyUs','transactionReplySamples','transactionReplyUs','totalSamples','totalUs'];
+const timingOutcomes = ['success','deviceStatus','localFailure'];
+const emptyTimingBucket = () => Object.fromEntries(timingFields.map(key => [key,0]));
+let commandObservationGeneration = 1;
+let commandObservations = {state:'closed',saturated:false,buckets:Array(256).fill(null)};
+// An opt-in upload attempt observes only newly enqueued commands. Every command
+// retains its captured binding; delayed writes never consult a replacement
+// recorder. Existing owner/idle checks remain the application's responsibility.
+let uploadPhaseObservation = null;
+const uploadPhaseObservationOption = Symbol('captured upload phase observation');
+const uploadOperationKindOption = Symbol('upload operation kind');
+function uploadPhaseCall(binding, method, ...args) {
+    if (!binding?.active || binding.generation !== commandObservationGeneration) return null;
+    try { return binding.recorder?.[method]?.(...args) ?? null; }
+    catch {
+        // A failed observer cannot reject, retry, delay or otherwise own a
+        // transport operation. Detach just this recording, not its replacement.
+        binding.active = false;
+        if (uploadPhaseObservation === binding) uploadPhaseObservation = null;
+        try { binding.recorder?.finish?.('failed'); } catch { /* Observation only. */ }
+        return null;
+    }
+}
+function uploadOperationCall(op, method, ...args) {
+    const observed = op?.uploadPhaseOperation;
+    return observed?.token ? uploadPhaseCall(observed.binding, method, observed.token, ...args) : null;
+}
+function finish_upload_operation(op, error, response, disconnected = false) {
+    const observed = op?.uploadPhaseOperation;
+    if (!observed || observed.done) return;
+    observed.done = true;
+    const deferred = !error && op.group_frames && (op.cmd === 0x2a || op.cmd === 0x2c) && response?.status === 0 && response.data === null;
+    const outcome = disconnected ? 'disconnected' : error ? (error.name === 'AbortError' ? 'cancelled' : 'failed')
+        : response?.status !== 0 ? 'device-status' : deferred ? 'deferred' : 'success';
+    uploadOperationCall(op, 'operationSettled', outcome);
+}
+
+export function begin_upload_phase_observation(recorder) {
+    // Refusing an unsafe/busy observation never changes the transfer itself.
+    // In particular, already queued work is not retrospectively owned by a job.
+    if (!recorder || uploadPhaseObservation || commandObservations.state !== 'active' ||
+        op_ongoing || active_op || op_queue.length || file_write_ongoing || file_write_queue.length)
+        return null;
+    const binding = {recorder, generation:commandObservationGeneration, active:true};
+    if (uploadPhaseCall(binding, 'observeGeneration', commandObservationGeneration) !== true) return null;
+    uploadPhaseObservation = binding;
+    return () => {
+        binding.active = false;
+        if (uploadPhaseObservation === binding) uploadPhaseObservation = null;
+    };
+}
+let timingClockLast = null, timingClockEpoch = 0;
+function commandClock() {
+    let value = null;
+    try { if (typeof performance !== 'undefined' && typeof performance.now === 'function') value = performance.now(); }
+    catch { /* Missing/failed clock never falls back to wall-clock time. */ }
+    if (!Number.isFinite(value) || value < 0 || (timingClockLast !== null && value < timingClockLast)) {
+        timingClockLast = null; ++timingClockEpoch; return null;
+    }
+    timingClockLast = value;
+    return {value,epoch:timingClockEpoch};
+}
+function commandElapsedUs(start,end) {
+    if (!start || !end || start.epoch !== end.epoch) return null;
+    const elapsed = end.value-start.value;
+    // Unknown or implausibly long observations are absent, never zero-filled.
+    return Number.isFinite(elapsed) && elapsed >= 0 && elapsed <= 86400000 ? Math.round(elapsed*1000) : null;
+}
+function commandTimingAdd(bucket,key,value=1) {
+    const limit = key.endsWith('Us') ? Number.MAX_SAFE_INTEGER : 0xffffffff;
+    if (bucket[key] > limit-value) { bucket[key]=limit; commandObservations.saturated=true; }
+    else bucket[key]+=value;
+}
+function reset_command_observations() {
+    commandObservationGeneration = Number.isSafeInteger(commandObservationGeneration) && commandObservationGeneration < Number.MAX_SAFE_INTEGER ? commandObservationGeneration+1 : null;
+    if (uploadPhaseObservation) {
+        const previous = uploadPhaseObservation;
+        uploadPhaseObservation = null;
+        previous.active = false;
+        try { previous.recorder?.observeGeneration?.(commandObservationGeneration); } catch { /* Observation only. */ }
+    }
+    commandObservations={state:'active',saturated:commandObservationGeneration===null,buckets:Array(256).fill(null)};
+    timingClockLast=null; ++timingClockEpoch;
+}
+function finish_command_observation(op,error,response) {
+    const timing=op.commandTiming;
+    if (!timing || timing.done) return;
+    timing.done=true;
+    if (timing.generation!==commandObservationGeneration || !Number.isInteger(op.cmd) || op.cmd<0 || op.cmd>255) return;
+    const end=commandClock();
+    const outcome=error ? 'localFailure' : response?.status===0 ? 'success' : 'deviceStatus';
+    const entry=commandObservations.buckets[op.cmd] ??= Object.fromEntries(timingOutcomes.map(key=>[key,emptyTimingBucket()]));
+    const bucket=entry[outcome];
+    commandTimingAdd(bucket,'count');
+    if (!timing.dispatched) commandTimingAdd(bucket,'notStarted');
+    if (timing.multiStep) commandTimingAdd(bucket,'multiStep');
+    if (timing.protocolReply) commandTimingAdd(bucket,'protocolReplyCommands');
+    const measure=(key,start,stop)=>{const us=commandElapsedUs(start,stop);if(us!==null){commandTimingAdd(bucket,key+'Samples');commandTimingAdd(bucket,key+'Us',us);}};
+    measure('queue',timing.queued,timing.started);
+    measure('total',timing.queued,end);
+    // Group/windows, multi-frame requests/responses and writes allowed to use
+    // Write Without Response have a transaction interval, not a simple RTT.
+    measure(timing.multiStep||timing.protocolReply?'transactionReply':'singleReply',timing.firstWrite,timing.reply);
+}
+function snapshot_command_observations() {
+    return {schemaVersion:1,scope:'settled-browser-commands-since-connection',generation:commandObservationGeneration,
+        state:commandObservations.state,saturated:commandObservations.saturated,
+        clock:'performance.now-or-unavailable',timeUnit:'microseconds',pendingCommands:op_queue.length+(active_op?1:0),
+        opcodes:commandObservations.buckets.flatMap((entry,opcode)=>entry?[{opcode,
+            ...Object.fromEntries(timingOutcomes.map(key=>[key,{...entry[key]}]))}]:[])};
+}
 var storage_info_cache = new Map()
 var storage_info_queries = new Map()
+var guarded_receipts = {groups:0, files:0, deferred:0};
 var transport_stats = { txFrames: 0, txBytes: 0, rxFrames: 0, rxBytes: 0, completedCommands: 0 }
 var transport_last_error = null
+let recovery_session = {supported:false,state:'unsupported',data:null,latched:false};
+let recovery_query = null;
+
+export function get_storage_recovery_state() {
+    return Object.freeze({supported:recovery_session.supported,state:recovery_session.state,data:recovery_session.data,
+        identityVerified:recovery_session.identityVerified===true,
+        writeBlocked:recovery_session.supported && (recovery_session.state!=='available' || recovery_session.latched || recovery_session.data?.active===true || recovery_session.data?.flashWriteLocked===true)});
+}
+function require_recovery_read(firmwareVersion) {
+    if (supportsStorageRecoveryDiagnostics(firmwareVersion) && !recovery_session.supported)
+        recovery_session={supported:true,state:'pending',data:null,latched:false};
+}
 
 // This is local observation plus the application's capability reply. It neither
 // measures ATT MTU nor exposes device identities, payloads or filenames. Counts
@@ -66,6 +220,14 @@ export function get_transport_diagnostics() {
         effectiveGattValueCapacity: profile?.chunkedRequests ? profile.gattValueCapacity : null,
         maxRequestPayload: profile?.maxRequestPayload ?? null,
         ...transport_stats,
+        observationGeneration:commandObservationGeneration,
+        commandObservations:snapshot_command_observations(),
+        groupCreateObservations: {...groupObservations, bySize:groupObservations.bySize.slice()},
+        groupCapabilityObservations:{schemaVersion:1,scope:'last-group-capability-probes-in-browser-connection',
+            staged:{...groupCapabilityObservations.staged},guarded:{...groupCapabilityObservations.guarded}},
+        driveSpaceObservations: {schemaVersion:1,scope:'browser-drive-requests-since-connection',
+            byCaller:Object.fromEntries(driveSpaceCallers.map(caller => [caller,{...driveSpaceObservations[caller]}]))},
+        ...(guarded_create_probe?.available ? {guardedCreateReceipts:{...guarded_receipts}} : {}),
         activeCommand: Number.isInteger(active_op?.cmd) && active_op.cmd >= 0 && active_op.cmd <= 255 ? active_op.cmd : null,
         queuedCommands: op_queue.length,
         fileTransferActive: file_write_ongoing,
@@ -75,22 +237,32 @@ export function get_transport_diagnostics() {
 }
 
 function reset_transport_stats() {
+    guarded_receipts = {groups:0, files:0, deferred:0};
+    groupObservations = newGroupObservations();
+    groupCapabilityObservations=newGroupCapabilityObservations();
+    driveSpaceObservations = newDriveSpaceObservations();
     transport_stats = { txFrames: 0, txBytes: 0, rxFrames: 0, rxBytes: 0, completedCommands: 0 };
 }
 
 function on_ble_connected() {
     reset_transport_stats();
+    reset_command_observations();
     transport_last_error = null;
     storage_info_cache.clear();
     storage_info_queries.clear();
+    recovery_session={supported:false,state:'unsupported',data:null,latched:false};
+    recovery_query=null;
 }
 
 export function op_queue_push(cmd, tx_data_cb, rx_data_cb, options = {}) {
+    const capturedUploadObservation = options && Object.prototype.hasOwnProperty.call(options, uploadPhaseObservationOption)
+        ? options[uploadPhaseObservationOption] : uploadPhaseObservation;
     if (!ByteBuffer) {
         const generation = transport_generation;
         return loadFileCodec().then(() => {
             if (generation !== transport_generation) throw new Error('Bluetooth disconnected');
-            return op_queue_push(cmd, tx_data_cb, rx_data_cb, options);
+            return op_queue_push(cmd, tx_data_cb, rx_data_cb,
+                {...options, [uploadPhaseObservationOption]:capturedUploadObservation});
         });
     }
     return new Promise((resolve, reject) => {
@@ -110,7 +282,16 @@ export function op_queue_push(cmd, tx_data_cb, rx_data_cb, options = {}) {
             max_response_bytes,
             progress_cb: options.progress_cb,
             optional_probe: options.optional_probe === true,
-            group_frames: options[groupFramesOption]
+            group_frames: options[groupFramesOption],
+            group_window: options[groupWindowOption],
+            group_observation: options[groupObservationOption]
+        }
+        op.commandTiming={generation:commandObservationGeneration,queued:commandClock(),started:null,
+            firstWrite:null,reply:null,writes:0,dispatched:false,multiStep:!!op.group_frames,protocolReply:false,done:false};
+        const token = uploadPhaseCall(capturedUploadObservation, 'beginOperation', options[uploadOperationKindOption] ?? 'command', {opcode:cmd});
+        if (token) {
+            op.uploadPhaseOperation = {binding:capturedUploadObservation, token, done:false};
+            uploadOperationCall(op, 'operationQueued');
         }
         op_queue.push(op);
         process_op_queue();
@@ -127,6 +308,7 @@ function process_op_queue() {
 }
 
 async function send_group_frames(op) {
+    if (op.group_window) return send_window_frames(op);
     for (const bytes of op.group_frames) {
         if (active_op !== op) throw new Error('Bluetooth session changed');
         if (op.rx_done) {
@@ -140,8 +322,64 @@ async function send_group_frames(op) {
     }
 }
 
+function accept_window_progress(op, bytes) {
+    const waiter = op.window_waiter;
+    if (!waiter || bytes.length !== 10 || bytes[0] !== 3) throw new Error('Unexpected grouped receive progress');
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const credits = bytes[1], used = view.getUint16(6,true), total = view.getUint16(8,true);
+    if (view.getUint32(2,true) !== waiter.id || used !== waiter.offset || total !== waiter.total ||
+        credits > op.group_window.maxCredits || (used === total ? credits !== 0 : credits < 1))
+        throw new Error('Unrelated or excessive grouped receive credit');
+    op.window_waiter = null;
+    waiter.resolve({credits, used});
+}
+
+async function send_window_frames(op) {
+    const begin = new DataView(op.group_frames[0].buffer);
+    const id = begin.getUint32(1,true), total = begin.getUint16(13,true);
+    const write = async (bytes, credited) => {
+        if (active_op !== op) throw new Error('Bluetooth session changed');
+        if (op.rx_done) {
+            if (op.response?.status) return;
+            throw new Error('Unexpected grouped receipt before COMMIT');
+        }
+        const data = new ByteBuffer(); data.append(bytes);
+        await tx_data_frame(op.cmd,0,0,data,credited);
+    };
+    const burst = async (frames, offset, credited) => {
+        if (op.window_waiter) throw new Error('Overlapping Bluetooth credit window');
+        op.window_phase = 'progress';
+        const progress = new Promise(resolve => { op.window_waiter = {resolve,id,total,offset}; });
+        const sending = (async () => { for (const bytes of frames) await write(bytes,credited); })();
+        const [,result] = await Promise.all([sending,progress]);
+        if (result?.error) throw result.error;
+        return result;
+    };
+    let progress = await burst([op.group_frames[0]],0,false), index = 1;
+    if (progress === null) return;
+    while (progress.used < total) {
+        const frames = op.group_frames.slice(index, Math.min(index + progress.credits, op.group_frames.length-1));
+        if (!frames.length || frames.some(bytes => bytes[0] !== 1)) throw new Error('Invalid grouped DATA window');
+        const last = frames.at(-1), used = new DataView(last.buffer).getUint16(5,true) + last.length-7;
+        progress = await burst(frames,used,true);
+        if (progress === null) return;
+        // Only after both the DATA writes and the correlated progress response.
+        // These tentative counts enter exported counters only after durable COMMIT.
+        if (op.group_observation) {
+            if (frames.length === 1) ++op.group_observation.one;
+            else if (frames.length === 2) ++op.group_observation.two;
+        }
+        index += frames.length;
+    }
+    if (progress.credits !== 0 || index !== op.group_frames.length-1) throw new Error('Incomplete grouped receive progress');
+    op.window_phase = 'commit';
+    await write(op.group_frames[index],false);
+}
+
 function proocess_op(op) {
     active_op = op;
+    if(op.commandTiming){op.commandTiming.dispatched=true;op.commandTiming.started=commandClock();}
+    uploadOperationCall(op, 'operationDispatched');
     op_ongoing = true;
     op.tx_done = false;
     op.rx_done = false;
@@ -149,8 +387,13 @@ function proocess_op(op) {
     var bb = new ByteBuffer();
     try {
         op.tx_data_cb(bb);
+        if (get_storage_recovery_state().writeBlocked) {
+            const requestBytes=new Uint8Array(bb.copy(0,bb.offset).toArrayBuffer());
+            if (!recoveryAllowsCommand(op.cmd,requestBytes))
+                throw Object.assign(new Error('Recovery permits reading and backup only; device writes are blocked.'),{code:'RECOVERY_READ_ONLY'});
+        }
     } catch (error) {
-        transport_last_error = 'REQUEST_INVALID';
+        transport_last_error = error?.code==='RECOVERY_READ_ONLY' ? 'RECOVERY_READ_ONLY' : 'REQUEST_INVALID';
         finish_op(op, error);
         return;
     }
@@ -176,6 +419,8 @@ function finish_when_ready(op) {
 
 function finish_op(op, error, response) {
     if (active_op !== op) return;
+    finish_command_observation(op,error,response);
+    finish_upload_operation(op,error,response);
     if (op.tx_done && op.rx_done) ++transport_stats.completedCommands;
     clearTimeout(response_timer);
     response_timer = null;
@@ -227,10 +472,17 @@ export function get_version() {
             if (b.remaining()) {
                 ble_addr = read_string(b);
             }
+            // Install the gate before finish_op can dispatch an already queued
+            // request; promise continuations run only after that dispatch.
+            if (generation!==transport_generation) throw new Error('Bluetooth session changed');
+            require_recovery_read(ver);
             return {
                 ver: ver,
                 ble_addr: ble_addr
             }
+        }).then(response=>{
+            if (generation!==transport_generation) throw new Error('Bluetooth session changed');
+            return response;
         });
     });
 }
@@ -303,7 +555,7 @@ export function get_mtu_diagnostics(firmwareVersion) {
     return read(detail);
 }
 
-// Explicit App669/670 test action. A fresh capability/readiness check is bracketed
+// Explicit App669/670/690 radio comparison. A fresh capability/readiness check is bracketed
 // by local queue checks; this option is never set by ordinary diagnostic reads.
 export async function set_ble_test_extension(firmwareVersion, enabled) {
     if (!supportsBleTestDiagnostics(firmwareVersion) || typeof enabled !== 'boolean')
@@ -317,6 +569,13 @@ export async function set_ble_test_extension(firmwareVersion, enabled) {
             throw Object.assign(new Error('Wait until all Bluetooth commands and file transfers have finished.'), {code:'BLE_TEST_BUSY'});
     };
     check();
+    const identityRequired = requiresBoundStorageIdentity(firmwareVersion);
+    if (identityRequired) {
+        const trusted = await trusted_storage_session(firmwareVersion);
+        check();
+        if (!trusted || !privateIdentityReady(firmwareVersion))
+            throw Object.assign(new Error('The running source, bootloader and storage engine do not match this radio profile.'), {code:'BLE_TEST_UNSUPPORTED'});
+    }
     const before = await get_mtu_diagnostics(firmwareVersion);
     check();
     if (before?.schemaVersion !== 3 || before.experiment?.testBuild !== true)
@@ -325,6 +584,8 @@ export async function set_ble_test_extension(firmwareVersion, enabled) {
         throw Object.assign(new Error('The device file session is not idle and ready.'), {code:'BLE_TEST_BUSY'});
     const response = await op_queue_push(0x05, b => {
         if (generation !== transport_generation) throw new Error('Bluetooth session changed');
+        if (identityRequired && !privateIdentityReady(firmwareVersion))
+            throw Object.assign(new Error('The bound radio profile changed.'), {code:'BLE_TEST_UNSUPPORTED'});
         for (const byte of [69,86,84,33,Number(enabled)]) b.writeUint8(byte);
     }, b => {
         const data = parseMtuDiagnostics(b.readBytes(b.remaining()).toArrayBuffer());
@@ -375,8 +636,12 @@ export function get_lcd_build_diagnostics(firmwareVersion) {
     const board = buildDiagnosticBoard(firmwareVersion);
     if (!board) return Promise.resolve(null);
     const generation = transport_generation;
-    return op_queue_push(0x0c, () => {}, b => parseBuildDiagnostics(b.readBytes(b.remaining()).toArrayBuffer(), board),
-        {max_bytes:80, optional_probe:true}).then(response => {
+    const extended=['2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5'].includes(firmwareVersion);
+    return op_queue_push(0x0c, b => {if(extended)b.writeUint8(1);}, b => {
+        const report=parseBuildDiagnostics(b.readBytes(b.remaining()).toArrayBuffer(), board);
+        if(report.schemaVersion!==(extended?2:1))throw Object.assign(Error('Unexpected PXBI version'),{code:'RESPONSE_INVALID'});
+        return report;
+    }, {max_bytes:extended?88:80, optional_probe:true}).then(response => {
             if (generation !== transport_generation) throw Object.assign(new Error('Bluetooth session changed'), {code:'DISCONNECTED'});
             return response.status === 255 || response.status === 1 ? null : checked_response(response);
         });
@@ -415,9 +680,13 @@ export function get_runtime_diagnostics(firmwareVersion) {
     const generation = transport_generation;
     return op_queue_push(0x06, () => {}, b =>
         parse_runtime_diagnostics(b.readBytes(b.remaining()).toArrayBuffer()), { max_bytes: 64 })
-        .then(response => {
+        .then(async response => {
             if (generation !== transport_generation) throw new Error('Bluetooth session changed');
-            return response.status === 255 ? null : checked_response(response);
+            const runtime=response.status === 255 ? null : checked_response(response);
+            if(!runtime||!['2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5'].includes(firmwareVersion))return runtime;
+            const operation=await op_queue_push(0x06,b=>b.writeUint8(1),b=>parseVfsOperation(b.readBytes(b.remaining()).toArrayBuffer()),{max_bytes:32,optional_probe:true});
+            if(generation!==transport_generation)throw Object.assign(Error('Bluetooth session changed'),{code:'DISCONNECTED'});
+            return {...runtime,vfsOperation:[1,255].includes(operation.status)?null:checked_response(operation)};
         });
 }
 
@@ -436,8 +705,14 @@ export function get_boot_diagnostics() {
 export function get_power_diagnostics(firmwareVersion) {
     if (lacksOledSystemDiagnostics(firmwareVersion)) return Promise.resolve(null);
     const generation = transport_generation;
-    return op_queue_push(0x08, () => {}, b =>
-        parsePowerDiagnostics(b.readBytes(b.remaining()).toArrayBuffer()), { max_bytes: 16 })
+    const extended = (firmwareVersion === '2.22.0-DE4.4-t1' && LCD_Z21_COUNTERS[firmwareVersion] === 695) || (firmwareVersion === '2.22.0-DE4.4-t2' && LCD_Z21_COUNTERS[firmwareVersion] === 696) || (firmwareVersion === '2.22.0-DE4.4-t3' && LCD_Z21_COUNTERS[firmwareVersion] === 697) || (firmwareVersion === '2.22.0-DE4.4-t6' && LCD_Z21_COUNTERS[firmwareVersion] === 700) || (firmwareVersion === '2.22.0-DE4.4-t7' && LCD_Z21_COUNTERS[firmwareVersion] === 701) || (firmwareVersion === '2.22.0-DE4.4-t8' && LCD_Z21_COUNTERS[firmwareVersion] === 702) || (firmwareVersion === '2.22.0-DE4.4-t9' && LCD_Z21_COUNTERS[firmwareVersion] === 703) || (firmwareVersion === '2.22.0-DE4.4-t10' && LCD_Z21_COUNTERS[firmwareVersion] === 704) || (firmwareVersion === '2.22.0-DE4.4-t11' && LCD_Z21_COUNTERS[firmwareVersion] === 705) || (firmwareVersion === '2.22.0-DE4.4-t12' && LCD_Z21_COUNTERS[firmwareVersion] === 706) || (firmwareVersion === '2.22.0-DE4.4-t13' && LCD_Z21_COUNTERS[firmwareVersion] === 707) || (firmwareVersion === '2.22.0-DE4.4-t14' && LCD_Z21_COUNTERS[firmwareVersion] === 708) || (firmwareVersion === '2.22.0-DE4.4-t15' && LCD_Z21_COUNTERS[firmwareVersion] === 709) || (firmwareVersion === '2.22.0-DE4.4-t16' && LCD_Z21_COUNTERS[firmwareVersion] === 710) || (firmwareVersion === '2.22.0-DE4.4-t17' && LCD_Z21_COUNTERS[firmwareVersion] === 711) || (firmwareVersion === '2.22.0-DE4.4-t18' && LCD_Z21_COUNTERS[firmwareVersion] === 712) || (firmwareVersion === '2.22.0-DE4.4-t19' && LCD_Z21_COUNTERS[firmwareVersion] === 713) || (firmwareVersion === '2.22.0-DE4.4-t20' && LCD_Z21_COUNTERS[firmwareVersion] === 714);
+    const withAge = (firmwareVersion === '2.22.0-DE4.4-t21' && LCD_Z21_COUNTERS[firmwareVersion] === 715) || (firmwareVersion === '2.22.0-DE4.4-t22' && LCD_Z21_COUNTERS[firmwareVersion] === 716) || (firmwareVersion === '2.22.0-DE4.5' && LCD_Z21_COUNTERS[firmwareVersion] === 717);
+    const schema = withAge ? 3 : extended ? 2 : 1;
+    return op_queue_push(0x08, b => { if (schema > 1) b.writeUint8(schema - 1); }, b => {
+        const report = parsePowerDiagnostics(b.readBytes(b.remaining()).toArrayBuffer());
+        if (report.schemaVersion !== schema) throw new Error('Unexpected power diagnostic version');
+        return report;
+    }, { max_bytes: withAge ? 32 : extended ? 30 : 16, optional_probe: schema > 1 })
         .then(response => {
             if (generation !== transport_generation) throw new Error('Bluetooth session changed');
             return response.status === 255 ? null : checked_response(response);
@@ -463,6 +738,16 @@ export function get_startup_diagnostics(firmwareVersion) {
     }
     // Supported OLED trials record native VFS startup phases without a PackedFS mount profile.
     if (hasOledSystemDiagnostics(known)) return read(1);
+    // App700–App708 mount profiling is independent of the experimental BLE setter.
+    // Only the exact source/board/boot/engine identity enables selector 4.
+    if ((known === '2.22.0-DE4.4-t6' && LCD_Z21_COUNTERS[known] === 700) ||
+        (known === '2.22.0-DE4.4-t7' && LCD_Z21_COUNTERS[known] === 701) ||
+        (known === '2.22.0-DE4.4-t8' && LCD_Z21_COUNTERS[known] === 702) || (known === '2.22.0-DE4.4-t9' && LCD_Z21_COUNTERS[known] === 703) || (known === '2.22.0-DE4.4-t10' && LCD_Z21_COUNTERS[known] === 704) || (known === '2.22.0-DE4.4-t11' && LCD_Z21_COUNTERS[known] === 705) || (known === '2.22.0-DE4.4-t12' && LCD_Z21_COUNTERS[known] === 706) || (known === '2.22.0-DE4.4-t13' && LCD_Z21_COUNTERS[known] === 707) || (known === '2.22.0-DE4.4-t14' && LCD_Z21_COUNTERS[known] === 708) || (known === '2.22.0-DE4.4-t15' && LCD_Z21_COUNTERS[known] === 709) || (known === '2.22.0-DE4.4-t16' && LCD_Z21_COUNTERS[known] === 710) || (known === '2.22.0-DE4.4-t17' && LCD_Z21_COUNTERS[known] === 711) || (known === '2.22.0-DE4.4-t18' && LCD_Z21_COUNTERS[known] === 712) || (known === '2.22.0-DE4.4-t19' && LCD_Z21_COUNTERS[known] === 713) || (known === '2.22.0-DE4.4-t20' && LCD_Z21_COUNTERS[known] === 714) || (known === '2.22.0-DE4.4-t21' && LCD_Z21_COUNTERS[known] === 715) || (known === '2.22.0-DE4.4-t22' && LCD_Z21_COUNTERS[known] === 716) || (known === '2.22.0-DE4.5' && LCD_Z21_COUNTERS[known] === 717)) {
+        return trusted_storage_session(known).then(trusted => {
+            if (generation !== transport_generation) throw new Error('Bluetooth session changed');
+            return read(trusted ? 4 : 3);
+        });
+    }
     if (supportsBleTestDiagnostics(known)) return read(4);
     if (Object.hasOwn(LCD_Z21_COUNTERS, known)) return read(3);
     return read(supportsLegacyLcdFeature(known, 62) ? 2 : supportsLegacyLcdFeature(known, 61) ? 1 : 0);
@@ -501,8 +786,12 @@ export function parse_runtime_diagnostics(buffer) {
     });
 }
 
-export function vfs_get_drive_list() {
+export function vfs_get_drive_list(caller = 'other') {
     console.log("vfs_get_drive_list");
+    // Close over the old bucket so a late reply cannot contaminate a newly
+    // connected session. Unknown labels never enter diagnostic exports.
+    const bucket = driveSpaceObservations[driveSpaceCallers.includes(caller) ? caller : 'other'];
+    countDriveSpace(bucket, 'requested');
     return op_queue_push(0x10,
         b => { },
         b => {
@@ -520,6 +809,12 @@ export function vfs_get_drive_list() {
                 drives.push(drive);
             }
             return drives;
+        }).then(response => {
+            countDriveSpace(bucket, response.status === 0 ? 'succeeded' : 'failed');
+            return response;
+        }, error => {
+            countDriveSpace(bucket, 'failed');
+            throw error;
         });
 }
 
@@ -528,6 +823,76 @@ export function vfs_drive_format(path) {
     return op_queue_push(0x11,
         b => { b.writeByte(path.charCodeAt(0)) },
         b => { });
+}
+
+export function get_storage_recovery_diagnostics(firmwareVersion) {
+    if (!supportsStorageRecoveryDiagnostics(firmwareVersion)) return Promise.resolve(null);
+    require_recovery_read(firmwareVersion);
+    if (recovery_query?.generation===transport_generation) return recovery_query.promise;
+    const generation=transport_generation, query={generation};
+    let latched=recovery_session.latched;
+    recovery_session={supported:true,state:'pending',data:null,latched};
+    query.promise=op_queue_push(0x1c,b=>{b.writeUint8(69);b.writeUint8(3);},b=>
+        parseStorageRecoveryDiagnostics(b.readBytes(b.remaining()).toArrayBuffer()),{max_bytes:16})
+      .then(async response=>{
+        if (generation!==transport_generation) throw new Error('Bluetooth session changed');
+        const data=checked_response(response);
+        if (latched&&!data.active) throw new Error('Recovery mode changed without reconnecting.');
+        latched=latched||data.active;
+        recovery_session={supported:true,state:'pending',data:null,latched};
+        const identityVerified=requiresBoundStorageIdentity(firmwareVersion) && await trusted_storage_session(firmwareVersion);
+        if (generation!==transport_generation) throw new Error('Bluetooth session changed');
+        if (!data.active && !identityVerified)
+            throw Object.assign(new Error('The exact application source and storage engine were not confirmed.'),{code:'RECOVERY_UNAVAILABLE'});
+        recovery_session={supported:true,state:'available',data,latched,identityVerified};
+        return data;
+      }).catch(error=>{
+        if (generation===transport_generation) recovery_session={supported:true,state:'failed',data:null,latched};
+        throw error;
+      }).finally(()=>{if(recovery_query===query) recovery_query=null;});
+    recovery_query=query;
+    return query.promise;
+}
+
+// Existing read-only selector. No write/flash action, retries or changed device
+// settings. Unknown firmware and an unconfirmed source/engine are not opted in.
+export async function get_storage_write_profile(firmwareVersion) {
+    if (!supportsWriteProfileDiagnostics(firmwareVersion)) return null;
+    const generation = transport_generation;
+    if (!await trusted_storage_session(firmwareVersion)) return null;
+    if (generation !== transport_generation) throw new Error('Bluetooth session changed');
+    const response = await op_queue_push(0x09,b => b.writeUint8(5),b =>
+        parseWriteProfileDiagnostics(b.readBytes(b.remaining()).toArrayBuffer()),{max_bytes:76,optional_probe:true});
+    if (generation !== transport_generation) throw new Error('Bluetooth session changed');
+    return [1,255].includes(response.status) ? null : checked_response(response);
+}
+
+export async function get_staged_group_profile(firmwareVersion) {
+    if (!supportsStagedGroupProfile(firmwareVersion) || !requiresBoundStorageIdentity(firmwareVersion)) return null;
+    const generation = transport_generation;
+    if (!await trusted_storage_session(firmwareVersion)) return null;
+    if (generation !== transport_generation) throw new Error('Bluetooth session changed');
+    const response = await op_queue_push(0x09,b => b.writeUint8(6),b =>
+        parseStagedGroupProfile(b.readBytes(b.remaining()).toArrayBuffer()),{max_bytes:80,optional_probe:true});
+    if (generation !== transport_generation) throw new Error('Bluetooth session changed');
+    return [1,255].includes(response.status) ? null : checked_response(response);
+}
+
+// An omitted mode reads only. The optional selector is volatile and is reset
+// on disconnect. Keep both operations outside the timed upload window.
+export async function group_copy_profile(firmwareVersion, mode) {
+    if (mode !== undefined && mode !== 0 && mode !== 1) throw new Error('Invalid group copy mode');
+    if (!supportsGroupCopyProfile(firmwareVersion) || !requiresBoundStorageIdentity(firmwareVersion))
+        throw new Error('App711, App712, App713, App714, App715, App716 or App717 required');
+    const generation = transport_generation;
+    if (!await trusted_storage_session(firmwareVersion)) throw new Error('Unconfirmed group-copy firmware identity');
+    if (generation !== transport_generation) throw new Error('Bluetooth session changed');
+    const response = await op_queue_push(0x0d, b => { if (mode !== undefined) b.writeUint8(mode); },
+        b => parseGroupCopyProfile(b.readBytes(b.remaining()).toArrayBuffer()), {max_bytes:44});
+    if (generation !== transport_generation) throw new Error('Bluetooth session changed');
+    const profile = checked_response(response);
+    if (mode !== undefined && profile.activeMode !== mode) throw new Error('Unconfirmed group copy mode');
+    return profile;
 }
 
 // A cached PackedFS RAM snapshot: no filesystem scan or collection is run.
@@ -642,7 +1007,45 @@ function read_revision(b) {
     return hi.toString(16).padStart(8, '0') + lo.toString(16).padStart(8, '0');
 }
 
+let privateIdentityProbe = null;
+function privateIdentityReady(firmwareVersion) {
+    return privateIdentityProbe?.generation === transport_generation && privateIdentityProbe.firmwareVersion === firmwareVersion && privateIdentityProbe.confirmed === true;
+}
+export async function trusted_storage_session(firmwareVersion) {
+    if (!requiresBoundStorageIdentity(firmwareVersion)) return true;
+    const generation = transport_generation;
+    if (!privateIdentityProbe || privateIdentityProbe.generation !== generation || privateIdentityProbe.firmwareVersion !== firmwareVersion) {
+        if (privateIdentityProbe?.generation === generation && privateIdentityProbe.firmwareVersion !== firmwareVersion) {
+            guarded_create_probe = null;
+            group_create_probe = null;
+            window_create_probe = null;
+            stage_window_create_probe = null;
+            small_create_generation = -1;
+            small_batch_capability = null;
+        }
+        const readIdentity = async () => {
+            const boot = await get_boot_diagnostics();
+            const build = await get_lcd_build_diagnostics(firmwareVersion);
+            const response = await vfs_storage_layout('E');
+            if (generation !== transport_generation) throw new Error('Bluetooth session changed');
+            return response.status === 0 && matchesPrivateStorageIdentity(boot, build, response.data, firmwareVersion);
+        };
+        const probe = {generation, firmwareVersion, confirmed:false};
+        probe.result = readIdentity().then(matches => {
+            if (generation !== transport_generation) throw new Error('Bluetooth session changed');
+            return probe.confirmed = matches;
+        }).catch(error => {
+            if (privateIdentityProbe === probe) privateIdentityProbe = null;
+            throw error;
+        });
+        privateIdentityProbe = probe;
+    }
+    return privateIdentityProbe.result;
+}
+
 export function vfs_small_create_revision(firmwareVersion) {
+    if (requiresBoundStorageIdentity(firmwareVersion) && !privateIdentityReady(firmwareVersion))
+        return trusted_storage_session(firmwareVersion).then(ok => ok && privateIdentityReady(firmwareVersion) ? vfs_small_create_revision(firmwareVersion) : null);
     if (!(LCD_Z21_COUNTERS[firmwareVersion] >= 661)) return Promise.resolve(null);
     const generation = transport_generation;
     small_create_generation = -1;
@@ -664,22 +1067,70 @@ export function vfs_small_create_revision(firmwareVersion) {
 
 // Version and connection capabilities gate the probe. The folder publisher also
 // verifies the mounted engine before granting access to private staging writes.
+function expected_group_maximum(version) {
+    return windowFirmware(version) ? 8 : 4;
+}
+
+export function vfs_group_create_limit(guarded = false) {
+    const probe = guarded ? guarded_create_probe : group_create_probe;
+    return probe?.generation === transport_generation && probe.available ? probe.maxMembers : 0;
+}
+
+async function probe_window_create(version, grouped, staged = false) {
+    const observed=groupCapabilityObservations[staged?'staged':'guarded'];
+    if (!(staged ? stageWindowFirmware(version) : windowFirmware(version)) || grouped.maxMembers !== 8 ||
+        !privateIdentityReady(version)) {observed.window='not-eligible';return false;}
+    if(!pixl.can_write_without_response?.()){observed.window='write-command-unavailable';return false;}
+    observed.window='pending';
+    const generation = transport_generation;
+    const probe = {generation,available:false};
+    if (staged) stage_window_create_probe = probe; else window_create_probe = probe;
+    const reply = await op_queue_push(staged ? 0x2d : 0x2b,() => {},b => {
+        if (b.remaining() !== 24 || b.readUint32() !== (staged ? 0x57535850 : 0x57425850) || b.readUint8() !== 1 ||
+            b.readUint8() !== 8 || b.readUint8() !== 2 || b.readUint8() !== (staged ? 2 : 1) || b.readUint16() !== 572)
+            throw new Error('Invalid grouped window capability');
+        const maxBody = b.readUint16(), maxDataBytes = b.readUint16(), reserved = b.readUint16();
+        const limit = Math.min(transport_capabilities.maxRequestPayload,transport_capabilities.gattValueCapacity-DF_HEADER_SIZE,DF_MAX_DATA_SIZE);
+        if (maxBody !== 5073 || maxDataBytes !== limit-7 || reserved !== 0)
+            throw new Error('Invalid grouped window bounds');
+        return Object.freeze({maxCredits:2,maxBody,maxDataBytes,revision:read_revision(b)});
+    },{max_bytes:24,optional_probe:true});
+    if (generation !== transport_generation || !privateIdentityReady(version)) throw new Error('Bluetooth session changed');
+    if (reply.status === 255) {observed.window='device-unsupported';return false;}
+    probe.value = checked_response(reply);
+    probe.available = true;
+    observed.window='available';
+    return true;
+}
+
 export function vfs_probe_group_create(firmwareVersion) {
-    if (!['2.22.0-DE4.2-b1', '2.22.0-DE4.2-b2'].includes(firmwareVersion) || !transport_capabilities?.chunkedRequests ||
-        transport_capabilities.gattValueCapacity - DF_HEADER_SIZE < 196) return Promise.resolve(false);
+    if (requiresBoundStorageIdentity(firmwareVersion) && !privateIdentityReady(firmwareVersion))
+        return trusted_storage_session(firmwareVersion).then(ok => {
+            if(ok&&privateIdentityReady(firmwareVersion))return vfs_probe_group_create(firmwareVersion);
+            noteGroupCapability('staged','unavailable','identity-unconfirmed');return false;
+        });
+    const unavailable=!requiresBoundStorageIdentity(firmwareVersion)&&!['2.22.0-DE4.2-b1','2.22.0-DE4.2-b2'].includes(firmwareVersion)?'firmware-not-registered'
+        : !transport_capabilities?.chunkedRequests?'transport-not-chunked'
+        :transport_capabilities.gattValueCapacity-DF_HEADER_SIZE<(windowFirmware(firmwareVersion)?16:196)?'payload-too-small':null;
+    if(unavailable){noteGroupCapability('staged','unavailable',unavailable);return Promise.resolve(false);}
     const generation = transport_generation;
     if (group_create_probe?.generation === generation) return group_create_probe.promise;
-    const probe = {generation, available:false};
+    const probe = {generation, available:false, maxMembers: expected_group_maximum(firmwareVersion)};
+    noteGroupCapability('staged','pending');
     probe.promise = op_queue_push(0x27, () => {}, b => {
         if (b.remaining() !== 16 || b.readUint32() !== 0x47425850 || b.readUint8() !== 1 ||
-            b.readUint8() !== 4 || b.readUint16() !== 572) throw new Error('Invalid group capability.');
+            b.readUint8() !== probe.maxMembers || b.readUint16() !== 572) throw new Error('Invalid group capability.');
         return read_revision(b);
     }, {max_bytes:16}).then(reply => {
         if (generation !== transport_generation) throw new Error('Bluetooth session changed');
-        if (reply.status === 255) return false;
+        if (reply.status === 255) {noteGroupCapability('staged','unavailable','device-unsupported');return false;}
         checked_response(reply);
-        return probe.available = true;
+        return probe_window_create(firmwareVersion, probe, true).then(() => {
+            noteGroupCapability('staged','available',null,probe.maxMembers,groupCapabilityObservations.staged.window);
+            return probe.available=true;
+        });
     }).catch(error => {
+        if(generation===transport_generation)noteGroupCapability('staged','failed','probe-failed');
         if (group_create_probe === probe) group_create_probe = null;
         throw error;
     });
@@ -687,25 +1138,88 @@ export function vfs_probe_group_create(firmwareVersion) {
     return probe.promise;
 }
 
-export async function vfs_group_create(parent, entries, revision) {
+export async function vfs_probe_guarded_create(version) {
+    const unavailable=!requiresBoundStorageIdentity(version)?'firmware-not-registered':!transport_capabilities?.chunkedRequests?'transport-not-chunked'
+        :transport_capabilities.gattValueCapacity-DF_HEADER_SIZE<(windowFirmware(version)?16:196)?'payload-too-small':null;
+    if(unavailable){noteGroupCapability('guarded','unavailable',unavailable);return false;}
     const generation = transport_generation;
-    if (group_create_probe?.generation !== generation || !group_create_probe.available) throw new Error('Group create unavailable.');
+    if (!await trusted_storage_session(version) || transport_generation !== generation) {
+        if(generation===transport_generation)noteGroupCapability('guarded','unavailable','identity-unconfirmed');return false;
+    }
+    if (guarded_create_probe?.generation === generation) return guarded_create_probe.result;
+    const probe = {generation, available:false, maxMembers: expected_group_maximum(version)};
+    noteGroupCapability('guarded','pending');
+    probe.result = op_queue_push(0x29, () => {}, b => {
+        if (b.remaining() !== 16 || b.readUint32() !== 0x41475850 || b.readUint8() !== 1 ||
+            b.readUint8() !== probe.maxMembers || b.readUint16() !== 572) throw new Error('Invalid guarded-create capability.');
+        return read_revision(b);
+    }, {max_bytes:16, optional_probe:true}).then(reply => {
+        if (transport_generation !== generation) throw new Error('Bluetooth session changed');
+        if (reply.status === 255) {noteGroupCapability('guarded','unavailable','device-unsupported');return false;}
+        checked_response(reply);
+        probe.available = true;
+        return probe_window_create(version, probe).then(() => {
+            noteGroupCapability('guarded','available',null,probe.maxMembers,groupCapabilityObservations.guarded.window);return true;
+        });
+    }).catch(error => {
+        if(generation===transport_generation)noteGroupCapability('guarded','failed','probe-failed');
+        if (guarded_create_probe === probe) guarded_create_probe = null;
+        throw error;
+    });
+    guarded_create_probe = probe;
+    return probe.result;
+}
+
+export function vfs_group_create(parent, entries, revision) {
+    return send_group_create(parent, entries, revision, false);
+}
+export function vfs_guarded_create(parent, entries, revision) {
+    return send_group_create(parent, entries, revision, true);
+}
+async function send_group_create(parent, entries, revision, guarded) {
+    const generation = transport_generation;
+    const capability = guarded ? guarded_create_probe : group_create_probe;
+    if (capability?.generation !== generation || !capability.available) throw new Error('Group create unavailable.');
     const count = entries.length, id = small_create_tx = (small_create_tx + 1) >>> 0 || 1;
     const limit = Math.min(transport_capabilities.maxRequestPayload, transport_capabilities.gattValueCapacity - DF_HEADER_SIZE, DF_MAX_DATA_SIZE);
-    const frames = await groupCreateFrames(parent,entries,revision,id,limit);
+    const windowProbe = guarded ? window_create_probe : stage_window_create_probe;
+    const window = windowProbe?.generation === generation && windowProbe.available ? windowProbe.value : null;
+    const frameLimit = window ? Math.min(limit, window.maxDataBytes + 7) : limit;
+    const frames = await groupCreateFrames(parent,entries,revision,id,frameLimit,guarded,capability.maxMembers);
+    if (window && new DataView(frames[0].buffer).getUint16(13,true) > window.maxBody) throw new Error('Windowed group exceeds advertised capacity.');
     if (transport_generation !== generation) throw new Error('Bluetooth session changed');
     // The queue owns the group until both the final write and its application receipt
-    // finish. BEGIN and DATA use individual ATT responses for backpressure.
-    const reply = await op_queue_push(0x28, () => {}, b => {
-        if (b.remaining() !== 14 || b.readUint8() !== 1 || b.readUint8() !== count || b.readUint32() !== id)
+    // finish. PXBW DATA uses explicit credits; the other paths use ATT responses.
+    const observed = {one:0,two:0};
+    const payloadBytes = entries.reduce((sum,entry)=>sum+entry.bytes.length,0);
+    const reply = await op_queue_push(window ? (guarded ? 0x2c : 0x2e) : guarded ? 0x2a : 0x28, () => {}, b => {
+        if (b.remaining() !== 14) throw new Error('Invalid grouped create receipt length.');
+        const kind = b.readUint8(), applied = b.readUint8(), receiptId = b.readUint32();
+        if (guarded && kind === 2 && applied === 0 && receiptId === id && read_revision(b) === revision) return null;
+        if (kind !== 1 || applied !== count || receiptId !== id)
             throw new Error('Unrelated grouped create receipt.');
         const next = read_revision(b);
         if (next.slice(0,8) !== revision.slice(0,8) || parseInt(next.slice(8),16) !== parseInt(revision.slice(8),16) + 1)
             throw new Error('Unexpected grouped create revision.');
         return next;
-    }, {max_bytes:14, [groupFramesOption]:frames});
+    }, {max_bytes:14, [groupFramesOption]:frames, [groupWindowOption]:window, [groupObservationOption]:observed});
     if (transport_generation !== generation) throw new Error('Bluetooth session changed');
-    return checked_response(reply);
+    const result = checked_response(reply);
+    if (guarded) {
+        if (result === null) ++guarded_receipts.deferred;
+        else { ++guarded_receipts.groups; guarded_receipts.files += count; }
+    }
+    if (result === null) ++groupObservations.deferred;
+    else {
+        const mode = window ? "windowed" : guarded ? "guarded" : "staged";
+        ++groupObservations[mode+"Groups"];
+        groupObservations[mode+"Files"] += count;
+        groupObservations.payloadBytes += payloadBytes;
+        ++groupObservations.bySize[count-1];
+        groupObservations.oneFrameWindows += observed.one;
+        groupObservations.twoFrameWindows += observed.two;
+    }
+    return result;
 }
 
 export function vfs_small_read_capable() {
@@ -731,6 +1245,8 @@ export function vfs_probe_small_read(firmwareVersion) {
 // App670 and later known LCD builds advertise the bounded READ/DIGEST contract separately. Keep PXSC
 // unchanged so older file managers retain their strict existing parser.
 export function vfs_probe_small_batch(firmwareVersion) {
+    if (requiresBoundStorageIdentity(firmwareVersion) && !privateIdentityReady(firmwareVersion))
+        return trusted_storage_session(firmwareVersion).then(ok => ok && privateIdentityReady(firmwareVersion) ? vfs_probe_small_batch(firmwareVersion) : null);
     if (!(LCD_Z21_COUNTERS[firmwareVersion] >= 670)) return Promise.resolve(null);
     if (small_batch_capability?.generation === transport_generation && small_batch_capability.version === firmwareVersion)
         return Promise.resolve(small_batch_capability.value);
@@ -908,7 +1424,7 @@ export function vfs_publish_staged_folder(stage, target, revision) {
         const next = read_revision(b);
         if (next === revision) throw new Error('Unchanged publication revision.');
         return next;
-    }, {max_bytes:9}).then(response => {
+    }, {max_bytes:9, [uploadOperationKindOption]:'directory-publish'}).then(response => {
         if (generation !== transport_generation) throw new Error('Bluetooth session changed');
         return checked_response(response);
     });
@@ -1001,11 +1517,11 @@ export function vfs_open_file(path, mode, rawMeta128) {
         });
 }
 
-export function vfs_close_file(file_id) {
+export function vfs_close_file(file_id, options) {
 
     return op_queue_push(0x13,
         b => { b.writeUint8(file_id) },
-        b => { });
+        b => { }, options);
 }
 
 export function vfs_read_file(file_id, options) {
@@ -1225,7 +1741,7 @@ function vfs_process_file_write(entry) {
                 checkCurrent();
                 const closing = file_id;
                 file_id = null;
-                return vfs_close_file(closing).then(checked_response);
+                return vfs_close_file(closing, {[uploadOperationKindOption]:'file-close'}).then(checked_response);
             });
         });
     }).then(() => entry.finish(), error => {
@@ -1447,7 +1963,7 @@ const readQueriesWithReply = new Set([
     0x10, 0x14, 0x16, 0x1c, 0x1d, 0x1f, 0x21,              // drives, files, directories, metadata and digests
 ]);
 
-async function tx_data_frame(cmd, status, chunk, data) {
+async function tx_data_frame(cmd, status, chunk, data, creditControlled = false) {
     const generation = transport_generation;
     if (data) data.flip();
     const payload = data ? new Uint8Array(data.toArrayBuffer()) : new Uint8Array(0);
@@ -1458,11 +1974,17 @@ async function tx_data_frame(cmd, status, chunk, data) {
     const capacity = chunked ? profile.gattValueCapacity - DF_HEADER_SIZE : DF_MAX_DATA_SIZE;
     // Only a complete single-frame request can rely on its application receipt.
     // The queue still waits for both the browser write and the firmware reply.
+    const creditProbe = cmd === 0x2c ? window_create_probe : cmd === 0x2e ? stage_window_create_probe : null;
+    if (creditControlled && (payload[0] !== 1 || !active_op?.group_window || active_op.cmd !== cmd ||
+        active_op.window_phase !== 'progress' || creditProbe?.generation !== generation || !creditProbe.available || active_op.group_window !== creditProbe.value))
+        throw new Error('Ungrantable Bluetooth credit write');
     const useProtocolReply = chunked && payload.length <= capacity && (
+        creditControlled ||
         readQueriesWithReply.has(cmd) || (cmd === 0x05 && payload.length <= 1) ||
         // COMMIT carries only the transaction ID and has a correlated durable receipt.
-        (cmd === 0x28 && payload.length === 5 && payload[0] === 2 &&
-            group_create_probe?.generation === generation && group_create_probe.available) ||
+        (payload.length === 5 && payload[0] === 2 && (
+            cmd === 0x28 && group_create_probe?.generation === generation && group_create_probe.available ||
+            cmd === 0x2a && guarded_create_probe?.generation === generation && guarded_create_probe.available)) ||
         ((cmd === 0x22 || cmd === 0x25) && payload.length === 0) ||
         cmd === 0x15 || (cmd === 0x23 && payload[0] <= 1) ||
         (cmd === 0x24 && vfs_small_read_capable()) ||
@@ -1481,7 +2003,25 @@ async function tx_data_frame(cmd, status, chunk, data) {
         // Await every GATT write; no concurrent writes and no fragments from
         // an earlier connection can leak into a replacement session.
         const wire = frame.toArrayBuffer();
-        await pixl.tx_data(wire, useProtocolReply);
+        if (active_op?.commandTiming && active_op.cmd===cmd) {
+            const timing=active_op.commandTiming;
+            if(timing.writes++===0)timing.firstWrite=commandClock();
+            if(timing.writes>1||payload.length>capacity)timing.multiStep=true;
+            // This records the actual transport selector, not a claim that the
+            // browser/peripheral negotiated a particular ATT write procedure.
+            if(useProtocolReply)timing.protocolReply=true;
+        }
+        const observedOp = active_op?.cmd === cmd ? active_op : null;
+        let observedWrite = null;
+        const noteWriteRequested = observedOp?.uploadPhaseOperation ? () => {
+            observedWrite = uploadOperationCall(observedOp, 'writeRequested');
+        } : undefined;
+        try { await pixl.tx_data(wire, useProtocolReply, noteWriteRequested); }
+        catch (error) {
+            if (observedWrite) uploadPhaseCall(observedOp.uploadPhaseOperation.binding, 'writeSettled', observedWrite, 'rejected');
+            throw error;
+        }
+        if (observedWrite) uploadPhaseCall(observedOp.uploadPhaseOperation.binding, 'writeSettled', observedWrite, 'fulfilled');
         offset += length; ++sequence;
         if (generation !== transport_generation) throw new Error('Bluetooth session changed');
         ++transport_stats.txFrames;
@@ -1507,6 +2047,7 @@ function reset_rx() {
 
 
 function on_rx_data(data) {
+    const receivedAt=commandClock();
     ++transport_stats.rxFrames;
     // Diagnostics must not throw ahead of the existing malformed-frame guard.
     transport_stats.rxBytes += Number.isSafeInteger(data?.byteLength) ? data.byteLength : 0;
@@ -1525,6 +2066,7 @@ function on_rx_data(data) {
             throw new Error('Unexpected Bluetooth response command or chunk');
         }
         const more = !!(h.chunk & 0x8000);
+        if(more && op.commandTiming)op.commandTiming.multiStep=true;
         if ((h.status !== 0 && more) || (more && rx_next_chunk === 0x7fff)) {
             throw new Error('Invalid Bluetooth response continuation');
         }
@@ -1543,18 +2085,39 @@ function on_rx_data(data) {
         abort_transport(error, 'RX_INVALID');
         return;
     }
+    let finalApplicationReply = false;
     try {
+        if (op.group_window && op.window_phase === 'progress') {
+            if (h.status !== 0) {
+                op.window_waiter?.resolve(null); op.window_waiter = null;
+            } else {
+                rx_bytebuffer.flip();
+                const bytes = new Uint8Array(rx_bytebuffer.toArrayBuffer());
+                accept_window_progress(op, bytes);
+                reset_rx();
+                return;
+            }
+        }
         // Preserve the FINAL device status. Partial data from preceding frames
         // must never turn a failed transfer into a successful short download.
+        finalApplicationReply = true;
+        if(op.commandTiming)op.commandTiming.reply=receivedAt;
         if (h.status === 0) {
             rx_bytebuffer.flip();
             h.data = op.rx_data_cb(ByteBuffer.wrap(rx_bytebuffer.toArrayBuffer()));
         }
         op.response = h;
+        // This is the validated final application reply, after its parser. It
+        // is not a raw notification timestamp, a flash event or a file readback.
+        // Progress/credit replies above deliberately never enter this mark.
+        const deferred = op.group_frames && (op.cmd === 0x2a || op.cmd === 0x2c) && h.status === 0 && h.data === null;
+        uploadOperationCall(op, 'operationReply', h.status !== 0 ? 'device-status' : deferred ? 'deferred' : 'accepted');
         // Unsupported optional diagnostics are capabilities, not device faults.
         const unsupportedProbe = (h.cmd===0x1c || h.cmd===0x09 || h.cmd===0x04 || h.cmd===0x05 || h.cmd===0x0a || h.cmd===0x0b || h.cmd===0x0c) && op.optional_probe && (h.status===1 || h.status===255);
         if (h.status !== 0 && !unsupportedProbe && !((h.cmd === 0x03 || h.cmd === 0x04 || h.cmd === 0x05 || h.cmd === 0x06 || h.cmd === 0x07 || h.cmd === 0x08 || h.cmd === 0x09 || h.cmd === 0x0a || h.cmd === 0x1c || h.cmd === 0x1f || h.cmd === 0x21 || h.cmd === 0x22 || h.cmd === 0x25 || h.cmd === 0x27) && h.status === 255)) transport_last_error = 'DEVICE_STATUS';
     } catch (error) {
+        if (finalApplicationReply) uploadOperationCall(op, 'operationReply', 'invalid');
+        if (op.group_window) { abort_transport(error, 'RX_INVALID'); return; }
         transport_last_error = 'RESPONSE_INVALID';
         op.rx_error = error;
     }
@@ -1567,6 +2130,11 @@ function on_ble_disconnected(reason) {
     reset_transport_stats();
     if (!transport_last_error) transport_last_error = 'DISCONNECTED';
     ++transport_generation;
+    privateIdentityProbe = null;
+    guarded_create_probe = null;
+    group_create_probe = null;
+    window_create_probe = null;
+    stage_window_create_probe = null;
     transport_capabilities = null;
     file_digest_unsupported = false;
     small_batch_capability = null;
@@ -1574,6 +2142,8 @@ function on_ble_disconnected(reason) {
     transport_probe = null;
     storage_info_cache.clear();
     storage_info_queries.clear();
+    recovery_session={supported:false,state:'unsupported',data:null,latched:false};
+    recovery_query=null;
     const error = reason instanceof Error ? reason : new Error('Bluetooth disconnected');
     clearTimeout(response_timer);
     response_timer = null;
@@ -1583,7 +2153,19 @@ function on_ble_disconnected(reason) {
     if (active_op) pending.unshift(active_op);
     active_op = null;
     op_ongoing = false;
-    pending.forEach(op => op.p_reject(error));
+    pending.forEach(op => {
+        finish_command_observation(op,error);
+        finish_upload_operation(op,error,undefined,true);
+        if (op.window_waiter) { op.window_waiter.resolve({error}); op.window_waiter = null; }
+        op.p_reject(error);
+    });
+    if (uploadPhaseObservation) {
+        const previous = uploadPhaseObservation;
+        uploadPhaseCall(previous, 'disconnect');
+        previous.active = false;
+        if (uploadPhaseObservation === previous) uploadPhaseObservation = null;
+    }
+    commandObservations.state='closed';
     ++file_write_generation;
     const waiting = file_write_queue;
     file_write_queue = [];

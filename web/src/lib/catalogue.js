@@ -12,6 +12,12 @@ for (const game of gameGuides) {
   }
 }
 
+export function catalogueTypeLabel(type, translate) {
+  if (type === 'Figure') return translate('figureUsage.figure');
+  if (type === 'Card') return translate('figureUsage.card');
+  return type;
+}
+
 // Metadata only. A catalogue entry does not establish file ownership, file
 // presence on a device, a release date in every region, or emulation support.
 const normalize = value => String(value ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase('en');

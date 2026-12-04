@@ -1,0 +1,34 @@
+{
+  "manifest": {
+    "schema": 1,
+    "format": "PFS1",
+    "constants": {
+      "FORMAT_VERSION": 1,
+      "BLOCK_SIZE": 4096,
+      "BLOCK_COUNT": 512,
+      "CACHE_SIZE": 256,
+      "SHARD_TARGET": 32768,
+      "MAX_SHARDS": 64,
+      "MAX_HANDLES": 8,
+      "PATH_MAX": 64,
+      "NAME_MAX": 48,
+      "META_SIZE": 128
+    },
+    "defines": [
+      "LFS_NO_ASSERT",
+      "LFS_NO_DEBUG",
+      "LFS_NO_ERROR",
+      "LFS_NO_MALLOC",
+      "LFS_NO_WARN"
+    ],
+    "files": {
+      "packed_fs.c": "efc23d545dec404cf95347f4a8f97dccc965d95aaeb1c3d3de1a19c6ccd81c69",
+      "packed_fs.h": "df72d3310d8758b7aebd2cfb21df5799327292237fa870a590a3612f7414265f",
+      "lfs.c": "01d8915e543465d24de383026fa5646e673eeebb9ab7e03711e3777751849693",
+      "lfs.h": "b1befd7288d08815accc8f9af744c55686c0b9e3ac0061c32ceee38a1b3eb96d",
+      "lfs_util.c": "f2fbde533670560434bd9f5a547174cc7c5a4670a02c47b4bd85180dced8b2ec",
+      "lfs_util.h": "548d46aa524dc7449e16739286c1a422a52f9de727ff0be0c2ffc5593f5ca981"
+    }
+  },
+  "engineSha256": "5b1173b018589cf92f66d2d99e0e408f94c83c3275702cd7d584355bd2b254f8"
+}

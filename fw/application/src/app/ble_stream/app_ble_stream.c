@@ -21,7 +21,7 @@ typedef struct {
     char address[20];
     int8_t rssi;
     uint8_t pending_ack;
-    bool connected, has_rssi, show_hud, invert, chunk_ack;
+    bool connected, has_rssi, show_hud, invert, chunk_ack, transfer_failed;
 } app_ble_stream_t;
 static app_ble_stream_t *s_stream_app;
 
@@ -46,6 +46,17 @@ static void stream_session(app_ble_stream_t *app) {
     app->chunk_ack = false;
     app->pending_ack = 0;
 }
+static void stream_abort(app_ble_stream_t *app) {
+    /* Keep a terminal failure visible across the following disconnect. A new
+     * handshake or complete frame replaces it; ordinary disconnects do not
+     * claim an error. Transport abort/ACK semantics remain unchanged. */
+    app->transfer_failed = true;
+    stream_reset_codec(app);
+    app->chunk_ack = false;
+    app->pending_ack = 0;
+    ble_nus_abort_transfer();
+    mui_update(mui());
+}
 static void stream_flush_ack(void) {
     app_ble_stream_t *app = s_stream_app;
     if (!app) return;
@@ -55,11 +66,7 @@ static void stream_flush_ack(void) {
                                               ble_nus_tx_data("OK\n", 3);
     if (result == NRF_ERROR_RESOURCES) return; /* Retry on actual TX-ready. */
     app->pending_ack = 0;
-    if (result != NRF_SUCCESS) {
-        stream_reset_codec(app);
-        app->chunk_ack = false;
-        ble_nus_abort_transfer();
-    }
+    if (result != NRF_SUCCESS) stream_abort(app);
 }
 static void stream_link_changed(ble_link_state_t state) {
     app_ble_stream_t *app = s_stream_app;
@@ -82,15 +89,16 @@ static void stream_on_ble_rx(const uint8_t *data, size_t length) {
     if (app->pending_ack) {
         /* A negotiated sender allows one outstanding chunk. Do not replace an
          * unsent acknowledgement and silently lose framing under backpressure. */
-        stream_reset_codec(app);
-        app->chunk_ack = false;
-        app->pending_ack = 0;
-        ble_nus_abort_transfer();
+        stream_abort(app);
         return;
     }
     static const char hello[] = "PXSTREAM:ACK1\n";
     if (!app->codec.has_frame && app->codec.state == 0 &&
         length == sizeof(hello)-1 && !memcmp(data, hello, sizeof(hello)-1)) {
+        if (app->transfer_failed) {
+            app->transfer_failed = false;
+            mui_update(mui());
+        }
         app->chunk_ack = true;
         app->pending_ack = 1;
         stream_flush_ack();
@@ -103,6 +111,7 @@ static void stream_on_ble_rx(const uint8_t *data, size_t length) {
         stream_flush_ack(); /* Required flow control takes priority over RSSI. */
     }
     if (frames) {
+        if (app->codec.has_frame) app->transfer_failed = false;
         app->connected = true;
         app->window_frames += frames;
         uint32_t now = app_timer_cnt_get();
@@ -150,8 +159,9 @@ static void stream_view_on_draw(mui_view_t *view, mui_canvas_t *canvas) {
         mui_canvas_set_font(canvas, u8g2_font_wqy12_t_gb2312a);
         mui_canvas_draw_utf8(canvas, 14, 14, _T(APP_BLE_STREAM));
         mui_canvas_draw_utf8(canvas, 12, 30, app->address);
-        mui_canvas_draw_utf8(canvas, 2, 46, app->connected ? stream_tr("Warte auf Bild...", "Waiting for frame...") :
-                                                           stream_tr("Warte auf Verbindung", "Waiting for BLE"));
+        mui_canvas_draw_utf8(canvas, 2, 46, app->transfer_failed ? _T(DE45_STREAM_RECONNECT) :
+            app->connected ? stream_tr("Warte auf Bild...", "Waiting for frame...") :
+                             stream_tr("Warte auf Verbindung", "Waiting for BLE"));
         mui_canvas_draw_utf8(canvas, 2, 60, stream_tr("L:Info R:Inv M:Ende", "L:HUD R:Inv C:Exit"));
     }
 }

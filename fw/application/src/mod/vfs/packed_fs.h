@@ -64,6 +64,10 @@ int pfs_space(pfs_t *fs, uint32_t *total, uint32_t *free_bytes);
  * failure never changes a durable mutation's success, but I/O uncertainty
  * still poisons subsequent writes until remount. Mount and ordinary reads on
  * a volume without a local mutation remain strictly read-only. */
+/* Merge at most two adjacent live shards on explicit request. A positive
+ * no-change result leaves the disk untouched. */
+#define PFS_COMPACT_NO_CHANGE 1
+int pfs_compact_once(pfs_t *fs);
 int pfs_gc(pfs_t *fs); /* only unreferenced, unpinned owned physical objects */
 #if defined(BOARD_LCD) && (defined(PIXL_RUNTIME_DIAGNOSTICS) || defined(PIXL_TEST_DIAGNOSTICS))
 /* Foreground-only RAM snapshot. No allocation, LittleFS call or mutation.
@@ -90,6 +94,7 @@ int pfs_create_small(pfs_t *fs, const char *path, const uint8_t *data, size_t si
 int pfs_mkdir(pfs_t *fs, const char *path);
 int pfs_setattr(pfs_t *fs, const char *path, const uint8_t meta[PFS_META_SIZE]);
 int pfs_rename(pfs_t *fs, const char *path, const char *target);
+int pfs_publish_directory(pfs_t *fs, const char *stage, const char *target);
 int pfs_remove(pfs_t *fs, const char *path, bool recursive);
 
 /* LFS_O_RDONLY/WRONLY/RDWR/CREAT/EXCL/TRUNC/APPEND are accepted.

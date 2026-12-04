@@ -7,6 +7,11 @@
     </label>
     <p>{{ de ? 'Die ZIP braucht dadurch weniger Platz. Die Bluetooth-Übertragung dauert gleich lang.' : 'This can reduce the ZIP size. Bluetooth reading time is unaffected.' }}</p>
     <label>
+      <input v-model="verifyContents" type="checkbox" :disabled="busy">
+      {{ de ? 'Dateiinhalte zusätzlich verifizieren' : 'Verify file contents again' }}
+    </label>
+    <p>{{ de ? 'Prüft jede Datei erneut am Gerät per SHA-256 (in Gruppen, falls unterstützt), sonst durch vollständiges Rücklesen. Dauert länger; die Sicherung wird bei Abweichungen abgebrochen.' : 'Checks each file again on the device using SHA-256 (grouped if supported), otherwise by reading all bytes again. Takes longer; any mismatch aborts the backup.' }}</p>
+    <label>
       {{ de ? 'Frühere ZIP für eine schnellere Folgesicherung' : 'Previous ZIP for a faster repeat backup' }}
       <input type="file" accept=".zip,application/zip" :disabled="busy" @change="selectFile">
     </label>
@@ -35,14 +40,15 @@ import { loadBackupReference } from '../lib/zip-import.js'
 
 const props = defineProps({ locale: String, busy: Boolean, result: Object, rootPath: String })
 const emit = defineEmits(['options', 'loading'])
+const verifyContents = ref(false)
 const compress = ref(false), previous = shallowRef(null), previousName = ref('')
 const checking = ref(false), failed = ref(false)
 let controller = null
 const de = computed(() => (props.locale || 'de').startsWith('de'))
 const root = computed(() => props.rootPath?.length > 3 ? props.rootPath.replace(/\/$/u, '') : props.rootPath)
 const mismatch = computed(() => previous.value && previous.value.rootPath !== root.value)
-watch([compress, previous, mismatch], () => {
-  emit('options', { compression: compress.value ? 'deflate' : 'store', previousArchive: mismatch.value ? null : previous.value })
+watch([compress, previous, mismatch, verifyContents], () => {
+  emit('options', { compression: compress.value ? 'deflate' : 'store', previousArchive: mismatch.value ? null : previous.value, verifyContents:verifyContents.value })
 }, { flush: 'sync' })
 
 function clear() {
@@ -97,6 +103,9 @@ const rows = computed(() => {
     [de.value ? 'Vollständige Dateilesungen' : 'Full file reads', number.format(operations.fileReads)],
     [de.value ? 'Bestätigte Dateien aus der früheren ZIP' : 'Verified files reused from previous ZIP', number.format(operations.previousZipFiles)]
   ]
+  if (Number.isSafeInteger(operations.verifiedFiles)) values.push(
+    [de.value ? 'Zusätzlich geprüfte Dateien' : 'Files checked again', number.format(operations.verifiedFiles)],
+    [de.value ? 'Erneute vollständige Lesungen' : 'Full verification rereads', number.format(operations.verificationFileReads)])
   if (transport) values.push([de.value ? 'Abgeschlossene Protokollbefehle' : 'Completed protocol commands', number.format(transport.completedCommands)])
   return values
 })

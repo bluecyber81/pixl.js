@@ -11,10 +11,17 @@ void runtime_diag_save_mark(unsigned phase);
 void runtime_diag_sync_end(unsigned which, uint32_t start);
 void runtime_diag_save_finish(unsigned kind, uint32_t units);
 bool runtime_diag_save_snapshot(uint8_t *out, size_t capacity);
+void runtime_diag_staged_finish(unsigned members);
+bool runtime_diag_group_strategy(void);
+void runtime_diag_group_plan(unsigned before, unsigned after, bool early);
+void runtime_diag_group_copied(bool file, uint32_t payload);
+void runtime_diag_group_copy_snapshot(uint8_t *out, const uint8_t *selection);
+bool runtime_diag_staged_snapshot(uint8_t *out, size_t capacity);
 #endif
 
 /* Optional LCD diagnostics. No files, addresses, payloads or persistent state. */
 #define RUNTIME_DIAG_SIZE 64u
+#define VFS_OPERATION_DIAG_SIZE 32u
 #define POWER_DIAG_SIZE 16u
 #define POWER_DIAG_V2_SIZE 30u
 #define STARTUP_DIAG_SIZE 32u
@@ -94,6 +101,12 @@ void runtime_diag_power_sample_ex(uint16_t voltage_mv, bool valid, bool lipo, bo
 bool runtime_diag_power_snapshot_v2(uint8_t *out, size_t capacity);
 void runtime_diag_ble_abort(uint8_t cause);
 void runtime_diag_ble_disconnected(uint8_t hci_reason);
+/* Foreground protocol lifecycle; only dispatched VFS requests get an operation
+ * number. No path, contents, device identity or persistent writes are retained. */
+void runtime_diag_wire_suspend(void);
+void runtime_diag_wire_begin(uint8_t command, uint16_t chunk);
+void runtime_diag_wire_disconnect(void);
+bool runtime_diag_vfs_operation_snapshot(uint8_t *out, size_t capacity);
 void runtime_diag_vfs_error(uint8_t command, int32_t error);
 /* Most recent recorded VFS command failure since boot. Zero means none recorded. */
 int32_t runtime_diag_last_vfs_error(void);
@@ -139,6 +152,12 @@ static inline bool runtime_diag_power_snapshot(uint8_t *out, size_t capacity) {
 }
 static inline void runtime_diag_ble_abort(uint8_t cause) { (void)cause; }
 static inline void runtime_diag_ble_disconnected(uint8_t reason) { (void)reason; }
+static inline void runtime_diag_wire_suspend(void) {}
+static inline void runtime_diag_wire_begin(uint8_t command, uint16_t chunk) { (void)command; (void)chunk; }
+static inline void runtime_diag_wire_disconnect(void) {}
+static inline bool runtime_diag_vfs_operation_snapshot(uint8_t *out, size_t capacity) {
+    (void)out; (void)capacity; return false;
+}
 static inline void runtime_diag_vfs_error(uint8_t command, int32_t error) { (void)command; (void)error; }
 static inline void runtime_diag_heap_change(size_t old_size, size_t new_size, bool failed) {
     (void)old_size; (void)new_size; (void)failed;

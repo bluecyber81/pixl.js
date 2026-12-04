@@ -2,7 +2,7 @@
   <section class="battery-history" aria-labelledby="battery-history-title">
     <div class="history-heading">
       <div><p class="history-eyebrow">{{ de ? 'Spannung beobachten' : 'Voltage monitoring' }}</p>
-        <h3 id="battery-history-title">{{ de ? 'Akkuverlauf' : 'Battery history' }}</h3></div>
+        <h3 id="battery-history-title">{{ de ? 'Spannungsverlauf' : 'Voltage history' }}</h3></div>
       <span class="history-state" :class="{recording: running && !paused && !waitingForReading, suspended: running && paused}" role="status">{{ status || (de ? 'Bereit' : 'Ready') }}</span>
     </div>
     <p class="history-intro">{{ de ? 'Auf Wunsch alle 10 Sekunden den zuletzt gespeicherten Gerätemesswert lesen. Die letzten 120 Einträge bleiben in dieser Verbindung.' : 'Read the latest cached device measurement every 10 seconds when recording. The latest 120 entries stay in this connection.' }}</p>
@@ -19,6 +19,16 @@
         <div class="reading-context"><span class="charge-state" :class="{charging: lastValid.charging === true}">{{ charge(lastValid.charging) }}</span>
           <span>{{ de ? 'Empfangen um' : 'Received at' }} <time :datetime="iso(lastValid.at)">{{ time(lastValid.at) }}</time></span></div>
       </figcaption>
+      <p class="chart-note">{{ lastPowerPresentation.voltageLabel }} · {{ lastPowerPresentation.settingsLabel }}</p>
+      <p class="chart-note">{{ lastPowerPresentation.note }}</p>
+      <p class="cached-sample-note">{{ de ? 'Die Uhrzeit bezeichnet den Empfang im Browser. Das Alter der gespeicherten Gerätemessung ist unbekannt; wiederholte Ablesungen müssen keine neuen ADC-Messungen sein.' : 'The timestamp is when the browser received the reply. The age of the cached device measurement is unknown; repeated reads need not be new ADC measurements.' }}</p>
+      <dl v-if="lastValid.sampling" class="sampling-details">
+        <div><dt>{{ lastPowerPresentation.rawVoltageLabel }}</dt><dd>{{ voltage(lastValid.sampling.rawMillivolts) || '—' }}</dd></div>
+        <div><dt>{{ de ? 'ADC-Versuche' : 'ADC attempts' }}</dt><dd>{{ counter(lastValid.sampling.attempts) }}</dd></div>
+        <div><dt>{{ de ? 'Leerlauf-Auslassungen' : 'Idle skips' }}</dt><dd>{{ counter(lastValid.sampling.idleSkips) }}</dd></div>
+        <div><dt>{{ de ? 'ADC-Fehler' : 'ADC failures' }}</dt><dd>{{ counter(lastValid.sampling.failures) }}</dd></div>
+      </dl>
+      <p v-if="lastValid.sampling" class="chart-note">{{ de ? 'Die Zähler gehören zur letzten gültigen Ablesung und zählen seit dem Anwendungsneustart. ≥ kennzeichnet einen gesättigten Zähler. Daraus werden keine Messrate, Stromaufnahme oder Akkulaufzeit berechnet.' : 'Counters belong to the latest valid reading and accumulate since application restart. ≥ marks a saturated counter. They are not converted into a sample rate, current consumption or battery life.' }}</p>
       <dl class="history-stats">
         <div><dt>{{ de ? 'Gültige Werte' : 'Valid readings' }}</dt><dd>{{ historySummary.count }}</dd></div>
         <div><dt>{{ de ? 'Erster bis letzter Messwert' : 'First to last reading' }}</dt><dd>{{ spanLabel }}</dd></div>
@@ -26,8 +36,9 @@
         <div><dt>{{ de ? 'Aktive Loggerzeit' : 'Active logging time' }}</dt><dd>{{ durationLabel(historyTiming.activeMilliseconds) }}</dd></div>
         <div><dt>{{ de ? 'Pausendauer' : 'Paused time' }}</dt><dd>{{ durationLabel(historyTiming.pausedMilliseconds) }}</dd></div>
         <div><dt>{{ de ? 'Minimum – Maximum' : 'Minimum – maximum' }}</dt><dd class="range-value">{{ voltage(historySummary.min) }} – {{ voltage(historySummary.max) }}</dd></div>
-        <div><dt>{{ de ? 'Spannungsbereich' : 'Voltage spread' }}</dt><dd>{{ historySummary.range }} <small>mV</small></dd></div>
+        <div><dt>{{ de ? 'Spannungsbereich' : 'Voltage spread' }}</dt><dd>{{ historySummary.mixedMeasurementSources ? (de ? 'Nicht vergleichbar' : 'Not comparable') : historySummary.range }} <small v-if="!historySummary.mixedMeasurementSources">mV</small></dd></div>
       </dl>
+      <p v-if="historySummary.mixedMeasurementSources" class="chart-note">{{ de ? 'Unterschiedliche Messquellen oder Batteriemodi: Die Kurve ist am Wechsel unterbrochen; die Werte sind kein durchgehender Zellspannungsverlauf.' : 'Different reading sources or battery modes: the curve breaks at each change; these values are not one continuous cell-voltage history.' }}</p>
       <div class="chart-frame">
         <svg viewBox="0 0 320 76" aria-hidden="true" preserveAspectRatio="none">
           <path d="M0 4H320 M0 38H320 M0 72H320" class="chart-grid" fill="none" vector-effect="non-scaling-stroke" />
@@ -46,11 +57,11 @@
     <details v-if="rows.length">
       <summary>{{ de ? 'Messwerte und Pausen' : 'Readings and pauses' }} ({{ rows.length }})</summary>
       <div class="readings"><table>
-        <thead><tr><th scope="col">{{ de ? 'Uhrzeit' : 'Time' }}</th><th scope="col">{{ de ? 'Spannung' : 'Voltage' }}</th><th scope="col">{{ de ? 'Ladeanzeige' : 'Charge indication' }}</th></tr></thead>
+        <thead><tr><th scope="col">{{ de ? 'Empfangen um' : 'Received at' }}</th><th scope="col">{{ de ? 'Gefiltert' : 'Filtered' }}</th><th scope="col">{{ de ? 'Roh' : 'Raw' }}</th><th scope="col">{{ de ? 'Ladeanzeige' : 'Charge indication' }}</th><th scope="col">{{ de ? 'ADC / Auslassungen / Fehler' : 'ADC / skips / failures' }}</th><th scope="col">{{ de ? 'Messquelle' : 'Reading source' }}</th></tr></thead>
         <tbody><tr v-for="row in recentFirst" :key="row.id">
           <td><time :datetime="iso(row.at)">{{ time(row.at) }}</time></td>
-          <template v-if="row.mv !== null"><td>{{ voltage(row.mv) }}</td><td>{{ charge(row.charging) }}</td></template>
-          <td v-else colspan="2" class="history-event" :class="{resumed: row.reason === 'resume'}">{{ eventLabel(row) }}</td>
+          <template v-if="row.mv !== null"><td>{{ voltage(row.mv) }}</td><td>{{ voltage(row.sampling?.rawMillivolts) || '—' }}</td><td>{{ charge(row.charging) }}</td><td>{{ row.sampling ? `${counter(row.sampling.attempts)} / ${counter(row.sampling.idleSkips)} / ${counter(row.sampling.failures)}` : '—' }}</td><td>{{ sourceLabel(row) }}</td></template>
+          <td v-else colspan="5" class="history-event" :class="{resumed: row.reason === 'resume'}">{{ eventLabel(row) }}</td>
         </tr></tbody>
       </table></div>
     </details>
@@ -60,6 +71,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { formatBatteryVoltage, normalizePowerDiagnostics } from '../lib/power-diagnostics.js';
+import { derivePowerProvenance, normalizePowerProvenance, powerProvenancePresentation } from '../lib/power-provenance.js';
 import { batteryHistoryChart, batteryHistoryCsv, batteryHistorySummary, batteryHistoryTiming, BATTERY_HISTORY_INTERVAL, BATTERY_HISTORY_LIMIT } from '../lib/battery-history.js';
 import { saveBlob } from '../lib/browser-tools.js';
 
@@ -73,6 +85,8 @@ const paused = computed(() => pauseCause.value !== null);
 const rows = ref([]);
 const recentFirst = computed(() => [...rows.value].reverse());
 const lastValid = computed(() => recentFirst.value.find(row => row.mv !== null));
+const lastPowerPresentation = computed(() => powerProvenancePresentation(lastValid.value?.powerProvenance,props.locale));
+const sourceLabel = row => powerProvenancePresentation(row.powerProvenance,props.locale).voltageLabel;
 const chart = computed(() => batteryHistoryChart(rows.value));
 const historySummary = computed(() => batteryHistorySummary(rows.value));
 const historyTiming = computed(() => batteryHistoryTiming(rows.value));
@@ -94,6 +108,7 @@ const clock = computed(() => new Intl.DateTimeFormat(de.value ? 'de-DE' : 'en-GB
 const time = at => clock.value.format(at);
 const iso = at => new Date(at).toISOString();
 const voltage = mv => formatBatteryVoltage(mv, props.locale);
+const counter = value => value === 0xffffffff ? `≥ ${value}` : String(value);
 const charge = flag => flag === null ? (de.value ? 'Unbekannt' : 'Unknown') :
   flag ? (de.value ? 'Lädt' : 'Charging') : (de.value ? 'Inaktiv' : 'Inactive');
 function durationLabel(ms) {
@@ -124,13 +139,16 @@ function saveCsv() {
   saveFailed.value = false;
   try {
     const filename = 'Allmiibo-' + (de.value ? 'Akkuverlauf' : 'Battery-history') + '-' + iso(rows.value.at(-1).at).replace(/[:.]/g, '-') + '.csv';
-    saveBlob(new Blob(['\uFEFF', batteryHistoryCsv(rows.value)], {type:'text/csv;charset=utf-8'}), filename);
+    saveBlob(new Blob(['\uFEFF', batteryHistoryCsv(rows.value,{locale:props.locale})], {type:'text/csv;charset=utf-8'}), filename);
   } catch { saveFailed.value = true; }
 }
 
 let serial = 0, nextId = 0, timer, inFlight = false;
-function add(mv, charging, reason, pauseReason) {
-  rows.value.push({id: ++nextId, at: Date.now(), mv, charging, reason, pauseReason});
+function add(mv, charging, reason, pauseReason, power, provenance) {
+  rows.value.push({id: ++nextId, at: Date.now(), mv, charging, reason, pauseReason,
+    ...(power ? {configuredSleepSeconds: power.configuredSleepSeconds,lipoMode:power.sampleCollected ? power.lipoMode : null,
+      powerProvenance:normalizePowerProvenance(provenance,power) || derivePowerProvenance(power),
+      ...(power.sampling ? {sampling: {...power.sampling}} : {})} : {})});
   if (rows.value.length > BATTERY_HISTORY_LIMIT) rows.value.shift();
 }
 function gap(pauseReason) {
@@ -172,8 +190,8 @@ async function poll() {
     // Only a fresh, validated response ends the gap. Clicking Start or an old
     // in-flight reply must not manufacture a successful resume observation.
     resume();
-    if (power.voltageValid) add(power.batteryMillivolts, power.lipoMode ? power.chargingActive : null);
-    else add(null, null, 'invalid');
+    if (power.voltageValid) add(power.batteryMillivolts, power.lipoMode ? power.chargingActive : null, undefined, undefined, power,result.powerProvenance);
+    else add(null, null, 'invalid', undefined, power,result.powerProvenance);
   } catch {
     if (request === serial) stop('failed');
   } finally {
@@ -190,7 +208,7 @@ watch(pauseCause, value => {
   else void poll();
 }, {flush: 'sync'});
 watch(() => props.connected, connected => {
-  if (!connected) { stop(); rows.value = []; outcome.value = ''; }
+  if (!connected) { stop(); rows.value = []; nextId = 0; outcome.value = ''; }
 }, {flush: 'sync'});
 function visibilityChanged() { visible.value = !document.hidden; }
 onMounted(() => {
@@ -236,6 +254,10 @@ onBeforeUnmount(() => {
 .chart-grid { stroke: #d9e7e1; stroke-width: 1; stroke-dasharray: 3 4; }
 .time-axis { display: flex; justify-content: space-between; margin-top: .4rem; font-size: .75rem; color: #526971; }
 .chart-note { margin: .7rem 0 0; color: #526971; font-size: .75rem; line-height: 1.5; }
+.cached-sample-note { margin: .65rem 0; color: #526971; font-size: .8rem; line-height: 1.5; }
+.sampling-details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin: .85rem 0; }
+.sampling-details dt { color: #526971; font-size: .75rem; }
+.sampling-details dd { margin: .3rem 0 0; font-size: .85rem; overflow-wrap: anywhere; }
 .history-empty { margin: 1rem 0 0; padding: 1rem; border: 1px dashed #d5e2df; border-radius: .5rem; color: #526971; font-size: .85rem; line-height: 1.5; }
 .battery-history details { margin-block-start: 1rem; border-top: 1px solid #e2ebe8; }
 .battery-history summary { padding: .85rem 0 .25rem; cursor: pointer; font-size: .85rem; font-weight: 600; }
@@ -246,6 +268,6 @@ onBeforeUnmount(() => {
 .readings td:first-child { white-space: nowrap; }
 .history-event { color: #765219; }
 .history-event.resumed { color: #12604c; }
-@media (max-width: 900px) { .history-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .history-stats, .sampling-details { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .battery-history { padding: 1rem; } .reading-context { align-items: start; } .latest-reading strong { font-size: 2rem; } .history-controls button { flex: 1 1 100%; } .history-stats { column-gap: .5rem; } }
 </style>

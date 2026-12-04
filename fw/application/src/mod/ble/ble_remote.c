@@ -1,5 +1,8 @@
 #include "ble_remote.h"
 #include "ble_remote_protocol.h"
+#ifdef BOARD_LCD
+#include "game_session.h"
+#endif
 #include "ble_main.h"
 #include "ble_work.h"
 #include "app_timer.h"
@@ -24,6 +27,7 @@ static uint32_t handoff_local, handoff_tick, handoff_link;
 /* A copy is only held while a user-requested photo is in progress. Both
  * rendering and copying run on the foreground loop with radio IRQs enabled. */
 static uint8_t *lcd_frame;
+static uint32_t game_link_generation;
 static uint16_t lcd_next;
 static uint32_t lcd_last_tick;
 static void lcd_release(void) {
@@ -38,7 +42,7 @@ static uint8_t lcd_read(uint8_t index) {
     if (capacity < REMOTE_REPLY_SIZE + 8u) return REMOTE_UNSUPPORTED;
     if (index == 0) {
         mui_t *ui = mui();
-        if (!ui || !ui->initialized || ui->memory_error || !ui->auto_update ||
+        if (!ui || !ui->initialized || ui->memory_error || (!ui->auto_update && !game_session_running()) ||
             u8g2_GetBufferTileHeight(&ui->u8g2) != 8 || u8g2_GetBufferTileWidth(&ui->u8g2) != 16) {
             lcd_release();
             return REMOTE_BUSY;
@@ -79,6 +83,12 @@ bool ble_remote_set_enabled(bool enabled) {
 #ifdef BOARD_LCD
     lcd_release();
 #endif
+#ifdef BOARD_LCD
+    if (!enabled && permission) {
+        game_session_remote_disconnect(false);
+        ble_remote_protocol_session(&protocol, ble_session_generation(), false);
+    }
+#endif
     permission = enabled;
     handoff_requested = handoff_armed = file_link_requested = false;
     local_generation++;
@@ -87,6 +97,9 @@ bool ble_remote_set_enabled(bool enabled) {
 void ble_remote_shutdown(void) {
 #ifdef BOARD_LCD
     lcd_release();
+#endif
+#ifdef BOARD_LCD
+    if (protocol.active) game_session_remote_disconnect(false);
 #endif
     permission = false;
     handoff_requested = handoff_armed = file_link_requested = false;
@@ -111,6 +124,9 @@ static bool safe_nfc(void) {
 }
 static bool ui_ready(void) {
     mui_t *m = mui();
+#ifdef BOARD_LCD
+    if (game_session_running()) return false;
+#endif
     if (!m->initialized || !m->event_queue.events || !m->event_queue.dispatcher || m->memory_error)
         return false;
     bool pending = false;
@@ -136,10 +152,28 @@ static uint8_t execute(void *context, uint8_t op, uint8_t arg, uint32_t input_ge
     (void)context;
     if (!permission) return REMOTE_DISABLED;
     if (!ble_remote_transport_ready() || other_owner() || ble_mode_transition_pending()) return REMOTE_BUSY;
-    if (op == REMOTE_STATUS) return REMOTE_DONE;
+    if (op == REMOTE_STATUS || op == REMOTE_GAME_STATUS) return REMOTE_DONE;
     if (handoff_requested || file_link_requested) return REMOTE_BUSY;
 #ifdef BOARD_LCD
+    if (op >= REMOTE_GAME_PRESS) {
+        uint8_t token = protocol.request[7];
+        if (!token || token != game_session_token()) return REMOTE_BUSY;
+        if (op != REMOTE_GAME_RELEASE && (vfs_packed_recovery_required() || !safe_nfc())) return REMOTE_UNSAFE;
+        uint8_t result = REMOTE_BUSY;
+        CRITICAL_REGION_ENTER();
+        if (ble_remote_transport_ready() && ble_session_generation() == protocol.generation &&
+            (op == REMOTE_GAME_RELEASE || input_generation == local_generation)) {
+            if (op == REMOTE_GAME_PAUSE) game_session_toggle_pause();
+            else if (op == REMOTE_GAME_EXIT) game_session_request_exit();
+            else game_session_remote_key(arg, op == REMOTE_GAME_PRESS);
+            result = REMOTE_DONE;
+        }
+        CRITICAL_REGION_EXIT();
+        if (result == REMOTE_DONE) nrf_pwr_mgmt_feed();
+        return result;
+    }
     if (op == REMOTE_LCD_READ) return lcd_read(arg);
+    if (game_session_running()) return REMOTE_BUSY;
 #endif
     if (vfs_packed_recovery_required() || !safe_nfc()) return REMOTE_UNSAFE;
     if (!ui_ready()) return REMOTE_BUSY;
@@ -175,6 +209,7 @@ static uint8_t execute(void *context, uint8_t op, uint8_t arg, uint32_t input_ge
     nrf_pwr_mgmt_feed();
     return result;
 }
+static void remote_session(uint32_t generation, bool active);
 static int send(void *context, const uint8_t *data, size_t size) {
     (void)context;
     uint32_t result = NRF_ERROR_INVALID_STATE;
@@ -200,7 +235,16 @@ static int send(void *context, const uint8_t *data, size_t size) {
                          : ble_nus_tx_data((void *)data, size);
     }
     CRITICAL_REGION_EXIT();
-    return result == NRF_SUCCESS ? 0 : result == NRF_ERROR_RESOURCES ? 1 : 2;
+    if (result == NRF_SUCCESS) return 0;
+    if (result == NRF_ERROR_RESOURCES) return 1;
+    /* A failed ACK invalidates any held key, partial photo or uncommitted
+     * handoff before the protocol itself forgets its active session. */
+    remote_session(protocol.generation, false);
+    if (handoff_requested && !handoff_armed) {
+        handoff_requested = false;
+        ble_release_advertising_hold();
+    }
+    return 2;
 }
 static void sent(void *context, uint8_t op, uint8_t status) {
     (void)context;
@@ -236,6 +280,27 @@ bool ble_remote_receive_irq(const uint8_t *data, size_t length) {
     CRITICAL_REGION_EXIT();
     return accepted;
 }
+static void remote_session(uint32_t generation, bool active) {
+    bool changed = protocol.active && (!active || protocol.generation != generation);
+    if (!active || changed) {
+        file_link_requested = false;
+#ifdef BOARD_LCD
+        lcd_release();
+#endif
+    }
+#ifdef BOARD_LCD
+    uint32_t link = ble_link_generation();
+    if (link != game_link_generation || changed) {
+        game_session_remote_disconnect(link != game_link_generation);
+        game_link_generation = link;
+    }
+#endif
+    ble_remote_protocol_session(&protocol, generation, active);
+#ifdef BOARD_LCD
+    protocol.game_token = game_session_token();
+    protocol.game_running = game_session_running();
+#endif
+}
 void ble_remote_receive(const uint8_t *data, size_t length) {
     if (!data || length != sizeof(uint32_t) + REMOTE_REQUEST_SIZE) {
         ble_nus_abort_transfer(); return;
@@ -244,13 +309,7 @@ void ble_remote_receive(const uint8_t *data, size_t length) {
     memcpy(&input_generation, data, sizeof(input_generation));
     uint32_t generation = ble_session_generation();
     bool active = permission && ble_remote_transport_ready();
-    if (!active || !protocol.active || protocol.generation != generation) {
-        file_link_requested = false;
-#ifdef BOARD_LCD
-        lcd_release();
-#endif
-    }
-    ble_remote_protocol_session(&protocol, generation, active);
+    remote_session(generation, active);
     if (!ble_remote_protocol_receive(&protocol, data + sizeof(input_generation), REMOTE_REQUEST_SIZE, input_generation))
         ble_nus_abort_transfer();
 }
@@ -267,13 +326,7 @@ void ble_remote_poll(void) {
     }
     uint32_t generation = ble_session_generation();
     bool active = permission && ble_remote_transport_ready();
-    if (!active || !protocol.active || protocol.generation != generation) {
-        file_link_requested = false;
-#ifdef BOARD_LCD
-        lcd_release();
-#endif
-    }
-    ble_remote_protocol_session(&protocol, generation, active);
+    remote_session(generation, active);
     if (!permission) {
         if (ble_remote_mode_owned()) ble_disable();
         return;

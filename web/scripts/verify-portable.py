@@ -71,11 +71,21 @@ def verify(archive, report):
             if health.get('application') != 'allmiibo-dateimanager' or health.get('version') != version:
                 raise ValueError('Packaged server health version differs')
             paths = ['index.html', 'release.json', release['firmware']['path']]
+            test_firmware = release.get('testLcdFirmware')
+            if test_firmware is not None:
+                test_path = test_firmware.get('path') if isinstance(test_firmware, dict) else None
+                if not isinstance(test_path, str) or not test_path.startswith('firmware/') or \
+                        '..' in PurePosixPath(test_path).parts or '\\' in test_path:
+                    raise ValueError('Unexpected test firmware download path')
+                paths.append(test_path)
             downloads = []
             for path in paths:
                 data = request('/' + path)
                 if data != (root/'dist'/path).read_bytes():
                     raise ValueError('Packaged server changed content: ' + path)
+                if test_firmware is not None and path == test_firmware['path'] and (
+                        len(data) != test_firmware.get('bytes') or sha(data) != test_firmware.get('sha256')):
+                    raise ValueError('Test firmware download differs from its reference')
                 downloads.append({'path':path, 'bytes':len(data), 'sha256':sha(data)})
             repeated = controller('start')
             if repeated.returncode or 'laeuft bereits' not in repeated.stdout:
@@ -90,7 +100,7 @@ def verify(archive, report):
                   'verifiedFiles':len(manifest['files']), 'normalControllerStartReuseStop':True,
                   'downloads':downloads, 'platform':sys.platform, 'nativeWindowsExecuted':os.name == 'nt',
                   'limits':['Loopback HTTP and the real Python controller only; no device or Bluetooth transfer.',
-                            'CMD/PowerShell native execution is covered separately by the Windows CI job.']}
+                            'CMD/PowerShell native execution is not exercised by this run; it requires a separate Windows check.']}
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
         print(json.dumps({'passed':True, 'version':version, 'verifiedFiles':len(manifest['files'])}))

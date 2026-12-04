@@ -32,6 +32,7 @@ bool mini_app_launcher_exit_prepared(mini_app_launcher_t *, mini_app_exit_reason
 void mini_app_launcher_cancel_exit(mini_app_launcher_t *);
 bool mini_app_launcher_input_blocked(mini_app_launcher_t *);
 bool mini_app_launcher_sleep(mini_app_launcher_t* p_launcher);
+void mini_app_launcher_finish_game(mini_app_launcher_t *launcher);
 void mini_app_launcher_post_event(mini_app_launcher_t* p_launcher, uint32_t id, mini_app_event_t* p_event);
 void* mini_app_launcher_get_app_handle(mini_app_launcher_t* p_launcher, uint32_t id);
 

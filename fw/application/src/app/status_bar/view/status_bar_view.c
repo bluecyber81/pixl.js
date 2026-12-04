@@ -19,7 +19,12 @@ static const uint8_t ble_status_bitmap[5][22] = {
 };
 
 static void chrg_callback(void) {
+#ifdef BOARD_LCD
+    mui_event_t event = {.id = MUI_EVENT_ID_REDRAW, .arg_int = 1};
+    mui_post(mui(), &event);
+#else
     mui_update(mui());
+#endif
 }
 
 /* Each byte is one XBM row of a 6 x 9 glyph, least significant pixel first. */
@@ -118,7 +123,7 @@ void status_bar_view_set_link_state(status_bar_view_t *p_view, ble_link_state_t 
     if ((unsigned int)state > BLE_LINK_DISCONNECTING) state = BLE_LINK_INACTIVE;
     if (p_view->link_state == state) return;
     p_view->link_state = state;
-    mui_update(mui());
+    chrg_callback();
 }
 
 void status_bar_view_free(status_bar_view_t *p_view) {

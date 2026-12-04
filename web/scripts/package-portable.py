@@ -23,9 +23,19 @@ def package(output, verify=False):
     release = json.loads((dist / 'release.json').read_text(encoding='utf-8'))
     package_bytes = (WEB / 'package.json').read_bytes()
     if release.get('application') != 'allmiibo-dateimanager' or release.get('version') != version or \
-            release.get('base') != '/' or release.get('channel') != 'normal' or \
+            release.get('base') != '/' or release.get('channel') != ('prerelease' if '-' in version else 'stable') or \
             release.get('packageManifestSha256') != sha(package_bytes):
         raise ValueError('The normal root build does not match package.json; build and qualify it first.')
+    binding_result = subprocess.run(['node', str(WEB/'scripts/web-source-binding.mjs')], cwd=WEB,
+                                    capture_output=True, text=True, encoding='utf-8', check=True, timeout=30)
+    source_binding = json.loads(binding_result.stdout)
+    compiled_identity = release.get('webBuildIdentity', {})
+    if compiled_identity.get('status') != 'compiled' or \
+            compiled_identity.get('sourceId') != source_binding.get('sourceId') or \
+            compiled_identity.get('applicationVersion') != version or \
+            compiled_identity.get('inputFiles') != source_binding.get('inputFiles') or \
+            compiled_identity.get('basePath') != '/':
+        raise ValueError('Production inputs changed after the root build; rebuild and qualify before packaging.')
     names = ['LICENSE', 'package.json', 'release_version.py', 'dateimanager_launcher.py', 'serve_local.py',
              'Start-Dateimanager.cmd', 'Start-Dateimanager-Direkt.cmd', 'Stop-Dateimanager.cmd',
              'Start-Dateimanager.ps1', 'Stop-Dateimanager.ps1', 'LIESMICH_' + file_version + '.txt']

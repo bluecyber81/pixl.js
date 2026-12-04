@@ -1,6 +1,10 @@
 
 #include "mini_app_launcher.h"
 #include "mini_app_registry.h"
+#ifdef BOARD_LCD
+#include "game_session.h"
+static uint8_t game_next_app;
+#endif
 #include "mui_nav_diag.h"
 #include "nrf_log.h"
 #include "nrf_log_ctrl.h"
@@ -49,6 +53,9 @@ void mini_app_launcher_cancel_exit(mini_app_launcher_t *launcher) {
 
 bool mini_app_launcher_prepare_exit(mini_app_launcher_t *launcher, mini_app_exit_reason_t reason) {
     if (launcher->exit_busy) return false;
+#ifdef BOARD_LCD
+    if (game_session_request_exit()) return false;
+#endif
     if (launcher->exit_prepared) return mini_app_launcher_exit_prepared(launcher, reason);
     launcher->exit_busy = true;
     if (!ntag_emu_prepare_change()) {
@@ -123,6 +130,12 @@ void mini_app_launcher_run_with_retain_data(mini_app_launcher_t *launcher, uint3
     if (mini_app_launcher_input_blocked(launcher)) return;
     const mini_app_t *app = mini_app_registry_find_by_id(id);
     if (!app) return;
+#ifdef BOARD_LCD
+    if (!app->deamon && game_session_request_exit()) {
+        if (!retain && !game_next_app) game_next_app = (uint8_t)id;
+        return;
+    }
+#endif
     if (!app->deamon && !mini_app_launcher_prepare_exit(launcher, MINI_APP_EXIT_SWITCH)) return;
     launcher->exit_busy = true;
     if (!app->deamon && launcher->p_main_app_inst) {
@@ -153,6 +166,12 @@ void mini_app_launcher_kill(mini_app_launcher_t *launcher, uint32_t id) {
     mini_app_inst_t *inst = mini_app_launcher_find(launcher, id);
     if (!inst) return;
     bool was_main = inst == launcher->p_main_app_inst;
+#ifdef BOARD_LCD
+    if (was_main && game_session_request_exit()) {
+        if (!game_next_app) game_next_app = MINI_APP_ID_DESKTOP;
+        return;
+    }
+#endif
     if (was_main && !mini_app_launcher_prepare_exit(launcher, MINI_APP_EXIT_SWITCH)) return;
     launcher->exit_busy = true;
     mini_app_launcher_inst_kill(launcher, inst);
@@ -161,6 +180,13 @@ void mini_app_launcher_kill(mini_app_launcher_t *launcher, uint32_t id) {
     launcher->exit_busy = false;
     if (was_main) mini_app_launcher_run(launcher, MINI_APP_ID_DESKTOP);
 }
+#ifdef BOARD_LCD
+void mini_app_launcher_finish_game(mini_app_launcher_t *launcher) {
+    uint8_t target = game_next_app;
+    game_next_app = 0;
+    if (target) mini_app_launcher_run(launcher, target);
+}
+#endif
 void mini_app_launcher_exit(mini_app_launcher_t *launcher) {
     if (launcher->p_main_app_inst) mini_app_launcher_kill(launcher, launcher->p_main_app_inst->p_app->id);
 }

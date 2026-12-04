@@ -1,0 +1,264 @@
+.theme-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  color: #fff;
+}
+.theme-switcher svg { position: absolute; inset-inline-start: .55rem; width: 1rem; height: 1rem; pointer-events: none; }
+.theme-switcher select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: .3rem .4rem .3rem 1.8rem;
+  font: inherit;
+  font-size: .82rem;
+  border: 1px solid #ffffff83;
+  border-radius: 8px;
+  background-color: #203958;
+  color: #fff;
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+/* Root tokens also reach dialogs, message boxes and dropdowns mounted directly under body. */
+html.dark {
+  --studio-paper: #101927;
+  --studio-surface: #18263b;
+  --studio-raised: #22334b;
+  --studio-control: #253952;
+  --studio-ink: #e7eefb;
+  --studio-muted: #b7c8df;
+  --studio-rule: #465b76;
+  --studio-control-line: #7791ae;
+  --studio-primary: #a4c4ff;
+  --studio-focus: #ffe095;
+  --studio-good: #8ce0bb;
+  --studio-good-bg: #193b34;
+  --studio-warning: #ffce90;
+  --studio-warning-bg: #41311f;
+  --studio-error: #ffb1b8;
+  --studio-error-bg: #482a37;
+  --studio-zone: var(--studio-primary);
+  --studio-wash: #253c61;
+  --shell-paper: var(--studio-paper);
+  --shell-rule: var(--studio-rule);
+  --shell-teal: var(--studio-good);
+  --shell-teal-wash: var(--studio-good-bg);
+  --shell-indigo: #ccbdff;
+  --shell-indigo-wash: #352f4d;
+  --el-bg-color: var(--studio-surface);
+  --el-bg-color-page: var(--studio-paper);
+  --el-bg-color-overlay: var(--studio-raised);
+  --el-text-color-primary: var(--studio-ink);
+  --el-text-color-regular: #d3def0;
+  --el-text-color-secondary: var(--studio-muted);
+  --el-text-color-placeholder: #a9bad0;
+  --el-border-color: var(--studio-control-line);
+  --el-border-color-light: var(--studio-rule);
+  --el-border-color-lighter: var(--studio-rule);
+  --el-fill-color: var(--studio-control);
+  --el-fill-color-light: var(--studio-raised);
+  --el-fill-color-lighter: #1d2c43;
+  --el-fill-color-blank: var(--studio-surface);
+  --el-mask-color: #101927ed;
+  --el-disabled-text-color: #97a8c0;
+  color: var(--studio-ink);
+  background-color: var(--studio-paper);
+  accent-color: var(--studio-primary);
+}
+html.dark, html.dark .filemanager {
+  --el-color-primary: #a4c4ff;
+  --el-color-primary-dark-2: #c7dcff;
+  --el-color-primary-light-3: #7e9bc9;
+  --el-color-primary-light-5: #637ea8;
+  --el-color-primary-light-7: #435b80;
+  --el-color-primary-light-8: #334866;
+  --el-color-primary-light-9: #263b58;
+}
+html.dark .filemanager {
+  --studio-paper: #101927;
+  --studio-surface: #18263b;
+  --studio-ink: #e7eefb;
+  --studio-muted: #b7c8df;
+  --studio-rule: #465b76;
+  --studio-nav: #132139;
+  --studio-primary: #a4c4ff;
+  --studio-zone: var(--studio-primary);
+  --studio-wash: #253c61;
+  --paper: var(--studio-paper);
+  --surface: var(--studio-surface);
+  --ink: var(--studio-ink);
+  --muted: var(--studio-muted);
+  --rule: var(--studio-rule);
+}
+html.dark body, html.dark .filemanager {
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+}
+html.dark .filemanager :is(#file-workspace,[aria-controls="file-workspace"]) { --studio-zone: #a4c4ff; --studio-wash: #253c61; }
+html.dark .filemanager :is(#transfer-workspace,[aria-controls="transfer-workspace"]) { --studio-zone: #8ce0bb; --studio-wash: #193b34; }
+html.dark .filemanager :is(#remote-workspace,[aria-controls="remote-workspace"]) { --studio-zone: #cfb7ff; --studio-wash: #382e53; }
+html.dark .filemanager :is(#extras-workspace,[aria-controls="extras-workspace"]) { --studio-zone: #c3d0e6; --studio-wash: #2c394e; }
+html.dark .filemanager :is(#backup-workspace,[aria-controls="backup-workspace"]) { --studio-zone: #89d9ee; --studio-wash: #1b3946; }
+html.dark .filemanager :is(#update-workspace,[aria-controls="update-workspace"]) { --studio-zone: #ffce90; --studio-wash: #41311f; }
+html.dark .filemanager :is(#stream-workspace,[aria-controls="stream-workspace"]) { --studio-zone: #ffb3cf; --studio-wash: #432a3b; }
+html.dark .filemanager :is(#device-overview,[aria-controls="device-overview"]) { --studio-zone: #a7d6ef; --studio-wash: #253b4b; }
+html.dark .filemanager :is(#catalogue-workspace,[aria-controls="catalogue-workspace"]) { --studio-zone: #d0baff; --studio-wash: #372d50; }
+
+html.dark .filemanager .workspace-nav { background: var(--studio-nav); color: var(--studio-ink); border-color: var(--studio-rule); }
+html.dark .filemanager .workspace-nav strong { color: var(--studio-ink); }
+html.dark .filemanager .workspace-nav button[aria-current] strong { color: var(--studio-zone); }
+html.dark .filemanager .workspace-nav button[aria-current] small { color: var(--studio-muted); }
+html.dark .filemanager .workspace-nav button[aria-current] .workspace-icon,
+html.dark .filemanager .extras-actions > button .studio-tool-icon { background: var(--studio-zone); color: var(--studio-paper); }
+html.dark .filemanager .workspace-body .extras-actions > button { background: var(--studio-wash); color: var(--studio-zone); border-color: var(--studio-rule); }
+html.dark .filemanager .workspace-nav .device-card,
+html.dark .filemanager :is(.version-context,.quick-status,.source-footer,.workspace-location) {
+  background: var(--studio-surface); border-color: var(--studio-rule); color: var(--studio-muted);
+}
+html.dark .filemanager :is(.workspace-body,.workspace-panel,.files-workspace,.action-workspace,.extra-tools,.remote-workspace,.device-panel) {
+  color: var(--studio-ink);
+}
+html.dark .filemanager :is(.file-list-frame,.selection-context,.backup-hint,.backup-ready,.backup-resume,.connection-guide,
+  .studio-metric,.folder-path,.transfer-panel,.sync-measurement,.background-work,.device-search,.sidebar-device,.studio-card) {
+  background: var(--studio-raised); color: var(--studio-ink); border-color: var(--studio-rule);
+}
+html.dark .filemanager :is(.quick-location,.quick-storage,.studio-metric-label,.studio-metric small,.workspace-description,
+  .extras-actions>button small,.connection-guide p,.device-model,.device-location,.device-count,.device-no-data,
+  .device-folder,.device-drive,.device-footnote,.device-used-label,.device-storage-title),
+html.dark .filemanager .workspace-nav .device-card .device-eyebrow { color: var(--studio-muted); }
+html.dark .filemanager .workspace-nav .device-card :is(b,strong),
+html.dark .filemanager :is(.studio-metric strong,.version-context strong,.device-name,.quick-status strong) { color: var(--studio-ink); }
+html.dark .filemanager :is(.workspace-location strong,.device-info-grid dd) { color: var(--studio-ink); }
+html.dark .filemanager :is(.page-size,.history-eyebrow,.presence-filter,.gallery-switch,.catalogue nav span) { color: var(--studio-muted); }
+html.dark .filemanager .source-footer a { color: var(--studio-primary); }
+html.dark .filemanager :is(.studio-metric-symbol,.connection-guide-symbol,.selection-counter,.file-list-symbol),
+html.dark .filemanager .workspace-nav .device-card button.device-upload {
+  background: var(--studio-wash); color: var(--studio-zone); border-color: var(--studio-rule);
+}
+html.dark .filemanager .connection-pill { color: var(--studio-muted); background: var(--studio-raised); }
+html.dark .filemanager .connection-pill.online { color: var(--studio-good); background: var(--studio-good-bg); }
+html.dark .filemanager .file-name-action[data-kind="DIR"] .file-list-symbol { color: var(--studio-warning); background: var(--studio-warning-bg); }
+html.dark .filemanager .file-name-action[data-kind="DRIVE"] .file-list-symbol { color: var(--studio-good); background: var(--studio-good-bg); }
+html.dark .filemanager .directory-list th, html.dark :is(.el-overlay,.workspace-body) thead {
+  background: var(--studio-raised); color: var(--studio-muted);
+}
+html.dark :is(.el-overlay,.filemanager) :is(td,th) { border-color: var(--studio-rule); }
+html.dark .filemanager .directory-list tbody tr:hover td { background: var(--studio-control); }
+html.dark .filemanager .directory-list .file-is-selected td { background: var(--studio-wash); }
+html.dark .filemanager .directory-list .file-name-action, html.dark .filemanager .folder-breadcrumbs [aria-current] { color: var(--studio-ink); }
+html.dark .filemanager .directory-list :is(.file-list-size,.file-list-type,.file-list-notes,.file-sort span) { color: var(--studio-muted); }
+html.dark .filemanager .directory-list :is(.file-mobile-detail,.file-mobile-note) { color: var(--studio-muted); }
+html.dark .filemanager .quick-status .status-links :is(button,a), html.dark .filemanager .status-links .guide-link { color: var(--studio-primary); }
+
+/* Panels use scoped Vue styles, including when a workspace is loaded after the first theme change. */
+html.dark .filemanager #remote-workspace .remote-control,
+html.dark .filemanager #backup-workspace .migration-panel,
+html.dark .filemanager #update-workspace :is(.update-steps>div,.firmware-packages .package),
+html.dark .filemanager #device-overview :is(.diagnostic-overview,.startup-diagnostics),
+html.dark .filemanager #catalogue-workspace :is(.collection-assistant,.catalogue),
+html.dark :is(.workspace-body,.el-overlay) :is(.remote-control,.image-sender,.collection-assistant,.catalogue,
+  .backup-library,.backup-comparison,.zip-collection,.combined-collection,.update-check,.firmware-packages,
+  .migration-panel,.lcd-downloads,.figure-usage,.figure-details,.local-inspector,.diagnostic-overview,
+  .lcd-checks,.guided-check,.menu-run-comparison,.local-evidence,.board-profile,.battery-history,.lcd-test-panel,
+  .startup-diagnostics,.card-slot-inspection,.drive-observations,.dialog-transfer,.selection-preview,
+  .interrupted-capture,.upload-phase-summary,.upload-job-queue,.game-guide,.announcements,.screen-awake) {
+  color: var(--studio-ink); background: var(--studio-surface); border-color: var(--studio-rule);
+}
+html.dark .filemanager #catalogue-workspace .catalogue-toggle,
+html.dark .filemanager #catalogue-workspace :is(.badge,.entry-type),
+html.dark .filemanager .migration-roadmap li>span { background: var(--studio-wash); color: var(--studio-zone); border-color: var(--studio-rule); }
+html.dark .filemanager #catalogue-workspace input[type="search"],
+html.dark .filemanager .migration-actions label { background: var(--studio-control); color: var(--studio-ink); border-color: var(--studio-control-line); }
+html.dark .filemanager .migration-roadmap li, html.dark .filemanager .migration-time-note { background: var(--studio-raised); color: var(--studio-muted); }
+html.dark .filemanager .migration-already { background: var(--studio-good-bg); color: var(--studio-good); }
+html.dark :is(.workspace-body,.el-overlay) :is(.action-card,.figure-import,.selection-toolbar,.search-field,
+  .presence-legend,.presence-scope,.presence-observation,.entry-picture,.profile-transfer,.profile-preview,
+  .audit-results,.summary-grid>div,.entries li,.source-details,.package,.figure-link-settings,.link-preview,
+  .catalogue-changes,.announcement-group,.media-tile,.extra-details,.stream-preview-card,.stream-display-source,
+  .stream-options,.stream-dropzone,.stream-help,.stream-export,.remote-help,.history-stats,.chart-frame,
+  .history-empty,.technical-details,.diagnostic-card,.build-reference,.comparison-cards li,.timing-summary>div,
+  .comparison-times>div,.comparison-reads>div,.capture-result,.library-confirm,.library-versions li,
+  .library-files li,.comparison-rows li,.collection-counts>div,.library-selected,.migration-flow>section,
+  .migration-advanced,.migration-help,.migration-completed,.migration-report,.sync-picker,.sync-name-review,
+  .sync-entry,.sync-name-row,.job-list li,.step,.check-row,.summary-cards>div,.confirmation,.notice,
+  .progress-summary,.read-only-label,.device-info-grid>div,.mount-profile,.update-check article,.test-storage,
+  .backup-resume,.backup-ready,.upload-dropzone,.diagnostic-json,.entry-count,.sync-selection-count,
+  .selection-context,.preview-picture,.folder-breadcrumbs,.figure-file-read,.device-search-body,.transfer-estimate-hint) {
+  color: var(--studio-ink); background: var(--studio-raised); border-color: var(--studio-rule);
+}
+html.dark :is(.workspace-body,.el-overlay) :is(.intro,.eyebrow,.scope,.hint,small,dt,figcaption,
+  .small,.path,.empty,.library-note,.figure-subtitle,.figure-name,.entry-series,.result-bar span,.filter-count,
+  .catalogue-hint,.gallery-note,.entry-type,.presence-label,.source,.history-intro,.history-stats dt,
+  .history-event,.chart-note,.cached-sample-note,.time-axis,.sample-note,.snapshot-time,.section-time,
+  .read-time,.scope-note,.section-message,.overall-limits,.history-empty,.sampling-details dt,.stream-hint,
+  .stream-eyebrow,.stream-preview-heading span,.remote-limit,.scope,.limits,.observed,.preview-caption,
+  .selection-preview dt,.preview-series,.preview-eyebrow,.scope-note,.sync-selection-count,.diagnostic-export-hint,
+  .history small,.check-row small,.usage-limit,.usage-empty,.brief-limit,.unknown-note,.drive-scope,.reading-context,
+  .context-hint,.local-hint,.history-controls,.cached-sample-note,.migration-time-note,.row-target,.reason,.limit) {
+  color: var(--studio-muted);
+}
+html.dark :is(.workspace-body,.el-overlay) :is(h1,h2,h3,h4,h5,legend,summary) { color: var(--studio-ink); }
+html.dark :is(.workspace-body,.el-overlay) a:not(.el-button) { color: var(--studio-primary); }
+html.dark :is(.workspace-body,.el-overlay) :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]),select,textarea),
+html.dark :is(.workspace-body,.el-overlay) button:not([class^="el-"],[class*=" el-"],.file-name-action,.file-sort) {
+  color: var(--studio-ink); background-color: var(--studio-control); border-color: var(--studio-control-line);
+}
+html.dark :is(.workspace-body,.el-overlay) :is(input,textarea)::placeholder { color: var(--studio-muted); opacity: 1; }
+html.dark :is(.workspace-body,.el-overlay) button:enabled:not(.el-button):hover { border-color: var(--studio-primary); }
+html.dark :is(.workspace-body,.el-overlay) :is(button[aria-pressed="true"],.selected,.sync-filter button.active),
+html.dark .filemanager .catalogue .entries li.selected, html.dark .filemanager .game-pad button[aria-pressed="true"],
+html.dark .filemanager .layout-toggle[aria-pressed="true"] { background: var(--studio-wash); color: var(--studio-zone); border-color: var(--studio-zone); }
+html.dark .filemanager .remote-pad button:not(:disabled):active { background: var(--studio-wash); }
+html.dark :is(.workspace-body,.el-overlay) :is(.type-badge,.section-state,.stream-tag,.count-badge,.reading-label,
+  .charge-state,.overview-count,.step-number,.history-state,.usage-version,.game-filter,.image-placeholder,.image-placeholder>span,
+  .selection-counter,.sync-entry-state,.count-chip,.catalogue code) {
+  color: var(--studio-zone); background: var(--studio-wash); border-color: var(--studio-rule);
+}
+html.dark :is(.workspace-body,.el-overlay) :is(.legend-present,.stream-online,.recording,.charging,.prepared,
+  .library-selected,.status.match,.state-available .section-state,.detail-status.match,.remote-state.online,
+  .catalogue .entries li.presence-present .presence-label,.migration-report.ok,.test-result) {
+  color: var(--studio-good); background: var(--studio-good-bg); border-color: var(--studio-good);
+}
+html.dark :is(.workspace-body,.el-overlay) :is(.legend-attention,.suspended,.search-warning,.warning-reasons,.orange-help,
+  .status.different,.detail-status.different,.structure-status.attention,.preview-warning,.remote-warning,
+  .catalogue .entries li.presence-attention .presence-label,.stream-notice,.library-confirm,.migration-limit) {
+  color: var(--studio-warning); background: var(--studio-warning-bg); border-color: var(--studio-warning);
+}
+html.dark :is(.workspace-body,.el-overlay) :is(.legend-missing,.notice.error,.link-feedback.error,
+  .catalogue .entries li.presence-missing .presence-label,.state-failed .section-state,.test-failed,.async-component-feedback.is-error,
+  .sync-name-row .issue,[role="alert"].error) { color: var(--studio-error); background: var(--studio-error-bg); border-color: var(--studio-error); }
+html.dark :is(.workspace-body,.el-overlay) :is(.catalogue .entries li.presence-present,.update-check article.match) { border-inline-start-color: var(--studio-good); }
+html.dark :is(.workspace-body,.el-overlay) :is(.catalogue .entries li.presence-attention,.update-check article.different) { border-inline-start-color: var(--studio-warning); }
+html.dark .filemanager .catalogue .entries li.presence-missing { border-inline-start-color: var(--studio-error); }
+html.dark :is(.workspace-body,.el-overlay) progress { accent-color: var(--studio-zone); }
+
+/* Element Plus's solid buttons and native toolbars sit on the same dark surface. */
+html.dark :is(.el-button--primary,.el-button--success,.el-button--warning,.el-button--danger,.el-button--info):not(.is-plain,.is-text,.is-link,.is-disabled) {
+  --el-button-text-color: #101927;
+  --el-button-hover-text-color: #101927;
+  --el-button-active-text-color: #101927;
+}
+html.dark .filemanager .file-toolbar .el-button-group:first-child .el-button:nth-child(2):not(:disabled) {
+  background: var(--studio-warning-bg); color: var(--studio-warning); border-color: var(--studio-warning);
+}
+html.dark .filemanager #transfer-workspace .workspace-actions .el-button:nth-child(-n+3):not(:disabled) {
+  background: var(--studio-wash); color: var(--studio-zone); border-color: var(--studio-zone);
+}
+html.dark .el-dialog, html.dark .el-message-box, html.dark .el-notification { background-color: var(--el-bg-color-overlay); color: var(--studio-ink); }
+html.dark .el-dialog__body { color: var(--el-text-color-regular); }
+html.dark .el-dialog :is(.property-filename,.diagnostic-json-label,.metadata-note-hint) { color: var(--studio-muted); }
+html.dark .el-dialog .diagnostic-export-status { color: var(--studio-good); background: var(--studio-good-bg); }
+html.dark .el-popper.is-light { --el-bg-color-overlay: var(--studio-raised); }
+html.dark .el-message--error { --el-message-bg-color: var(--studio-error-bg); --el-message-text-color: var(--studio-error); --el-message-border-color: #8a5867; }
+html.dark .el-message--error .el-message__content { color: var(--studio-error); }
+html.dark .el-message--warning { --el-message-bg-color: var(--studio-warning-bg); --el-message-text-color: var(--studio-warning); }
+html.dark .el-message--success { --el-message-bg-color: var(--studio-good-bg); --el-message-text-color: var(--studio-good); }
+html.dark .filemanager :focus-visible, html.dark .filemanager .workspace-nav button:focus-visible,
+html.dark :is(.el-overlay,.el-popper) :focus-visible {
+  outline: 3px solid var(--studio-focus); outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  html.dark :focus-visible, html.dark .filemanager :focus-visible { outline-color: Highlight; }
+}

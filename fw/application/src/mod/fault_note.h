@@ -8,6 +8,8 @@ typedef struct {
     uint32_t kind;
     uint32_t sdk_id;
     uint32_t pc;
+    uint32_t cfsr; /* SCB status only; no exception-frame dereference. */
+    uint32_t hfsr;
 } fault_note_t;
 
 /* Once at main entry. A later read never clears the current boot's snapshot. */

@@ -5,6 +5,7 @@ export default {
     sort: 'Sortieren nach', sortDescending: 'Absteigend sortieren', sortAscending: 'Aufsteigend sortieren'
   },
   figureUsage: {
+    figure: 'Figur', card: 'Karte',
     catalogueVersion: 'Katalogstand: {version}'
   },
   lang: {

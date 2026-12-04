@@ -4,6 +4,7 @@
 #include "mui_u8g2.h"
 #ifdef BOARD_LCD
 #include "nrf_pwr_mgmt.h"
+#include "bat.h"
 #endif
 #include "nrf_log.h"
 #include "settings.h"
@@ -91,6 +92,9 @@ static void mui_draw_mem_mon(mui_canvas_t *p_canvas) {
 /* Raised by the first draw of a new modal state. A key may arrive from an IRQ
  * while the frame is being transferred. Fence only once that transfer returns. */
 static bool fence_input_after_frame;
+#ifdef BOARD_LCD
+static bool desktop_frame;
+#endif
 void mui_fence_input_after_frame(void) { fence_input_after_frame = true; }
 
 static void mui_buffer_flush(mui_t *p_mui) {
@@ -121,6 +125,27 @@ static void mui_process_redraw(mui_t *p_mui, mui_event_t *p_event) {
         return;
     }
 
+#ifdef BOARD_LCD
+    if (p_event->arg_int == 1 && desktop_frame && !fence_input_after_frame &&
+        !p_mui->memory_error && !settings_get_data()->show_mem_usage &&
+        !ntag_emu_save_pending() && !mui_find_view_port_enabled(p_mui, MUI_LAYER_FULLSCREEN) &&
+        !mui_find_view_port_enabled(p_mui, MUI_LAYER_WINDOW) &&
+        !mui_find_view_port_enabled(p_mui, MUI_LAYER_TOAST) &&
+        mui_find_view_port_enabled(p_mui, MUI_LAYER_DESKTOP) &&
+        mui_find_view_port_enabled(p_mui, MUI_LAYER_STATUS_BAR)) {
+        /* Preserve the three desktop lines overlapping the second tile row.
+         * The backing buffer stays complete for frozen remote snapshots. */
+        mui_canvas_t *canvas = &p_mui->canvas;
+        mui_canvas_set_frame(canvas, 0, 0, sw, LAYER_STATUS_BAR_HEIGHT);
+        mui_canvas_set_draw_color(canvas, 0);
+        mui_canvas_draw_box(canvas, 0, 0, sw, LAYER_STATUS_BAR_HEIGHT);
+        mui_canvas_set_draw_color(canvas, 1);
+        mui_draw_layer(p_mui, MUI_LAYER_STATUS_BAR, 0, 0, sw, LAYER_STATUS_BAR_HEIGHT);
+        u8g2_UpdateDisplayArea(canvas->fb, 0, canvas->fb->cb == U8G2_R2 ? 6 : 0, 16, 2);
+        return;
+    }
+    desktop_frame = false;
+#endif
     mui_canvas_clear(&p_mui->canvas);
     if (mui_nfc_save_draw(p_mui)) return;
     if (p_mui->memory_error) {
@@ -136,6 +161,18 @@ static void mui_process_redraw(mui_t *p_mui, mui_event_t *p_event) {
     }
 
     if (mui_draw_layer(p_mui, MUI_LAYER_FULLSCREEN, 0, 0, sw, sh)) {
+#ifdef BOARD_LCD
+        if (p_mui->auto_update && bat_is_low()) {
+            mui_canvas_t *canvas = &p_mui->canvas;
+            mui_canvas_set_frame(canvas, sw - 13, 0, 13, 8);
+            mui_canvas_set_draw_color(canvas, 0);
+            mui_canvas_draw_box(canvas, 0, 0, 13, 8);
+            mui_canvas_set_draw_color(canvas, 1);
+            mui_canvas_draw_rframe(canvas, 1, 1, 9, 6, 0);
+            mui_canvas_draw_box(canvas, 3, 3, 1, 2);
+            mui_canvas_draw_box(canvas, 10, 3, 2, 2);
+        }
+#endif
         mui_draw_layer(p_mui, MUI_LAYER_TOAST, 0, 0, sw, sh);
         mui_buffer_flush(p_mui);
         return;
@@ -152,6 +189,9 @@ static void mui_process_redraw(mui_t *p_mui, mui_event_t *p_event) {
         mui_draw_layer(p_mui, MUI_LAYER_STATUS_BAR, 0, 0, sw, LAYER_STATUS_BAR_HEIGHT);
         mui_draw_layer(p_mui, MUI_LAYER_TOAST, 0, LAYER_STATUS_BAR_HEIGHT, sw, sh - LAYER_STATUS_BAR_HEIGHT);
         mui_buffer_flush(p_mui);
+#ifdef BOARD_LCD
+        desktop_frame = !mui_find_view_port_enabled(p_mui, MUI_LAYER_TOAST);
+#endif
         return;
     }
 }

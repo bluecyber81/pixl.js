@@ -28,7 +28,12 @@ _Static_assert(offsetof(nrf_dfu_settings_t, init_command) == 92, "DFU settings C
 #endif
 
 static void diag_put32(uint8_t *out, uint32_t value) {
+#if defined(BOARD_LCD) && defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    /* Preserve the LE wire bytes; let the compiler select legal accesses. */
+    __builtin_memcpy(out, &value, sizeof(value));
+#else
     for (unsigned i = 0; i < 4; ++i) out[i] = (uint8_t)(value >> (8u * i));
+#endif
 }
 
 static uint32_t diag_read32(uint32_t address) {

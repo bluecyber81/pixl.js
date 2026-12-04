@@ -30,13 +30,13 @@ static void game_scene_game_list_on_selected(mui_list_view_event_t event, mui_li
         if (p_item->icon == ICON_FILE) {
             game_view_set_game_run(app->p_game_view, p_item->user_data);
             mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, GAME_SCENE_PLAY);
+            return;
         } else if (p_item->icon == ICON_HELP) {
             mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, GAME_SCENE_CONTROLS);
-        } else {
-            mini_app_launcher_kill(mini_app_launcher(), MINI_APP_ID_GAME);
+            return;
         }
-    } else {
     }
+    mini_app_launcher_kill(mini_app_launcher(), MINI_APP_ID_GAME);
 }
 
 static int game_scene_game_list_list_item_cmp(const mui_list_item_t *p_item_a, const mui_list_item_t *p_item_b) {

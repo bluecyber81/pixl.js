@@ -1,3 +1,13 @@
+import { lcdApp717 } from '../../public/dfu/lcd-app717-reference.mjs';
+import { lcdTest716 } from '../../public/dfu/lcd-app716-reference.mjs';
+import { lcdTest708 } from '../../public/dfu/lcd-app708-reference.mjs';
+import { lcdTest683 } from '../../public/dfu/lcd-app683-reference.mjs';
+import { lcdTest690 } from '../../public/dfu/lcd-app690-reference.mjs';
+import { lcdTest689 } from '../../public/dfu/lcd-app689-reference.mjs';
+import { lcdTest688 } from '../../public/dfu/lcd-app688-reference.mjs';
+import { lcdTest685 } from '../../public/dfu/lcd-app685-reference.mjs';
+import { lcdTest684 } from '../../public/dfu/lcd-app684-reference.mjs';
+
 // Exact reviewed simulation engine. This alone never authorizes formatting.
 const legacy={
   "approved": true,
@@ -274,6 +284,52 @@ const de42 = {
   approvedApplications: [{firmwareVersion: '2.22.0-DE4.2-b2', applicationCounter: 680}],
   layout: {...de41.layout, engineSha256: '15db90c7d572bfc3043664a90ed077125a9645bca46055ae2fe0dafe0cb055c0'},
 }
+const de43b2 = {
+  ...de42, url:'/lfs-capacity-de43b2.wasm', wasmSha256:lcdTest683.wasmSha256,
+  firmwareVersion:lcdTest683.firmwareVersion, applicationCounter:lcdTest683.applicationCounter,
+  approvedApplications:[{firmwareVersion:lcdTest683.firmwareVersion, applicationCounter:lcdTest683.applicationCounter}],
+  layout:{...de42.layout, engineSha256:lcdTest683.engineSha256}
+}
+const de43b3 = {
+  ...de42, url:'/lfs-capacity-de43b3.wasm', wasmSha256:lcdTest684.wasmSha256,
+  firmwareVersion:lcdTest684.firmwareVersion, applicationCounter:lcdTest684.applicationCounter,
+  approvedApplications:[{firmwareVersion:lcdTest684.firmwareVersion, applicationCounter:lcdTest684.applicationCounter}],
+  layout:{...de42.layout, engineSha256:lcdTest684.engineSha256}
+}
+const de43b4 = {
+  ...de42, url:'/lfs-capacity-de43b4.wasm', wasmSha256:lcdTest685.wasmSha256,
+  firmwareVersion:lcdTest685.firmwareVersion, applicationCounter:lcdTest685.applicationCounter,
+  approvedApplications:[{firmwareVersion:lcdTest685.firmwareVersion, applicationCounter:lcdTest685.applicationCounter}],
+  layout:{...de42.layout, engineSha256:lcdTest685.engineSha256}
+}
+const de43b7 = {
+  ...de42, url:'/lfs-capacity-de43b7.wasm', wasmSha256:lcdTest688.wasmSha256,
+  firmwareVersion:lcdTest688.firmwareVersion, applicationCounter:lcdTest688.applicationCounter,
+  approvedApplications:[{firmwareVersion:lcdTest688.firmwareVersion, applicationCounter:lcdTest688.applicationCounter}],
+  layout:{...de42.layout, engineSha256:lcdTest688.engineSha256}
+}
+const de43o2 = {
+  ...de42, url:'/lfs-capacity-de43o2.wasm', wasmSha256:lcdTest689.wasmSha256,
+  firmwareVersion:lcdTest689.firmwareVersion, applicationCounter:lcdTest689.applicationCounter,
+  approvedApplications:[{firmwareVersion:lcdTest689.firmwareVersion, applicationCounter:lcdTest689.applicationCounter}],
+  layout:{...de42.layout, engineSha256:lcdTest689.engineSha256}
+}
+const de43o5 = {
+  ...de42, url:'/lfs-capacity-de43o5.wasm', wasmSha256:lcdTest690.wasmSha256,
+  firmwareVersion:lcdTest690.firmwareVersion, applicationCounter:lcdTest690.applicationCounter,
+  approvedApplications:[{firmwareVersion:lcdTest690.firmwareVersion, applicationCounter:lcdTest690.applicationCounter}],
+  layout:{...de42.layout, engineSha256:lcdTest690.engineSha256}
+}
+// The separately reproduced App702 model includes read-only Recovery semantics.
+// This approves only this exact local simulator, never an attached device write.
+const app702 = {
+  ...de42, url:'/lfs-capacity-app702.wasm',
+  wasmSha256:'33d89ca50485a174b01db8522d40230f542a6cd7f9cb5580ba3c93219690b2f8',
+  firmwareVersion:'2.22.0-DE4.4-t8', applicationCounter:702,
+  approvedApplications:[{firmwareVersion:'2.22.0-DE4.4-t8', applicationCounter:702}],
+  geometry:{...de42.geometry},
+  layout:{...de42.layout, engineSha256:'4162e0d97331e85a6213d94bccec61b4a1c7b1c56633ad74bb9dce3a4c958579'}
+}
 function freezeTarget(target){
   Object.freeze(target.layout);Object.freeze(target.geometry)
   target.approvedApplications.forEach(Object.freeze);Object.freeze(target.approvedApplications)
@@ -298,10 +354,77 @@ export const DE398_MIGRATION_CAPACITY_TARGET=freezeTarget(de398)
 export const DE399_MIGRATION_CAPACITY_TARGET=freezeTarget(de399)
 export const DE3100_MIGRATION_CAPACITY_TARGET=freezeTarget(de3100)
 export const DE3101_MIGRATION_CAPACITY_TARGET=freezeTarget(de3101)
+// App703 changes LCD application code only; the engine and WASM are byte-identical.
+const app703={...app702,firmwareVersion:'2.22.0-DE4.4-t9',applicationCounter:703,
+  approvedApplications:[{firmwareVersion:'2.22.0-DE4.4-t9',applicationCounter:703}]}
+export const APP703_MIGRATION_CAPACITY_TARGET=freezeTarget(app703)
+// Application identity only: App704 retains the same qualified engine/WASM.
+const app704={...app702,firmwareVersion:'2.22.0-DE4.4-t10',applicationCounter:704,
+  approvedApplications:[{firmwareVersion:'2.22.0-DE4.4-t10',applicationCounter:704}]}
+export const APP704_MIGRATION_CAPACITY_TARGET=freezeTarget(app704)
+// Application identity only: App705 keeps the unchanged qualified App702 engine/WASM.
+const app705={...app702,firmwareVersion:'2.22.0-DE4.4-t11',applicationCounter:705,
+  approvedApplications:[{firmwareVersion:'2.22.0-DE4.4-t11',applicationCounter:705}]}
+export const APP705_MIGRATION_CAPACITY_TARGET=freezeTarget(app705)
+// Separate App706 model: identical PFS1 format, new CRC code and exact engine identity.
+const app706={...app702,url:'/lfs-capacity-app706.wasm',wasmSha256:'809d7e77e9f8052743beeedcd8c8441da84051addd95bd7788874b649cd9b1cc',
+  firmwareVersion:'2.22.0-DE4.4-t12',applicationCounter:706,
+  approvedApplications:[{firmwareVersion:'2.22.0-DE4.4-t12',applicationCounter:706}],
+  geometry:{...app702.geometry},layout:{...app702.layout,engineSha256:'5b1173b018589cf92f66d2d99e0e408f94c83c3275702cd7d584355bd2b254f8'}}
+export const APP706_MIGRATION_CAPACITY_TARGET=freezeTarget(app706)
+// App707 changes only the LCD ROM catalogue; the exact App706 filesystem engine is retained.
+const app707={...app706,firmwareVersion:'2.22.0-DE4.4-t13',applicationCounter:707,
+  approvedApplications:[{firmwareVersion:'2.22.0-DE4.4-t13',applicationCounter:707}],
+  geometry:{...app706.geometry},layout:{...app706.layout}}
+export const APP707_MIGRATION_CAPACITY_TARGET=freezeTarget(app707)
+// App708 retains the exact App706 filesystem engine and its existing model artifact.
+const app708={...app706,firmwareVersion:lcdTest708.firmwareVersion,applicationCounter:lcdTest708.applicationCounter,
+  approvedApplications:[{firmwareVersion:lcdTest708.firmwareVersion,applicationCounter:lcdTest708.applicationCounter}],
+  wasmSha256:lcdTest708.wasmSha256,geometry:{...app706.geometry},
+  layout:{...app706.layout,engineSha256:lcdTest708.engineSha256}}
+export const APP708_MIGRATION_CAPACITY_TARGET=freezeTarget(app708)
+export const APP716_MIGRATION_CAPACITY_TARGET = freezeTarget({
+  ...app706, url: '/lfs-capacity-app716.wasm', firmwareVersion: lcdTest716.firmwareVersion, applicationCounter: lcdTest716.applicationCounter,
+  approvedApplications: [{firmwareVersion: lcdTest716.firmwareVersion, applicationCounter: lcdTest716.applicationCounter}],
+  geometry: {...app706.geometry}, layout: {...app706.layout, engineSha256: lcdTest716.engineSha256},
+  wasmSha256: lcdTest716.wasmSha256,
+})
+// App717 changes LCD UI only; the verified App716 PFS engine and WASM are retained.
+// This profile recognizes a connected build and does not offer a firmware package.
+export const APP717_MIGRATION_CAPACITY_TARGET = freezeTarget({
+  ...APP716_MIGRATION_CAPACITY_TARGET,
+  firmwareVersion: lcdApp717.firmwareVersion, applicationCounter: lcdApp717.applicationCounter,
+  approvedApplications: [{firmwareVersion: lcdApp717.firmwareVersion, applicationCounter: lcdApp717.applicationCounter}],
+  geometry: {...APP716_MIGRATION_CAPACITY_TARGET.geometry},
+  layout: {...APP716_MIGRATION_CAPACITY_TARGET.layout, engineSha256: lcdApp717.engineSha256},
+  wasmSha256: lcdApp717.wasmSha256,
+})
+export const APP702_MIGRATION_CAPACITY_TARGET=freezeTarget(app702)
+export const DE43O5_MIGRATION_CAPACITY_TARGET=freezeTarget(de43o5)
+export const DE43O2_MIGRATION_CAPACITY_TARGET=freezeTarget(de43o2)
+export const DE43B7_MIGRATION_CAPACITY_TARGET=freezeTarget(de43b7)
+export const DE43B4_MIGRATION_CAPACITY_TARGET=freezeTarget(de43b4)
+export const DE43B3_MIGRATION_CAPACITY_TARGET=freezeTarget(de43b3)
+export const DE43B2_MIGRATION_CAPACITY_TARGET=freezeTarget(de43b2)
 export const DE42_MIGRATION_CAPACITY_TARGET=freezeTarget(de42)
 export const DE41_MIGRATION_CAPACITY_TARGET=freezeTarget(de41)
 export const DE3102_MIGRATION_CAPACITY_TARGET=freezeTarget(de3102)
 export function getMigrationCapacityTarget(profile='current'){
+  if(profile==='app717')return APP717_MIGRATION_CAPACITY_TARGET
+  if(profile==='app716')return APP716_MIGRATION_CAPACITY_TARGET
+  if(profile==='app708')return APP708_MIGRATION_CAPACITY_TARGET
+  if(profile==='app707')return APP707_MIGRATION_CAPACITY_TARGET
+  if(profile==='app706')return APP706_MIGRATION_CAPACITY_TARGET
+  if(profile==='app705')return APP705_MIGRATION_CAPACITY_TARGET
+  if(profile==='app704')return APP704_MIGRATION_CAPACITY_TARGET
+  if(profile==='app703')return APP703_MIGRATION_CAPACITY_TARGET
+  if(profile==='app702')return APP702_MIGRATION_CAPACITY_TARGET
+  if(profile==='de43o5')return DE43O5_MIGRATION_CAPACITY_TARGET
+  if(profile==='de43o2')return DE43O2_MIGRATION_CAPACITY_TARGET
+  if(profile==='de43b7')return DE43B7_MIGRATION_CAPACITY_TARGET
+  if(profile==='de43b4')return DE43B4_MIGRATION_CAPACITY_TARGET
+  if(profile==='de43b3')return DE43B3_MIGRATION_CAPACITY_TARGET
+  if(profile==='de43b2')return DE43B2_MIGRATION_CAPACITY_TARGET
   if(profile==='de42')return DE42_MIGRATION_CAPACITY_TARGET
   if(profile==='de41')return DE41_MIGRATION_CAPACITY_TARGET
   if(profile==='de3102')return DE3102_MIGRATION_CAPACITY_TARGET

@@ -1,44 +1,46 @@
 import { createI18n } from 'vue-i18n'
-import elementEn from 'element-plus/es/locale/lang/en.mjs'
-import elementZhCn from 'element-plus/es/locale/lang/zh-cn.mjs'
-import elementZhTw from 'element-plus/es/locale/lang/zh-tw.mjs'
-import elementEs from 'element-plus/es/locale/lang/es.mjs'
-import elementRu from 'element-plus/es/locale/lang/ru.mjs'
-import elementDe from 'element-plus/es/locale/lang/de.mjs'
-import elementSv from 'element-plus/es/locale/lang/sv.mjs'
-import elementJa from 'element-plus/es/locale/lang/ja.mjs'
-import enLocale from './en_US.js'
-import zhTWLocale from './zh_TW.js'
-import zhCNLocale from './zh_Hans.js'
-import esLocale from './es_ES.js'
-import ruLocale from './ru_RU.js'
-import deLocale from './de_DE.js'
-import svLocale from './sv_SE.js'
-import jaLocale from './ja_JP.js'
+import { createLanguageLoader } from './language-loader.js'
 
-import { toolsEnglish, toolsGerman } from './tools.js'
-import { workflowEnglish, workflowGerman } from './workflow.js'
-import { infoEnglish, infoGerman } from './info.js'
-
-const messages = {
-  en: { ...enLocale, tools: toolsEnglish, info: infoEnglish, workflow: workflowEnglish }, zh_TW: zhTWLocale, zh_CN: zhCNLocale, es: esLocale,
-  ru_RU: ruLocale, de_DE: { ...deLocale, tools: toolsGerman, info: infoGerman, workflow: workflowGerman }, sv_SE: svLocale, ja_JP: jaLocale
+const appLocales = {
+  en: () => import('./en_US.js'), zh_CN: () => import('./zh_Hans.js'),
+  zh_TW: () => import('./zh_TW.js'), es: () => import('./es_ES.js'),
+  ru_RU: () => import('./ru_RU.js'), de_DE: () => import('./de_DE.js'),
+  sv_SE: () => import('./sv_SE.js'), ja_JP: () => import('./ja_JP.js')
 }
-const elementLocales = {
-  en: elementEn, zh_TW: elementZhTw, zh_CN: elementZhCn, es: elementEs,
-  ru_RU: elementRu, de_DE: elementDe, sv_SE: elementSv, ja_JP: elementJa
+const elementLocaleLoaders = {
+  en: () => import('element-plus/es/locale/lang/en.mjs'),
+  zh_CN: () => import('element-plus/es/locale/lang/zh-cn.mjs'),
+  zh_TW: () => import('element-plus/es/locale/lang/zh-tw.mjs'),
+  es: () => import('element-plus/es/locale/lang/es.mjs'),
+  ru_RU: () => import('element-plus/es/locale/lang/ru.mjs'),
+  de_DE: () => import('element-plus/es/locale/lang/de.mjs'),
+  sv_SE: () => import('element-plus/es/locale/lang/sv.mjs'),
+  ja_JP: () => import('element-plus/es/locale/lang/ja.mjs')
 }
-export function getElementLocale(language) {
-  return Object.hasOwn(elementLocales, language) ? elementLocales[language] : elementEn
-}
+const elementLocales = Object.create(null)
+export function getElementLocale(language) { return elementLocales[language] || elementLocales.en }
 export function getLanguage() {
-  return globalThis.window?.AllmiiboLanguage?.getLocale() ?? 'en'
+  const preferred=globalThis.window?.AllmiiboLanguage?.getLocale() ?? 'en'
+  return Object.hasOwn(appLocales,preferred)?preferred:'en'
 }
-export default createI18n({
-  legacy: false,
-  globalInjection: true,
-  locale: getLanguage(),
-  fallbackLocale: 'en',
-  messages
+const i18n=createI18n({legacy:false,globalInjection:true,locale:getLanguage(),fallbackLocale:'en',messages:{}})
+let commonPromise
+function commonMessages() {
+  if(!commonPromise){
+    const task=Promise.all([import('./tools.js'),import('./workflow.js'),import('./info.js')]);commonPromise=task
+    task.catch(()=>{if(commonPromise===task)commonPromise=null})
+  }
+  return commonPromise
+}
+const loaders=Object.fromEntries(Object.keys(appLocales).map(locale=>[locale,async()=>{
+  const [messages,element,common]=await Promise.all([appLocales[locale](),elementLocaleLoaders[locale](),
+    ['en','de_DE'].includes(locale)?commonMessages():Promise.resolve(null)])
+  let value=messages.default
+  if(common){const suffix=locale==='de_DE'?'German':'English';value={...value,tools:common[0]['tools'+suffix],workflow:common[1]['workflow'+suffix],info:common[2]['info'+suffix]}}
+  return {messages:value,element:element.default}
+}]))
+export const prepareLanguage=createLanguageLoader(loaders,(locale,bundle)=>{
+  i18n.global.setLocaleMessage(locale,bundle.messages)
+  elementLocales[locale]=bundle.element
 })
-
+export default i18n

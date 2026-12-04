@@ -3,6 +3,9 @@
 #include "mui_list_view.h"
 #include "nrf_log.h"
 #include "vfs.h"
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+#include "vfs_packed_runtime.h"
+#endif
 #include <stdint.h>
 #include <stdio.h>
 
@@ -10,7 +13,7 @@
 
 #define ICON_HOME 0xe1f0
 
-enum storage_list_menu_t { STORAGE_LIST_MENU_MOUNT, STORAGE_LIST_MENU_FORMAT, STORAGE_LIST_MENU_BACK };
+enum storage_list_menu_t { STORAGE_LIST_MENU_MOUNT, STORAGE_LIST_MENU_FORMAT, STORAGE_LIST_MENU_BACK, STORAGE_LIST_MENU_COMPACT };
 
 void settings_scene_storage_on_enter(void *user_data);
 
@@ -92,6 +95,25 @@ static void settings_scene_storage_on_selected(mui_list_view_event_t event, mui_
         mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, SETTINGS_VIEW_ID_MSG_BOX);
     } break;
 
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+    case STORAGE_LIST_MENU_COMPACT: {
+        bool de = getLanguage() == LANGUAGE_DE_DE;
+        mui_msg_box_set_header(app->p_msg_box, de ? "Verdichten" : "Compact storage");
+        storage_show_busy(app);
+        int32_t result = vfs_packed_compact_once();
+        settings_storage_snapshot_invalidate(&app->storage_snapshot);
+        const char *message;
+        switch (result) {
+        case VFS_COMPACT_MERGED: message = de ? "2 Gruppen verbunden" : "Merged 2 groups"; break;
+        case VFS_COMPACT_NO_PAIR: message = de ? "Nichts zu verdichten" : "No groups to merge"; break;
+        case VFS_COMPACT_BUSY: message = de ? "Speicher belegt" : "Storage busy"; break;
+        case VFS_ERR_READONLY: message = getLangString(_L_READ_ONLY); break;
+        default: message = storage_error_message(result); break;
+        }
+        storage_show_result(app, message);
+    } break;
+#endif
+
     case STORAGE_LIST_MENU_BACK:
         mui_scene_dispatcher_previous_scene(app->p_scene_dispatcher);
         break;
@@ -135,6 +157,12 @@ void settings_scene_storage_on_enter(void *user_data) {
         mui_list_view_add_item(app->p_list_view, 0xe1ca, getLangString(_L_DE3_STORAGE_RETRY_MOUNT),
                               (void *)STORAGE_LIST_MENU_MOUNT);
     }
+#if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+    if (res == VFS_OK && stat.avaliable && !vfs_packed_recovery_required()) {
+        mui_list_view_add_item(app->p_list_view, 0xe1cc,
+            getLanguage() == LANGUAGE_DE_DE ? "Verdichten" : "Compact storage", (void *)STORAGE_LIST_MENU_COMPACT);
+    }
+#endif
     if (p_driver && p_driver->format) {
         mui_list_view_add_item(app->p_list_view, 0xe1cd, getLangString(_L_FORMAT), (void *)STORAGE_LIST_MENU_FORMAT);
     }

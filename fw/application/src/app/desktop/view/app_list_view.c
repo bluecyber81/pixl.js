@@ -3,6 +3,9 @@
 #include "nrf_log.h"
 #include "settings.h"
 #include "mui_nav_diag.h"
+#ifdef BOARD_LCD
+#include "mini_app_registry.h"
+#endif
 
 #define ICON_WIDTH 32
 #define ICON_HEIGHT 32
@@ -42,6 +45,11 @@ static void app_list_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
 
     uint8_t first_offset = (canvas_width - ICON_WIDTH) / 2;
     int16_t scroll_offset = focus * ICON_GROUP_WIDTH + p_list_view->icon_anim_value;
+#ifdef BOARD_LCD
+    /* A stationary Settings tile explains the existing long-left shortcut.
+     * Use the neighbouring preview area, keeping the selected icon/name. */
+    bool quick_hint = focus_app->id == MINI_APP_ID_SETTINGS && !p_list_view->icon_anim_value;
+#endif
 
 #ifdef MUI_FIRST_MENU_DIAG
     uint8_t centered_icon = 0;
@@ -54,6 +62,9 @@ static void app_list_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
     for (uint8_t i = 0; i < p_list_view->item_count; i++) {
         const mini_app_t *app = p_list_view->items[i];
         int16_t icon_x = i * ICON_GROUP_WIDTH - scroll_offset + first_offset;
+#ifdef BOARD_LCD
+        if (quick_hint && icon_x < first_offset) continue;
+#endif
         if (icon_x + ICON_GROUP_WIDTH > 0 && icon_x < canvas_width) {
             if (app->icon_32x32) {
                 mui_canvas_draw_xbm(p_canvas, icon_x, ICON_TOP_MARGIN, ICON_WIDTH, ICON_HEIGHT, app->icon_32x32->data);
@@ -69,6 +80,13 @@ static void app_list_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
     mui_canvas_set_draw_color(p_canvas, 2);
     mui_canvas_draw_rbox(p_canvas, first_offset, ICON_TOP_MARGIN, 32, 32, 1);
     mui_canvas_set_draw_color(p_canvas, 1);
+#ifdef BOARD_LCD
+    if (quick_hint) {
+        mui_canvas_set_font(p_canvas, u8g2_font_wqy12_t_gb2312a);
+        mui_canvas_draw_utf8(p_canvas, 2, 14, _T(APP_SET_QUICK_HINT_KEY));
+        mui_canvas_draw_utf8(p_canvas, 2, 27, _T(APP_SET_QUICK_HINT_MENU));
+    }
+#endif
 
     // left selection
     // uint8_t fx = first_offset - 3;
@@ -107,6 +125,12 @@ static void app_list_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
 static void app_list_view_on_input(mui_view_t *p_view, mui_input_event_t *event) {
     app_list_view_t *p_app_list_view = p_view->user_data;
     uint8_t size = p_app_list_view->item_count;
+#ifdef BOARD_LCD
+    if (event->type == INPUT_TYPE_LONG && event->key == INPUT_KEY_LEFT && p_app_list_view->event_cb) {
+        p_app_list_view->event_cb(APP_LIST_QUICK_MENU, p_app_list_view);
+        return;
+    }
+#endif
     if (event->type == INPUT_TYPE_SHORT) {
         switch (event->key) {
         case INPUT_KEY_RIGHT: {

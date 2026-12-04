@@ -1,0 +1,137 @@
+{
+  "contract": "allmiibo-de-remote-game",
+  "version": 1,
+  "extends": [
+    "remote-protocol-v1.json",
+    "remote-lcd-v1.json"
+  ],
+  "board": "LCD",
+  "firstObservedFirmware": {
+    "applicationCounter": 715,
+    "version": "2.22.0-DE4.4-t21"
+  },
+  "transport": {
+    "deviceName": "Pixl.Remote",
+    "requestBytes": 8,
+    "replyBytes": 12,
+    "handshake": "Local remote permission, remote NUS connection, successful base STATUS returning REMOTE. Check the game capability before using commands 6 through 10.",
+    "requestSequence": "Use the base connection sequence. A valid next request consumes its sequence even when the response is an error. Reacquire status after a new connection."
+  },
+  "capabilities": {
+    "gameControl": 64,
+    "gameActive": 128
+  },
+  "token": {
+    "statusReplyByte": 10,
+    "commandRequestByte": 7,
+    "min": 1,
+    "max": 254,
+    "unavailable": 0,
+    "reserved": 255,
+    "scope": "Use only the current GAME_STATUS token from this remote session; it can change when a game or remote session changes. A paused game remains active. An exiting game or exhausted token space can report active with token zero; zero never authorizes a game action."
+  },
+  "keys": {
+    "LEFT": 0,
+    "CENTER": 1,
+    "RIGHT": 2
+  },
+  "commands": [
+    {
+      "name": "GAME_STATUS",
+      "opcode": 6,
+      "arg6": "zero",
+      "arg7": "zero",
+      "done10": "currentTokenOrZero",
+      "done11": 0
+    },
+    {
+      "name": "GAME_PRESS",
+      "opcode": 7,
+      "arg6": "key",
+      "arg7": "currentToken",
+      "done10": 0,
+      "done11": 0
+    },
+    {
+      "name": "GAME_RELEASE",
+      "opcode": 8,
+      "arg6": "key",
+      "arg7": "currentToken",
+      "done10": 0,
+      "done11": 0
+    },
+    {
+      "name": "GAME_EXIT",
+      "opcode": 9,
+      "arg6": "zero",
+      "arg7": "currentToken",
+      "done10": 0,
+      "done11": 0
+    },
+    {
+      "name": "GAME_PAUSE",
+      "opcode": 10,
+      "arg6": "zero",
+      "arg7": "currentToken",
+      "done10": 0,
+      "done11": 0
+    }
+  ],
+  "behavior": {
+    "actions": "GAME_PRESS and GAME_RELEASE hold and release one remote key. Physical and remote key owners are independent. GAME_PAUSE toggles pause/resume. A successful GAME_EXIT acknowledges the exit request.",
+    "freshness": "Stale, zero or exhausted tokens cannot control a game. Clear remote holds on session loss. Avoid automatically retrying an action with an uncertain outcome.",
+    "fileHandoff": "On an explicit request to switch to files during a game, ask for confirmation, recheck the same game token, send EXIT and check status again. OPEN_FILE_SAME_LINK requires the base capability and confirmed game inactivity. A new game or active game with token zero must not authorize file handoff.",
+    "legacy": "Without the game control capability, use the existing base protocol. With a game running, ordinary TAP, BACK and file handoff can return BUSY.",
+    "displayPhoto": {
+      "opcode": 5,
+      "capability": 32,
+      "width": 128,
+      "height": 64,
+      "bytes": 1024,
+      "manual": "App715/716 can freeze and read one complete framebuffer during a game. The web client waits for release of held game keys and pending commands before allowing a manual capture.",
+      "automatic": "The web client suppresses automatic captures after detecting an active game. Continuous game video is not defined by this protocol."
+    }
+  },
+  "vectors": [
+    {
+      "name": "active status",
+      "request": [80, 88, 1, 6, 2, 0, 0, 0],
+      "reply": [80, 88, 1, 134, 2, 0, 0, 1, 255, 0, 41, 0]
+    },
+    {
+      "name": "inactive status",
+      "request": [80, 88, 1, 6, 3, 0, 0, 0],
+      "reply": [80, 88, 1, 134, 3, 0, 0, 1, 127, 0, 0, 0]
+    },
+    {
+      "name": "active without usable token",
+      "request": [80, 88, 1, 6, 4, 0, 0, 0],
+      "reply": [80, 88, 1, 134, 4, 0, 0, 1, 255, 0, 0, 0]
+    },
+    {
+      "name": "hold left",
+      "request": [80, 88, 1, 7, 5, 0, 0, 41],
+      "reply": [80, 88, 1, 135, 5, 0, 0, 1, 255, 0, 0, 0]
+    },
+    {
+      "name": "release left",
+      "request": [80, 88, 1, 8, 6, 0, 0, 41],
+      "reply": [80, 88, 1, 136, 6, 0, 0, 1, 255, 0, 0, 0]
+    },
+    {
+      "name": "request exit",
+      "request": [80, 88, 1, 9, 7, 0, 0, 41],
+      "reply": [80, 88, 1, 137, 7, 0, 0, 1, 255, 0, 0, 0]
+    },
+    {
+      "name": "toggle pause",
+      "request": [80, 88, 1, 10, 8, 0, 0, 41],
+      "reply": [80, 88, 1, 138, 8, 0, 0, 1, 255, 0, 0, 0]
+    },
+    {
+      "name": "stale token busy",
+      "request": [80, 88, 1, 7, 9, 0, 0, 40],
+      "reply": [80, 88, 1, 135, 9, 0, 1, 1, 255, 0, 0, 0]
+    }
+  ]
+}

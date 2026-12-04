@@ -35,6 +35,9 @@ typedef struct {
     settings_checkpoint_t entry_settings;
     uint32_t changed_fields;
     uint16_t changed_apps;
+#ifdef BOARD_LCD
+    bool quick_menu_config;
+#endif
 
     /* Session-only position of the parent menu, independent of submenu lists. */
     uint16_t main_focus;
@@ -65,5 +68,8 @@ void settings_device_test_restore(app_settings_t *app);
 #define APP_SETTINGS_CHANGED(app, field) ((app)->changed_fields |= SETTINGS_FIELD_MASK(field))
 
 extern const mini_app_t app_settings_info;
+#if defined(BOARD_LCD) && defined(LCD_SCREEN)
+const char *settings_active_profile_label(void);
+#endif
 
 #endif

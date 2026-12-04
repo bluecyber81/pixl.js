@@ -27,11 +27,12 @@ typedef struct {
 
 static df_context_t m_df_ctx;
 
-static const df_cmd_entry_t *df_core_find_proto_handler_entry(uint8_t cmd) {
+static const df_cmd_entry_t *df_core_find_proto_handler_entry(uint8_t cmd, uint16_t chunk) {
     for (int32_t i = 0; i < PROTO_HANDLER_MAX_GROUP; i++) {
        const df_cmd_entry_t *e = m_df_ctx.cmd_entries[i];
         while (e->cmd > 0) {
             if (e->cmd == cmd) {
+                if (i == 1) runtime_diag_wire_begin(cmd, chunk);
                 return e;
             }
             e++;
@@ -55,12 +56,15 @@ static void df_core_default_handler(df_event_t *evt) {
 
 static void df_core_on_event(df_event_t *evt) {
     if (evt->type == DF_EVENT_LINK_DISCONNECTED) {
+        runtime_diag_wire_disconnect();
         df_proto_info_cancel_pending();
         // Close all VFS state, not only the handler of the last command (which
         // may have been GET_VERSION while a file was still open).
         df_proto_vfs_cleanup();
         m_df_ctx.cmd = NULL;
     } else if (evt->type == DF_EVENT_DATA_RECEVIED) {
+        /* Replacement cleanup is not an error of the new request. */
+        runtime_diag_wire_suspend();
 #if defined(PIXL_SMALL_CREATE_ENABLE) && defined(VFS_PACKED_LFS_ENABLE)
 #ifdef PIXL_GROUP_CREATE_ENABLE
         if (m_df_ctx.cmd &&
@@ -81,7 +85,7 @@ static void df_core_on_event(df_event_t *evt) {
         /* Any replacement command invalidates an older reset reservation. */
         df_proto_info_cancel_pending();
         df_proto_vfs_cancel_restart();
-        m_df_ctx.cmd = df_core_find_proto_handler_entry(evt->df->cmd);
+        m_df_ctx.cmd = df_core_find_proto_handler_entry(evt->df->cmd, evt->df->chunk);
         NRF_LOG_INFO("cmd entry:%X", m_df_ctx.cmd);
         if (m_df_ctx.cmd) {
             m_df_ctx.cmd->handler(evt);

@@ -24,6 +24,7 @@ typedef struct {
     uint8_t head;
     uint8_t count;
     bool redraw_pending;
+    bool full_redraw;
 } mui_event_queue_t;
 
 

@@ -1,0 +1,27 @@
+// Identifiers retained for compatible installed LCD firmware.
+export const lcdTest705 = Object.freeze({
+  "board": "LCD",
+  "firmwareVersion": "2.22.0-DE4.4-t11",
+  "applicationCounter": 705,
+  "chipPart": 337970,
+  "sourceId": "d0607ca38e1f45b3305b29b2f1b0530ceebb63688672f396ef27096d9ff285f1",
+  "sourceBaseCommit": "4010ba969a5331f69c8a537f749be322fba6d2ff",
+  "productionInputFiles": 732,
+  "applicationBytes": 360164,
+  "applicationBinSha256": "b61e4dba9c659a271b29fd40381604d39de1c9f8ad689226554bdbe4f3ecec21",
+  "otaBytes": 260632,
+  "otaSha256": "c15eee6cb73d4ea06811716ef81939309206428cc5bd99403c010d63a7814c11",
+  "engineSha256": "4162e0d97331e85a6213d94bccec61b4a1c7b1c56633ad74bb9dce3a4c958579",
+  "wasmSha256": "33d89ca50485a174b01db8522d40230f542a6cd7f9cb5580ba3c93219690b2f8",
+  "artifactStatus": "experimental-signed-application",
+  "hardwareAcceptance": "owner-reported-recovery-and-normal-diagnostics-on-one-lcd",
+  "groupCreateMembers": 8,
+  "guardedWindowCredits": 2,
+  "stagedWindowCredits": 2,
+  "sourceCommit": "579d63db7e620667a605fcf89315d29daaea36d2",
+  "sourceCommitScope": "public-production-source",
+  "publicSourceCommit": "579d63db7e620667a605fcf89315d29daaea36d2",
+  "publicSourceUrl": "https://github.com/bluecyber81/pixl.js/commit/579d63db7e620667a605fcf89315d29daaea36d2",
+  "publicSourceBranch": "work/lcd-app705-rocker-recovery-20261201",
+  "productionTree": "94df13b4895f2679b9c0158cc96cf4c78c026e26"
+});

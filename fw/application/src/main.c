@@ -83,6 +83,9 @@
 #include "mod/fault_note.h"
 #include "ble_main.h"
 #include "ble_remote.h"
+#ifdef BOARD_LCD
+#include "game_session.h"
+#endif
 
 #include "nrf_sdh.h"
 
@@ -197,6 +200,12 @@ static bool shutdown_handler(nrf_pwr_mgmt_evt_t event) {
     case NRF_PWR_MGMT_EVT_PREPARE_WAKEUP:
 
         NRF_LOG_DEBUG("go sleep");
+#ifdef BOARD_LCD
+        if (game_session_request_exit()) {
+            m_miniapp_sleep_pending = true;
+            return false;
+        }
+#endif
 
 #if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
         /* Retain the read-only request before tearing down its only UI. A
@@ -363,17 +372,32 @@ void startup_storage_checkpoint(enum startup_storage_checkpoint step) {
 #endif
 
 #if defined(BOARD_LCD) && defined(VFS_PACKED_LFS_ENABLE)
+#include "mod/boot_recovery_gesture.h"
+static unsigned boot_recovery_keys(void) {
+    return (nrf_gpio_pin_read(BUTTON_1) == BUTTONS_ACTIVE_STATE ? BOOT_RECOVERY_LEFT : 0) |
+           (nrf_gpio_pin_read(BUTTON_2) == BUTTONS_ACTIVE_STATE ? BOOT_RECOVERY_CENTER : 0) |
+           (nrf_gpio_pin_read(BUTTON_3) == BUTTONS_ACTIVE_STATE ? BOOT_RECOVERY_RIGHT : 0);
+}
+
 static ret_code_t select_read_only_before_storage(void) {
-    nrf_gpio_cfg_input(BUTTON_1, BUTTON_PULL);
-    nrf_gpio_cfg_input(BUTTON_3, BUTTON_PULL);
-    bool held = nrf_gpio_pin_read(BUTTON_1) == BUTTONS_ACTIVE_STATE &&
-                nrf_gpio_pin_read(BUTTON_3) == BUTTONS_ACTIVE_STATE;
-    if (held) {
-        nrf_delay_ms(5);
-        held = nrf_gpio_pin_read(BUTTON_1) == BUTTONS_ACTIVE_STATE &&
-               nrf_gpio_pin_read(BUTTON_3) == BUTTONS_ACTIVE_STATE;
+    bool requested = cache_read_only_requested();
+    if (!requested) {
+        nrf_gpio_cfg_input(BUTTON_1, BUTTON_PULL);
+        nrf_gpio_cfg_input(BUTTON_2, BUTTON_PULL);
+        nrf_gpio_cfg_input(BUTTON_3, BUTTON_PULL);
+        /* An ordinary power/NFC boot has no wait. Physical directions are
+         * intentional: saved flip/swap settings have not been read yet. */
+        if (boot_recovery_keys() == BOOT_RECOVERY_CENTER) {
+            boot_recovery_gesture_t gesture = {0};
+            unsigned result;
+            do {
+                nrf_delay_ms(10);
+                result = boot_recovery_gesture_step(&gesture, boot_recovery_keys());
+            } while (result == BOOT_RECOVERY_PENDING);
+            requested = result == BOOT_RECOVERY_SELECTED;
+        }
     }
-    if (held || cache_read_only_requested()) {
+    if (requested) {
         cache_request_read_only(true);
         return vfs_packed_begin_read_only() == VFS_OK ? NRF_SUCCESS : NRF_ERROR_INVALID_STATE;
     }
@@ -527,6 +551,10 @@ int main(void) {
         df_proto_vfs_expire_small();
 #endif
         mui_tick(p_mui);
+#ifdef BOARD_LCD
+        if (m_miniapp_sleep_pending) continue;
+        mini_app_launcher_finish_game(p_launcher);
+#endif
         ble_remote_poll();
 #if defined(PIXL_RUNTIME_DIAGNOSTICS)
         if (!startup_dispatched) {

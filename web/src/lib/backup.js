@@ -2,7 +2,8 @@
 // The caller must serialize this job with other UI operations on its session.
 import { rawMetadataHex, decodeRawMetadata } from './raw-metadata.js'
 import { updateZipCrc32 } from './zip-crc32.js'
-import { smallFileReadGroup } from './small-file-read-group.js'
+import { smallFileReadGroup, readSmallFileDigests } from './small-file-read-group.js'
+import { requireRecoveryBackup } from './storage-recovery.js'
 export const BACKUP_LIMITS = Object.freeze({
   maxBytes: 16 * 1024 * 1024,
   maxFileBytes: 8 * 1024 * 1024,
@@ -279,9 +280,10 @@ async function packZip(entries, date, checkpoint, signal, compression, makeContr
  * fresh {revision}; return equally ordered [{path,size,bytes|sha256}] only after
  * complete success, or null when unsupported. Errors must reject, never null.
  */
-export async function createBackup({ rootPath, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, onProgress, signal,
+export async function createBackup({ rootPath, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, readStorageRecovery, onProgress, signal,
   firmwareVersion = '', preserveLegacyNames = false, deviceKey, checkpointState, storedBackup, previousArchive,
-  compression = 'store', exporterVersion, readTransportStats, progressIntervalMs = 0 }) {
+  compression = 'store', exporterVersion, readTransportStats, progressIntervalMs = 0, verifyContents = false }) {
+  if (typeof verifyContents !== 'boolean') fail('BACKUP_API', 'Invalid content verification option.')
   if (typeof preserveLegacyNames !== 'boolean') fail('BACKUP_API', 'Invalid name preservation option.')
   const root = checkedRoot(rootPath, preserveLegacyNames)
   if (typeof readDirectory !== 'function' || typeof readFile !== 'function') {
@@ -295,6 +297,10 @@ export async function createBackup({ rootPath, readDirectory, readFile, readFile
   if ([readFilesBatch, readFileDigestsBatch].some(reader => reader !== undefined && typeof reader !== 'function')) fail('BACKUP_API', 'Invalid small-file batch reader.')
   if (readStorageRevision !== undefined && typeof readStorageRevision !== 'function') fail('BACKUP_API', 'Invalid storage revision reader.')
   if (readRawMetadata !== undefined && (typeof readRawMetadata !== 'function' || checkpointState != null || storedBackup != null || previousArchive != null)) fail('BACKUP_API', 'Raw migration backups require fresh reads without a resume checkpoint.')
+  if (readStorageRecovery!==undefined && (typeof readStorageRecovery!=='function' || typeof readRawMetadata!=='function' || root!=='E:/'))
+    fail('BACKUP_API','Recovery backups require the full E: drive, fresh files and exact raw128 metadata.')
+  const recoveryBefore=readStorageRecovery ? requireRecoveryBackup(await readStorageRecovery()) : null
+  if (signal?.aborted) { const error=new Error('Backup cancelled. No archive was created.'); error.name='AbortError'; throw error }
   let previousFiles = null, readPrevious = null
   if (previousArchive != null) {
     const { isVerifiedBackupReference, readBackupArchiveFile } = await import('./zip-import.js')
@@ -318,8 +324,8 @@ export async function createBackup({ rootPath, readDirectory, readFile, readFile
     resume.busy = true
   }
   try {
-    const result = await buildBackup({ root, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, onProgress, signal, firmwareVersion, preserveLegacyNames, resume, storedBackup,
-      previousFiles, readPrevious, compression, exporterVersion, readTransportStats, progressIntervalMs })
+    const result = await buildBackup({ root, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, readStorageRecovery, recoveryBefore, onProgress, signal, firmwareVersion, preserveLegacyNames, resume, storedBackup,
+      previousFiles, readPrevious, compression, exporterVersion, readTransportStats, progressIntervalMs, verifyContents })
     // A returned Blob owns its bytes. Keep no second resumable copy after success.
     if (resume) { resume.entries.clear(); resume.bytes = 0 }
     return result
@@ -328,8 +334,8 @@ export async function createBackup({ rootPath, readDirectory, readFile, readFile
   }
 }
 
-async function buildBackup({ root, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, onProgress, signal, firmwareVersion, preserveLegacyNames, resume, storedBackup,
-  previousFiles, readPrevious, compression, exporterVersion, readTransportStats, progressIntervalMs }) {
+async function buildBackup({ root, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, readStorageRecovery, recoveryBefore, onProgress, signal, firmwareVersion, preserveLegacyNames, resume, storedBackup,
+  previousFiles, readPrevious, compression, exporterVersion, readTransportStats, progressIntervalMs, verifyContents }) {
   const started = new Date()
   const snapshots = [], records = [], zipEntries = [], checksums = []
   let filesTotal = 0, filesDone = 0, bytesTotal = 0, bytesDone = 0, observerError = null
@@ -401,7 +407,10 @@ async function buildBackup({ root, readDirectory, readFile, readFileDigest, read
   checkpoint()
   if (!globalThis.crypto?.subtle) fail('BACKUP_CRYPTO', 'SHA-256 requires a secure browser context.')
   let initialRevision = null
-  if (readStorageRevision && root.startsWith('E:/') && !readRawMetadata) {
+  // Exact Raw128 backups may use fresh grouped reads too, but only when a
+  // revision reader AND a real batch reader were supplied. Keep both listing
+  // and Raw128 comparison passes; revision is an additional guard.
+  if (readStorageRevision && root.startsWith('E:/') && (!readRawMetadata || readFilesBatch)) {
     initialRevision = await readStorageRevision()
     checkpoint()
     if (initialRevision !== null && (typeof initialRevision !== 'string' ||
@@ -445,7 +454,7 @@ async function buildBackup({ root, readDirectory, readFile, readFileDigest, read
     })
   }
   async function prepareSmallBatch(start) {
-    if (readRawMetadata || initialRevision === null || !(canBatchRead || canBatchDigest)) return false
+    if (initialRevision === null || !(canBatchRead || canBatchDigest)) return false
     const candidates = smallFileReadGroup(records, start, record => small(record) && record.sourcePath, transportBefore?.maxRequestPayload)
     if (candidates.length < 2) return false
     const staged = []
@@ -604,7 +613,37 @@ async function buildBackup({ root, readDirectory, readFile, readFileDigest, read
     progress('reading', record.sourcePath); checkpoint()
   }
   const readAt = performance.now()
-  if (initialRevision !== null) {
+  if (verifyContents) {
+    const files = records.filter(record => record.type === 'file');
+    const descriptors = files.map(record => ({path:record.sourcePath,size:record.size}));
+    operations.verificationDigestReplies = 0;
+    operations.verificationFileReads = 0;
+    operations.verifiedFiles = 0;
+    const grouped = initialRevision !== null && canBatchDigest
+      ? await readSmallFileDigests(descriptors, {revision:initialRevision,readFileDigestsBatch,
+          maxRequestPayload:transportBefore?.maxRequestPayload, check:checkpoint,
+          invalidReply:message=>fail('BACKUP_DIGEST',message),
+          onGroup:path=>{progress('verifying',path);checkpoint()}})
+      : new Map();
+    for (const record of files) {
+      checkpoint(); progress('verifying',record.sourcePath); checkpoint();
+      let digest = grouped.get(record.sourcePath) ?? null;
+      if (digest === null && readFileDigest) {
+        digest = await readFileDigest(record.sourcePath,record.size); checkpoint();
+      }
+      if (digest !== null) {
+        if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/u.test(digest)) fail('BACKUP_DIGEST','Invalid content verification SHA-256.');
+        ++operations.verificationDigestReplies;
+      } else {
+        const bytes = new Uint8Array(bytesOf(await readFile(record.sourcePath,{maxBytes:record.size,exactBytes:record.size}))); checkpoint();
+        if (bytes.byteLength !== record.size) fail('BACKUP_SIZE','A file size changed during content verification.');
+        digest = await sha256(bytes); checkpoint(); ++operations.verificationFileReads;
+      }
+      if (digest !== record.sha256) fail('BACKUP_CHANGED','File contents changed during independent verification.');
+      ++operations.verifiedFiles;
+    }
+  }
+  if (initialRevision !== null && !readRawMetadata) {
     checkpoint(); progress('verifying', root); checkpoint()
     if (await readStorageRevision() !== initialRevision) fail('BACKUP_CHANGED', 'Storage changed while the backup was being read.')
     checkpoint()
@@ -628,6 +667,19 @@ async function buildBackup({ root, readDirectory, readFile, readFileDigest, read
     if (rawMetadataHex(await readRawMetadata(record.sourcePath)) !== record.rawMeta128Hex) fail('BACKUP_CHANGED', 'Raw metadata changed during backup.')
     checkpoint()
   }
+  if (readRawMetadata && initialRevision !== null) {
+    checkpoint()
+    if (await readStorageRevision() !== initialRevision) fail('BACKUP_CHANGED', 'Storage changed during exact metadata backup.')
+    checkpoint()
+    operations.storageRevisionReplies = 2
+  }
+  if (readStorageRecovery) {
+    checkpoint()
+    const recoveryAfter=requireRecoveryBackup(await readStorageRecovery())
+    checkpoint()
+    if (JSON.stringify(recoveryBefore)!==JSON.stringify(recoveryAfter)) fail('BACKUP_CHANGED','Recovery state changed during backup.')
+    operations.recoveryStatusReplies=2
+  }
   const verifiedAt = performance.now()
   const transportAfter = readTransportStats?.()
   let transport = null
@@ -642,14 +694,18 @@ async function buildBackup({ root, readDirectory, readFile, readFileDigest, read
     format: 'allmiibo-folder-backup', version: readRawMetadata ? 2 : 1, completed: true,
     createdAt: started.toISOString(), finishedAt: new Date().toISOString(),
     rootPath: root, firmwareVersion,
+    ...(recoveryBefore ? {sourceRecovery:{...recoveryBefore,observedBeforeAndAfter:true,filesReadFresh:true,flashWriteCountMeasured:false}} : {}),
     ...(exporterVersion ? { exporter: { name: 'Allmiibo Dateimanager', version: exporterVersion } } : {}),
     performance: { schema: 1, phasesMs, operations, transport, compressionRequested: compression },
     files: filesTotal, directories: snapshots.length - 1, bytes: bytesTotal,
     metadataEncoding: readRawMetadata ? 'Exact 128-byte VFS attributes in rawMeta128Hex; decoded metadata is informational, including unknown or malformed fields.' : 'Decoded protocol fields: notes, raw flags, hide/readonly and amiibo IDs; not raw metadata bytes.',
     nameMapping: preserveLegacyNames ? 'Unportable or colliding names have unique portable ZIP aliases. Each sourcePath is the exact original device identity; archivePath locates its unchanged data. Do not infer original names from ZIP aliases.' : 'Original names retained; unsafe or colliding names rejected.',
-    consistency: initialRevision !== null
+    consistency: initialRevision !== null && readRawMetadata
+      ? 'Fresh file bytes (grouped where supported), complete directory comparisons, both exact raw128 checks and unchanged PackedFS revision through verification.'
+      : initialRevision !== null
       ? 'The same PackedFS mount and generation were observed before listing and after all file reads in one connection. Cached bytes were reused only after checking the current device SHA-256.'
       : 'Serial reads; exact listed sizes; directory name/type/size/decoded-metadata snapshots compared before and after. Cached bytes are reused only after their current device SHA-256 matches. Not an atomic snapshot: files may change after their individual read or digest.',
+    ...(verifyContents ? {contentVerification:{method:'fresh-device-sha256-or-full-reread',files:operations.verifiedFiles,digestReplies:operations.verificationDigestReplies,fullRereads:operations.verificationFileReads}} : {}),
     resume: { reusedFiles, reusedBytes, retainedInBrowserMemoryOnly: !!resume, ...(storedBackup ? {checkpointStorage:'indexeddb'} : {}) },
     entries: records,
   }

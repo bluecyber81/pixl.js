@@ -1,6 +1,10 @@
 #include "driver.h"
 #include "app_error.h"
+#include "ble_main.h"
+#include "ble_remote.h"
+#include "ntag_emu.h"
 #include "game_view.h"
+#include "game_session.h"
 #include "mui_core.h"
 #include "mui_u8g2.h"
 
@@ -41,6 +45,8 @@ void JOY_OLED_write_page(uint8_t page, uint8_t *pixels, uint8_t count) {
     }
     hal_spi_bus_release(display);
     APP_ERROR_CHECK(result);
+    uint8_t *frame = u8g2_GetBufferPtr(&mui()->u8g2);
+    if (result == NRF_SUCCESS && frame) memcpy(frame + 128u * page + column, pixels, count);
 }
 #else
 void JOY_OLED_end() { hal_spi_bus_release(mui_u8g2_get_spi_device()); }
@@ -90,10 +96,56 @@ void JOY_OLED_clear(void) {
 
 void JOY_init() { JOY_OLED_clear(); }
 
-void JOY_idle() {
+static void game_service_once(void) {
+    ntag_emu_process_pending();
+    ble_process_pending();
     app_sched_execute();
     mui_tick(mui());
+    ble_remote_poll();
     NRF_LOG_FLUSH();
+}
+
+#ifdef BOARD_LCD
+static void game_pause_indicator(void) {
+    /* XOR directly in the physical pixel order. Repeating restores the
+     * exact game pixels, including in the full-size remote snapshot. */
+    u8g2_t *screen = &mui()->u8g2;
+    bool flipped = screen->cb == U8G2_R2;
+    uint8_t page = flipped ? 7 : 0;
+    uint8_t tile = flipped ? 0 : 15;
+    uint8_t *pixels = u8g2_GetBufferPtr(screen) + 128u * page + 8u * tile;
+    for (unsigned i = 1; i < 7; i++)
+        if (i != 3 && i != 4) pixels[i] ^= 0x7e;
+    u8g2_UpdateDisplayArea(screen, tile, page, 1, 1);
+}
+#endif
+
+void JOY_idle() {
+    game_service_once();
+#ifdef BOARD_LCD
+    if (game_session_paused()) {
+        game_pause_indicator();
+        while (game_session_paused() && !JOY_exit()) {
+            nrf_delay_ms(10);
+            game_service_once();
+        }
+        game_pause_indicator();
+    }
+#endif
+}
+
+/* Yield during 33-2000 ms transitions without adding service time to
+ * every slice. Keep a finite bound even if the RTC stops advancing. */
+void JOY_DLY_ms(uint32_t duration) {
+    uint32_t started = app_timer_cnt_get();
+    uint32_t ticks = APP_TIMER_TICKS(duration);
+    for (uint32_t remaining = duration; remaining > 0; ) {
+        uint32_t slice = remaining < 16 ? remaining : 16;
+        nrf_delay_ms(slice);
+        remaining -= slice;
+        JOY_idle();
+        if (JOY_exit() || app_timer_cnt_diff_compute(app_timer_cnt_get(), started) >= ticks) break;
+    }
 }
 
 uint8_t JOY_exit() {

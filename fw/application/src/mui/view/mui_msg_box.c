@@ -32,16 +32,28 @@ static void mui_msg_box_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
         button_y >= font_height + 3) {
         center_y -= font_height + 3;
     }
+    /* The low-battery overlay occupies the top-right 13 pixels of a fullscreen LCD. */
+    const uint8_t status_width = 13;
+    bool detail = p_mui_msg_box->detail_header && center_width && !left_width && !right_width &&
+                  center_width + status_width + 4u +
+                      mui_canvas_get_utf8_width(p_canvas, string_get_cstr(p_mui_msg_box->header)) <= canvas_width;
     uint8_t text_end = (left_width || center_width || right_width) ? center_y : canvas_height;
     uint8_t text_height = text_end > font_height * 2 ? text_end - font_height * 2 : 0;
 
     mui_canvas_set_draw_color(p_canvas, 1);
-    mui_canvas_draw_box(p_canvas, 0, 0, canvas_width, font_height + 1);
+    mui_canvas_draw_box(p_canvas, 0, 0, canvas_width, detail ? font_height - 1 : font_height + 1);
     mui_canvas_set_draw_color(p_canvas, 0);
     mui_canvas_draw_utf8(p_canvas, 2, font_height - 2, string_get_cstr(p_mui_msg_box->header));
+    uint8_t body_y = font_height * 2;
+    if (detail) {
+        mui_canvas_draw_utf8(p_canvas, canvas_width - status_width - center_width + 2, font_height - 2,
+                             string_get_cstr(p_mui_msg_box->btn_center_text));
+        body_y = font_height - 1 + mui_canvas_current_font_ascent(p_canvas);
+        text_height = canvas_height - body_y;
+    }
     mui_canvas_set_draw_color(p_canvas, 1);
 
-    mui_element_autowrap_text(p_canvas, 0, font_height * 2, canvas_width, text_height,
+    mui_element_autowrap_text(p_canvas, 0, body_y, canvas_width, text_height,
                               string_get_cstr(p_mui_msg_box->message));
 
     // Draw buttons
@@ -50,7 +62,7 @@ static void mui_msg_box_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
                            p_mui_msg_box->focus == 0);
     }
 
-    if (string_size(p_mui_msg_box->btn_center_text) > 0) {
+    if (!detail && string_size(p_mui_msg_box->btn_center_text) > 0) {
         const char *text = string_get_cstr(p_mui_msg_box->btn_center_text);
         mui_element_button(p_canvas, center_x, center_y, text, p_mui_msg_box->focus == 1);
     }
@@ -171,7 +183,13 @@ void mui_msg_box_set_event_cb(mui_msg_box_t *p_view, mui_msg_box_event_cb_t even
     p_view->awaiting_frame = true;
 }
 void mui_msg_box_set_header(mui_msg_box_t *p_view, const char *header) {
+    p_view->detail_header = false;
     string_set_str(p_view->header, header);
+}
+
+void mui_msg_box_set_detail_header(mui_msg_box_t *box, const char *header) {
+    mui_msg_box_set_header(box, header);
+    box->detail_header = true;
 }
 void mui_msg_box_set_message(mui_msg_box_t *p_view, const char *message) {
     /* Progress captions keep the current actions and any held Cancel gesture.
@@ -210,6 +228,7 @@ void mui_msg_box_set_error(mui_msg_box_t *box, const char *message, mui_msg_box_
 }
 
 void mui_msg_box_reset(mui_msg_box_t *p_view) {
+    p_view->detail_header = false;
     p_view->awaiting_frame = true;
     string_reset(p_view->header);
     string_reset(p_view->message);

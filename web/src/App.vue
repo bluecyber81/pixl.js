@@ -6,7 +6,9 @@
       <div class="brand-lockup"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><rect x="4" y="6" width="24" height="20" rx="5"/><path d="M10 12h12M10 17h7M22 21h.01"/></svg></span>
         <div><p class="app-eyebrow">ALLMIIBO · LCD / OLED</p><h1>{{ $t('workflow.appTitle') }}</h1><p class="app-subtitle">{{ $t('tools.subtitle') }}</p></div>
       </div>
-      <div class="header-tools">    <div class="header-language">
+      <div class="header-tools">
+      <ThemeSwitcher />
+      <div class="header-language">
       <el-dropdown trigger="click" class="international" popper-class="language-menu-popup" @command="handle_set_language">
         <div>
           <el-button size="small" type="primary" >{{ $t('lang.choose') }}</el-button>
@@ -46,7 +48,7 @@
               connBtnText
             }}</el-button></div>
     </header>
-    <div class="version-context"><span>{{ $t('info.browserVersion') }} <strong>{{ browserVersionLabel }}</strong></span><span>{{ $t('info.deviceFirmware') }} <strong>{{ firmwareVersion || $t('info.disconnected') }}</strong></span></div>
+    <div class="version-context"><span>{{ $t('info.browserVersion') }} <strong>{{ browserVersionLabel }}</strong></span><span v-if="connected">{{ $t('info.deviceFirmware') }} <strong>{{ firmwareVersion || $t('info.unknown') }}</strong></span></div>
     <section class="quick-status" :aria-label="$t('workflow.quickStatus')">
       <div class="quick-status-main"><span class="connection-pill" :class="{online:connected}">{{ $t(connectionSummaryKey) }}<span v-if="connected && deviceNickname" class="connected-nickname"> · {{ deviceNickname }}</span></span>
       <span v-if="connected" class="quick-location">{{ current_dir || $t('workflow.chooseDrive') }}</span>
@@ -58,37 +60,66 @@
         <button type="button" @click="show_device_panel">{{ $t('workflow.deviceDetails') }}</button>
       </div>
     </section>
+    <BluetoothModeSwitch v-if="bluetoothModeGuideVisible" :locale="language" :current="currentBluetoothMode" :blocked="modeSwitchBlocked" :remote-file-handoff="modeRemoteFileHandoff" :perform="perform_mode_step" />
+    <p v-if="recoveryNotice" class="notice recovery-status" role="status">{{ recoveryNotice }}</p>
     <p v-if="browserIssue" class="notice" role="status">{{ $t('tools.' + browserIssue) }}
       <a v-if="browserIssue === 'appleBluetooth'" :href="guideUrl + '#iphone'">{{ $t('tools.appleBluetoothHelp') }}</a>
     </p>
-    <nav v-if="activeWorkspace === 'files'" class="start-actions" :aria-label="$t('workflow.startActions')">
-      <button type="button" class="start-figure" aria-controls="catalogue-workspace" @click="show_figure_import">
-        <img class="action-art" src="./assets/figure-import-pixel.png" alt="" width="72" height="54">
-        <span class="action-copy"><strong>{{ $t('workflow.startFigure') }}</strong><span>{{ $t('workflow.startFigureHint') }}</span></span>
-      </button>
-      <button type="button" class="start-firmware" aria-controls="update-workspace" @click="show_workspace('update')">
-        <img class="action-art" src="./assets/lcd-update-pixel.png" alt="" width="72" height="54">
-        <span class="action-copy"><strong>{{ $t('workflow.startFirmware') }}</strong><span>{{ $t('workflow.startFirmwareHint') }}</span></span>
-      </button>
-    </nav>
-    <CurrentLcdDownloads v-if="activeWorkspace === 'files' && !connected" :locale="language" />
+    <div v-if="connected && activeWorkspace==='files'" class="connected-quick-actions" :aria-label="language.startsWith('de')?'Schnellzugriff':'Quick access'">
+      <button type="button" @click="show_workspace('backup')">{{ language.startsWith('de')?'Vergleich & Sicherung':'Compare & backup' }}</button>
+      <button type="button" @click="show_device_panel">{{ language.startsWith('de')?'Diagnose':'Diagnostics' }}</button>
+    </div>
     <div class="app-layout">
-    <nav class="workspace-nav" :aria-label="$t('workflow.workspaces')">
-      <button type="button" @click="show_workspace('files')" :aria-current="activeWorkspace === 'files' ? 'page' : undefined" aria-controls="file-workspace"><span class="workspace-icon" aria-hidden="true">▤</span><span><strong>{{ $t('workflow.filesTitle') }}</strong><small>{{ $t('workflow.filesBrief') }}</small></span><span class="workspace-arrow" aria-hidden="true">↗</span></button>
-      <button type="button" @click="show_workspace('backup')" :aria-current="activeWorkspace === 'backup' ? 'page' : undefined" aria-controls="backup-workspace"><span class="workspace-icon" aria-hidden="true">↓</span><span><strong>{{ $t('workflow.backupShort') }}</strong><small>{{ $t('workflow.backupBrief') }}</small></span><span class="workspace-arrow" aria-hidden="true">↗</span></button>
-      <button type="button" @click="show_workspace('update')" :aria-current="activeWorkspace === 'update' ? 'page' : undefined" aria-controls="update-workspace"><span class="workspace-icon" aria-hidden="true">↻</span><span><strong>{{ $t('workflow.updateShort') }}</strong><small>{{ $t('workflow.updateBrief') }}</small></span><span class="workspace-arrow" aria-hidden="true">↗</span></button>
-      <button type="button" @click="show_workspace('remote')" :aria-current="activeWorkspace === 'remote' ? 'page' : undefined" aria-controls="remote-workspace"><span class="workspace-icon" aria-hidden="true">↔</span><span><strong>{{ language === 'de_DE' ? 'Fernbedienung' : 'Remote control' }}</strong><small>{{ language === 'de_DE' ? 'Menü am Gerät bedienen' : 'Operate the device menu' }}</small></span><span class="workspace-arrow" aria-hidden="true">↗</span></button>
-      <button type="button" @click="show_workspace('stream')" :aria-current="activeWorkspace === 'stream' ? 'page' : undefined" aria-controls="stream-workspace"><span class="workspace-icon" aria-hidden="true">▧</span><span><strong>{{ language === 'de_DE' ? 'Bild & Video' : 'Image & video' }}</strong><small>{{ language === 'de_DE' ? 'Bilder, Videos und Lauftext' : 'Images, video and scrolling text' }}</small></span><span class="workspace-arrow" aria-hidden="true">↗</span></button>
-      <button type="button" @click="show_workspace('device')" :aria-current="activeWorkspace === 'device' ? 'page' : undefined" aria-controls="device-overview"><span class="workspace-icon" aria-hidden="true">◉</span><span><strong>{{ language === 'de_DE' ? 'Gerät & Diagnose' : 'Device & diagnostics' }}</strong><small>{{ language === 'de_DE' ? 'RAM, Speicher und Bluetooth' : 'RAM, storage and Bluetooth' }}</small></span></button>
-      <button type="button" @click="show_workspace('catalogue')" :aria-current="activeWorkspace === 'catalogue' ? 'page' : undefined" aria-controls="catalogue-workspace"><span class="workspace-icon" aria-hidden="true">◇</span><span><strong>{{ language === 'de_DE' ? 'Figurenkatalog' : 'Figure catalogue' }}</strong><small>{{ language === 'de_DE' ? 'Neuheiten, Sammlungsprüfung und Downloads' : 'New figures, collection checks and downloads' }}</small></span></button>
-      <DeviceStorageCard :connected="connected" :nickname="deviceNickname" :firmware-version="firmwareVersion" :drive="statusDriveInfo" :directory="current_dir" :entries="folderEntryCount" :locale="language" :upload-disabled="btn_disabled()" :cleanup-supported="lcdCleanupSupported" :cleanup="storageCleanup" :cleanup-observed-at="storageCleanupObservedAt" @upload="on_btn_upload" />
+    <nav v-panel-height:nav class="workspace-nav" :aria-label="$t('workflow.workspaces')">
+      <button type="button" @click="show_workspace('files')" :aria-current="activeWorkspace === 'files' ? 'page' : undefined" aria-controls="file-workspace"><span class="workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 7h7l2 2h9v11H3z"/><path d="M3 7V4h7l2 3h7"/></svg></span><span><strong>{{ studio.files }}</strong><small>{{ studio.filesBrief }}</small></span><span class="workspace-arrow" aria-hidden="true">↗</span></button>
+      <button type="button" @click="show_workspace('transfer')" :aria-current="activeWorkspace === 'transfer' ? 'page' : undefined" aria-controls="transfer-workspace"><span class="workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg></span><strong>{{ studio.transfer }}</strong></button>
+      <button type="button" @click="show_workspace('remote')" :aria-current="activeWorkspace === 'remote' ? 'page' : undefined" aria-controls="remote-workspace"><span class="workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M7 12h6m-3-3v6m6-4h.01m3 3h.01"/></svg></span><span><strong>{{ studio.remote }}</strong><small>{{ studio.remoteBrief }}</small></span><span class="workspace-arrow" aria-hidden="true">↗</span></button>
+      <button type="button" @click="show_workspace('extras')" :aria-current="activeWorkspace === 'extras' ? 'page' : (!['files','transfer','remote'].includes(activeWorkspace) ? 'location' : undefined)" aria-controls="extras-workspace"><span class="workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><strong>{{ studio.extras }}</strong></button>
+      <div class="studio-extra-nav" role="group" :aria-label="studio.tools">
+        <p class="studio-extra-caption">{{ studio.tools }}</p>
+        <button type="button" @click="show_workspace('backup')" :aria-current="activeWorkspace === 'backup' ? 'page' : undefined" aria-controls="backup-workspace"><span class="workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 5h16v15H4zM4 9h16M9 5v4m-1 6h8m-4-3v6"/></svg></span><span><strong>{{ studio.backup }}</strong><small>{{ studio.backupBrief }}</small></span></button>
+        <button type="button" @click="show_workspace('update')" :aria-current="activeWorkspace === 'update' ? 'page' : undefined" aria-controls="update-workspace"><span class="workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 10a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 14a8 8 0 0 1-14 4l-2-2m0 5v-5h5"/></svg></span><span><strong>{{ studio.update }}</strong><small>{{ studio.updateBrief }}</small></span></button>
+        <button type="button" @click="show_workspace('stream')" :aria-current="activeWorkspace === 'stream' ? 'page' : undefined" aria-controls="stream-workspace"><span class="workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 6-6 4 4 3-3 5 5"/><circle cx="16" cy="8" r="1.5"/></svg></span><span><strong>{{ studio.stream }}</strong><small>{{ studio.streamBrief }}</small></span></button>
+        <button type="button" @click="show_workspace('device')" :aria-current="activeWorkspace === 'device' ? 'page' : undefined" aria-controls="device-overview"><span class="workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 13h4l3-7 4 12 3-5h4"/><rect x="2" y="3" width="20" height="18" rx="4"/></svg></span><span><strong>{{ studio.device }}</strong><small>{{ studio.deviceBrief }}</small></span></button>
+        <button type="button" @click="show_workspace('catalogue')" :aria-current="activeWorkspace === 'catalogue' ? 'page' : undefined" aria-controls="catalogue-workspace"><span class="workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg></span><span><strong>{{ studio.catalogue }}</strong><small>{{ studio.catalogueBrief }}</small></span></button>
+      </div>
+      <DeviceStorageCard :connected="connected" :nickname="deviceNickname" :firmware-version="firmwareVersion" :drive="statusDriveInfo" :directory="current_dir" :entries="folderEntryCount" :locale="language" :upload-disabled="write_disabled()" :cleanup-supported="lcdCleanupSupported" :cleanup="storageCleanup" :cleanup-observed-at="storageCleanupObservedAt" @upload="on_btn_upload" />
     </nav>
     <div class="workspace-body">
+    <section v-show="activeWorkspace === 'transfer'" id="transfer-workspace" ref="transferWorkspace" tabindex="-1" class="workspace-panel action-workspace">
+      <h2>{{ studio.transfer }}</h2>
+      <TransferStart :locale="language" :connected="connected" :connecting="connecting" :unsupported="!!browserIssue" :busy="busy || remoteActive || streamActive || disconnecting" :read-only="connected && deviceWriteBlocked" :directory="current_dir" @connect="on_btn_ble_connect" @folder="show_workspace('files')" @files="on_btn_upload" @demo="show_transfer_demo" @catalogue="show_workspace('catalogue')" />
+      <p>{{ language.startsWith('de') ? 'Zielordner' : 'Destination folder' }} <strong>{{ current_dir || $t('workflow.chooseDrive') }}</strong></p>
+      <div class="workspace-actions">
+        <el-button type="primary" @click="on_btn_upload" :disabled="write_disabled()">{{ $t('menu.upload') }}</el-button>
+        <el-button @click="open_sync" :disabled="btn_disabled() || upload_diag_visible">{{ $t('info.syncOpen') }}</el-button>
+        <el-button @click="open_zip" :disabled="btn_disabled() || upload_diag_visible">{{ $t('workflow.zipTitle') }}</el-button>
+        <el-button @click="show_workspace('files')">{{ language.startsWith('de') ? 'Ordner wählen' : 'Choose folder' }}</el-button>
+      </div>
+      <TransferJobs v-if="visitedWorkspaces.has('transfer')" :locale="language" :revision="evidenceRevision" :binding="transferJobBinding" :refresh-key="syncJobRefresh" :dialog-open="syncDialog" :in-flight="activeTransferJob" :device-binding="transferJobIdentity" :resume="syncResume" :blocked="busy || disconnecting || remoteActive || streamActive || syncDialog || zipDialog || upload_diag_visible" :verify="verify_transfer_job" @load-selection="open_transfer_selection" @busy="jobAuditBusy=$event" @stored="evidenceRevision++" @unsaved="jobAuditUnsaved=$event">
+        <template #unsaved>
+          <p v-if="evidenceWriteWarning" role="status">{{ evidenceWriteWarning }}</p>
+          <div v-if="unsavedUploadOutcome"><button type="button" @click="persist_upload_outcome()">{{ language.startsWith('de') ? 'Auftragsbeleg lokal sichern' : 'Save job evidence locally' }}</button><button type="button" @click="export_pending_outcome">{{ language.startsWith('de') ? 'Auftragsbeleg exportieren' : 'Export job evidence' }}</button></div>
+        </template>
+      </TransferJobs>
+    </section>
+    <section v-show="activeWorkspace === 'extras'" id="extras-workspace" ref="extrasWorkspace" tabindex="-1" class="workspace-panel action-workspace">
+      <h2>{{ studio.extras }}</h2>
+      <div class="extras-actions">
+          <button type="button" @click="show_workspace('backup')" :aria-current="activeWorkspace === 'backup' ? 'page' : undefined" aria-controls="backup-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 5h16v15H4zM4 9h16M9 5v4m-1 6h8m-4-3v6"/></svg></span><span><strong>{{ studio.backup }}</strong><small>{{ studio.backupBrief }}</small></span></button>
+          <button type="button" @click="show_workspace('update')" :aria-current="activeWorkspace === 'update' ? 'page' : undefined" aria-controls="update-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 10a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 14a8 8 0 0 1-14 4l-2-2m0 5v-5h5"/></svg></span><span><strong>{{ studio.update }}</strong><small>{{ studio.updateBrief }}</small></span></button>
+          <button type="button" @click="show_workspace('stream')" :aria-current="activeWorkspace === 'stream' ? 'page' : undefined" aria-controls="stream-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 6-6 4 4 3-3 5 5"/><circle cx="16" cy="8" r="1.5"/></svg></span><span><strong>{{ studio.stream }}</strong><small>{{ studio.streamBrief }}</small></span></button>
+          <button type="button" @click="show_workspace('device')" :aria-current="activeWorkspace === 'device' ? 'page' : undefined" aria-controls="device-overview"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 13h4l3-7 4 12 3-5h4"/><rect x="2" y="3" width="20" height="18" rx="4"/></svg></span><span><strong>{{ studio.device }}</strong><small>{{ studio.deviceBrief }}</small></span></button>
+          <button type="button" @click="show_workspace('catalogue')" :aria-current="activeWorkspace === 'catalogue' ? 'page' : undefined" aria-controls="catalogue-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg></span><span><strong>{{ studio.catalogue }}</strong><small>{{ studio.catalogueBrief }}</small></span></button>
+          <button type="button" @click="show_figure_import" aria-controls="catalogue-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg></span><strong>{{ $t('workflow.startFigure') }}</strong></button>
+      </div>
+      <div id="versions-downloads" ref="downloadsEntry" tabindex="-1"><VersionsDownloads :offline-blocked="publicOfflineBusy" v-if="visitedWorkspaces.has('extras')" :delivery="archiveLinks" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :reference="currentDfuReference" :locale="language" /></div>
+    </section>
     <ScreenAwake :active="screenAwakeActive" :locale="language" />
     <p v-if="collectionBusy" class="background-work" role="status">{{ language === 'de_DE' ? 'Sammlungsprüfung oder Figurenübertragung läuft …' : 'Collection check or figure transfer running …' }} <button type="button" @click="show_workspace('catalogue')">{{ language === 'de_DE' ? 'Vorgang anzeigen' : 'Show operation' }}</button></p>
     <p v-if="searchBusy" class="background-work" role="status">{{ language === 'de_DE' ? 'Gerätesuche läuft…' : 'Device search running…' }} <button type="button" @click="show_workspace('files')">{{ language === 'de_DE' ? 'Suche anzeigen' : 'Show search' }}</button></p>
-    <details v-show="activeWorkspace === 'remote'" id="remote-workspace" ref="remoteWorkspace" class="remote-workspace"><summary>{{ language === 'de_DE' ? 'Fernbedienung · Menü und Dateien' : 'Remote control · menu and files' }}</summary><RemoteControl v-if="visitedWorkspaces.has('remote')" :locale="language" :blocked="connected || connecting || disconnecting || busy || streamActive" :handoff-file-connection="on_remote_file_handoff" @active="remoteActive = $event" /></details>
-    <details v-show="activeWorkspace === 'stream'" id="stream-workspace" ref="streamWorkspace" class="workspace-panel"><summary>{{ language === 'de_DE' ? 'Bild & Video · BLE-Bildempfang' : 'Image & video · BLE image receiver' }}</summary><BleImageSender v-if="activeWorkspace === 'stream'" :locale="language" :blocked="connected || connecting || disconnecting || busy || remoteActive" @active="streamActive = $event" @sending="streamSending = $event" @exporting="streamExporting = $event" /></details>
+    <details v-show="activeWorkspace === 'remote'" id="remote-workspace" ref="remoteWorkspace" class="remote-workspace"><summary>{{ language === 'de_DE' ? 'Fernbedienung · Menü und Dateien' : 'Remote control · menu and files' }}</summary><RemoteControl :visible="activeWorkspace === 'remote'" ref="modeRemote" v-if="visitedWorkspaces.has('remote')" :locale="language" :blocked="connected || connecting || disconnecting || busy || streamActive" :handoff-file-connection="on_remote_file_handoff" @active="remoteActive = $event" /></details>
+    <details v-show="activeWorkspace === 'stream'" id="stream-workspace" ref="streamWorkspace" class="workspace-panel"><summary>{{ language === 'de_DE' ? 'Bild & Video · BLE-Bildempfang' : 'Image & video · BLE image receiver' }}</summary><BleImageSender v-if="activeWorkspace === 'stream'" ref="modeStream" :locale="language" :blocked="connected || connecting || disconnecting || busy || remoteActive" @active="streamActive = $event" @sending="streamSending = $event" @exporting="streamExporting = $event" /></details>
     <section v-if="transfer && !upload_diag_visible && !zipDialog && !syncDialog" class="transfer-panel">
       <span class="visually-hidden" role="status" aria-live="polite">{{ $t('tools.' + transfer.phase) }}</span>
       <strong>{{ $t('tools.' + transfer.phase) }}</strong>
@@ -123,7 +154,7 @@
       <p><template v-if="syncResume.folderName">{{ syncResume.folderName }} · </template>{{ syncResume.plan.rootPath }} · {{ $t('info.uploadCheckpoint', { done: syncResume.job.completed.length, total: syncResume.selectedPaths.length }) }}</p>
       <p>{{ $t('info.uploadResumeHint') }}</p>
       <p v-if="syncWorkingFolder?.stagePath">{{ $t('info.folderStage', {path:syncWorkingFolder.stagePath}) }}</p>
-      <button type="button" class="sync-resume-continue" @click="resume_sync" :disabled="!syncResumeMatches || busy || disconnecting || upload_diag_visible || syncDialog || zipDialog">{{ $t('info.uploadContinue') }}</button>
+      <button type="button" class="sync-resume-continue" @click="resume_sync" :disabled="deviceWriteBlocked || !syncResumeMatches || busy || disconnecting || upload_diag_visible || syncDialog || zipDialog">{{ $t('info.uploadContinue') }}</button>
       <button type="button" :disabled="busy" @click="forget_sync">{{ $t('info.uploadForget') }}</button>
     </section>
     <section v-if="backupCanResume" class="backup-resume">
@@ -131,7 +162,7 @@
       <p>{{ backupResumeInfo.rootPath }} · {{ $t('workflow.cached', {count:backupResumeInfo.files,bytes:format_size(backupResumeInfo.bytes)}) }}</p>
       <p>{{ $t('workflow.resumeHint') }}</p>
       <details><summary>{{ $t('workflow.resumeLimitsTitle') }}</summary><p>{{ $t('workflow.resumeLimits') }}</p></details>
-      <button type="button" @click="on_backup(true)" :disabled="!backupResumeMatches || busy || disconnecting || upload_diag_visible">{{ $t('workflow.resume') }}</button>
+      <button type="button" @click="on_backup(true)" :disabled="deviceWriteBlocked || !backupResumeMatches || busy || disconnecting || upload_diag_visible">{{ $t('workflow.resume') }}</button>
       <button type="button" @click="discard_backup_checkpoint" :disabled="busy || backupResumeInfo.busy">{{ $t('workflow.discard') }}</button>
     </section>
     <section v-if="lastBackup" class="backup-ready" role="status">
@@ -153,7 +184,29 @@
       <button type="button" @click="save_last_download">{{ $t('info.saveFile') }}</button>
       <button type="button" @click="lastDownload = null">{{ $t('info.discard') }}</button>
     </section>
-    <p v-if="lastTransfer" class="backup-hint" role="status">{{ $t('info.lastTransfer') }}: {{ $t('info.kind_' + lastTransfer.kind) }} · {{ $t('info.result_' + lastTransfer.status) }} · {{ format_size(lastTransfer.bytes) }}<span v-if="lastTransfer.verified"> · SHA-256 ✓</span></p>
+    <div v-if="lastTransfer" class="backup-hint" role="status">
+      <p>{{ $t('info.lastTransfer') }}: {{ $t('info.kind_' + lastTransfer.kind) }} · {{ $t('info.result_' + lastTransfer.status) }} · {{ format_size(lastTransfer.bytes) }}<span v-if="lastTransfer.verified"> · SHA-256 ✓</span></p>
+      <template v-if="lastTransfer.measurement?.scope === 'completed-browser-folder-sync'">
+        <p>{{ language.startsWith('de') ? 'Ausführung (inkl. Prüfung/Commit)' : 'Execution (incl. checks/commit)' }}: {{ (lastTransfer.measurement.executionMs/1000).toFixed(3) }} s<span v-if="lastTransfer.measurement.executionBytesPerSecond != null"> · {{ lastTransfer.measurement.executionBytesPerSecond }} B/s</span></p>
+        <p v-if="lastTransfer.measurement.comparisonMs != null || lastTransfer.measurement.selectionToCompletionMs != null">
+          <span v-if="lastTransfer.measurement.comparisonMs != null">{{ language.startsWith('de') ? 'Vergleich' : 'Comparison' }}: {{ (lastTransfer.measurement.comparisonMs/1000).toFixed(3) }} s </span>
+          <span v-if="lastTransfer.measurement.selectionToCompletionMs != null">· {{ language.startsWith('de') ? 'Ab Auswahl (inkl. Wartezeit)' : 'Since selection (incl. wait)' }}: {{ (lastTransfer.measurement.selectionToCompletionMs/1000).toFixed(3) }} s<span v-if="lastTransfer.measurement.selectionBytesPerSecond != null"> · {{ lastTransfer.measurement.selectionBytesPerSecond }} B/s</span></span>
+        </p>
+        <p v-if="lastTransfer.measurement.groups">{{ language.startsWith('de') ? 'Bestätigte Gruppen: Zwischenordner / geschützt / Fenster' : 'Confirmed groups: staged / guarded / windowed' }}: {{ lastTransfer.measurement.groups.stagedGroups }} / {{ lastTransfer.measurement.groups.guardedGroups }} / {{ lastTransfer.measurement.groups.windowedGroups }} · {{ language.startsWith('de') ? 'Achtergruppen' : 'eight-file groups' }}: {{ lastTransfer.measurement.groups.bySize[7] }} · {{ language.startsWith('de') ? 'Einser-/Zweierfenster' : 'one-/two-frame windows' }}: {{ lastTransfer.measurement.groups.oneFrameWindows }} / {{ lastTransfer.measurement.groups.twoFrameWindows }}</p>
+        <p v-else>{{ language.startsWith('de') ? 'Keine gültige Gruppenmessung verfügbar.' : 'No valid group measurement available.' }}</p>
+        <template v-if="lastTransfer.measurement.selection">
+          <p>{{ language.startsWith('de') ? 'Bestätigte Dateien · gruppiert / einzeln' : 'Confirmed files · grouped / single' }}: {{ lastTransfer.measurement.selection.groupedFiles }} / {{ lastTransfer.measurement.selection.singleFiles }}</p>
+          <p v-for="reason in lastTransfer.measurement.selection.fallbackReasons" :key="reason.code">{{ language.startsWith('de') ? reason.de : reason.en }}<span v-if="reason.files"> ({{ reason.files }})</span></p>
+        </template>
+        <button type="button" @click="save_transfer_measurement">{{ language.startsWith('de') ? 'Uploadmessung als CSV speichern' : 'Save upload measurement as CSV' }}</button>
+      </template>
+      <p v-if="lastTransfer.kind === 'sync' && lastTransfer.postVerification">
+        <template v-if="lastTransfer.postVerification.status === 'verified'">{{ language.startsWith('de') ? 'Unabhängig geprüfte Dateien (Inhalt und Raw128)' : 'Files independently verified (content and Raw128)' }}: {{ lastTransfer.postVerification.files }}</template>
+        <template v-else>{{ language.startsWith('de') ? 'Unabhängige Rückleseprüfung' : 'Independent readback' }}: {{ lastTransfer.postVerification.status === 'cancelled' ? (language.startsWith('de') ? 'abgebrochen' : 'cancelled') : (language.startsWith('de') ? 'fehlgeschlagen' : 'failed') }}</template>
+        · {{ (lastTransfer.postVerification.elapsedMs / 1000).toLocaleString(language.startsWith('de') ? 'de-DE' : 'en-GB', {minimumFractionDigits: 3, maximumFractionDigits: 3}) }} s
+      </p>
+      <UploadPhaseSummary v-if="lastTransfer.kind === 'sync' && lastTransfer.phaseObservation" :observation="lastTransfer.phaseObservation" :locale="language" />
+    </div>
     <section v-if="recoveryNotes.length" class="notice error" role="alert">
       <strong>{{ $t('info.recoveryTitle') }}</strong><p>{{ $t('info.recoveryHint') }}</p>
       <pre v-for="(note, index) in recoveryNotes" :key="index" class="recovery-note">{{ note }}</pre>
@@ -162,14 +215,19 @@
     <p v-if="enteringDfu" class="notice" role="status">{{ $t('info.enteringDfu') }}</p>
     <section v-show="activeWorkspace === 'files'" class="files-workspace" id="file-workspace" ref="fileWorkspace" tabindex="-1" :aria-label="$t('workflow.filesTitle')">
       <p v-if="renameNotice" class="notice" role="status">{{ $t('rename.' + renameNotice.state, renameNotice) }}</p>
+      <section class="studio-metrics" :aria-label="studio.status">
+        <div class="studio-metric studio-metric-device"><div class="studio-metric-label"><span class="studio-metric-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h10v7H7zM9 18h6"/></svg></span>{{ studio.firmware }}</div><strong>{{ connected && firmwareVersion ? firmwareVersion : $t(connectionSummaryKey) }}</strong><small v-if="connected && deviceNickname">{{ deviceNickname }}</small><small v-else>{{ studio.connection }}</small></div>
+        <div class="studio-metric studio-metric-storage"><div class="studio-metric-label"><span class="studio-metric-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></span>{{ studio.free }}</div><strong>{{ connected && quickFreeSpace ? quickFreeSpace : '—' }}</strong><small v-if="connected && statusDriveInfo">{{ statusDriveInfo.label }}:<template v-if="folderEntryCount != null"> · {{ folderEntryCount }} {{ studio.entries }}</template></small><small v-else>{{ studio.noStorage }}</small></div>
+        <div class="studio-metric studio-metric-check"><div class="studio-metric-label"><span class="studio-metric-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 3v7c0 5-8 8-8 8s-8-3-8-8V6z"/><path d="m8 12 3 3 5-6"/></svg></span>{{ studio.proof }}</div><template v-if="lastVerifiedUpload"><strong>{{ lastVerifiedUpload.postVerification.files }} {{ studio.verified }}</strong><small>{{ studio.readback }}</small></template><template v-else><strong>—</strong><small>{{ studio.noProof }}</small></template></div>
+      </section>
       <div class="collection-layout"><div class="collection-main">
       <div class="section-heading"><div><p class="section-eyebrow">{{ $t('workflow.collection') }}</p><h2>{{ $t('workflow.filesTitle') }}</h2></div><div v-show="connected || demoMode" class="file-navigation"><el-button size="small" @click="on_btn_up" :disabled="btn_disabled()">{{ $t('menu.up')  }}</el-button><el-button size="small" @click="on_btn_refresh" :disabled="!connected || busy">{{ $t('menu.refresh') }}</el-button></div></div>
-      <div v-if="!connected && !connecting && !demoMode" class="connection-guide"><span class="connection-guide-symbol" aria-hidden="true">↔</span><div><h3>{{ $t('workflow.readyToConnect') }}</h3><p>{{ $t('workflow.connectGuide') }}</p></div></div>
-      <div v-if="!connected && !connecting" class="preview-controls"><button type="button" @click="toggle_preview">{{ $t(demoMode ? 'tools.previewClose' : 'tools.previewOpen') }}</button><p v-if="demoMode" role="status">{{ $t('tools.previewNotice') }}</p></div>
+      <div v-if="!connected && !demoMode" class="connection-guide"><TransferStart :locale="language" :connected="connected" :connecting="connecting" :unsupported="!!browserIssue" :busy="busy || remoteActive || streamActive || disconnecting" :read-only="connected && deviceWriteBlocked" :directory="current_dir" @connect="on_btn_ble_connect" @folder="show_workspace('files')" @files="on_btn_upload" @demo="show_transfer_demo" @catalogue="show_workspace('catalogue')" /></div>
+      <div v-if="demoMode" class="preview-controls"><button type="button" @click="toggle_preview">{{ $t('tools.previewClose') }}</button><p role="status">{{ $t('tools.previewNotice') }}</p></div>
       <div v-show="connected || demoMode" class="file-toolbar"><el-button-group><el-button size="small" type="primary" @click="on_btn_upload"
-              :disabled="btn_disabled()">{{ $t('menu.upload')  }}</el-button><el-button size="small" @click="on_btn_new_folder"
-              :disabled="btn_disabled()">{{ $t('menu.newfolder')  }}</el-button></el-button-group><el-button-group><el-button size="small" type="danger" @click="on_btn_remove"
-              :disabled="btn_disabled() || !table_selection.length">{{ $t('menu.del')  }}</el-button></el-button-group><span v-if="table_selection.length" class="selection-counter">{{ $t('workflow.selectedCount',{count:table_selection.length}) }}</span></div>
+              :disabled="write_disabled()">{{ $t('menu.upload')  }}</el-button><el-button size="small" @click="on_btn_new_folder"
+              :disabled="write_disabled()">{{ $t('menu.newfolder')  }}</el-button></el-button-group><el-button-group><el-button size="small" type="danger" @click="on_btn_remove"
+              :disabled="write_disabled() || !table_selection.length">{{ $t('menu.del')  }}</el-button></el-button-group><span v-if="table_selection.length" class="selection-counter">{{ $t('workflow.selectedCount',{count:table_selection.length}) }}</span></div>
     <el-row>
       <el-col :span="24">
         <div class="folder-path">
@@ -212,20 +270,20 @@
         </div>
         <table class="directory-list" :aria-label="$t('workflow.filesTitle')">
           <thead><tr>
-            <th scope="col" class="file-list-check"><input type="checkbox" :aria-label="$t('fileList.selectPage')"
-              :checked="!!selectablePageRows.length && selectablePageRows.every(row => table_selection.includes(row))"
+            <th scope="col" class="file-list-check"><label class="file-select-target"><input type="checkbox" :aria-label="$t('fileList.selectPage')"
+              :checked="!!selectablePageRows.length && selectablePageRows.every(row => selectedRows.has(row))"
               :indeterminate="table_selection.length > 0 && table_selection.length < selectablePageRows.length"
-              :disabled="!connected || busy || !selectablePageRows.length" @change="table_selection = $event.target.checked ? selectablePageRows.slice() : []"></th>
+              :disabled="!connected || busy || !selectablePageRows.length" @change="table_selection = $event.target.checked ? selectablePageRows.slice() : []"></label></th>
             <th v-for="column in fileListColumns" :key="column.key" scope="col" :class="'file-list-' + column.key" :aria-sort="sortKey === column.key ? sortOrder : undefined">
               <button type="button" class="file-sort" @click="toggle_file_sort(column.key)">{{ $t(column.label) }}<span v-if="sortKey === column.key" aria-hidden="true">{{ sortOrder === 'ascending' ? '↑' : '↓' }}</span></button>
             </th>
             <th scope="col" class="file-list-actions">{{ $t('fileList.actions') }}</th>
           </tr></thead>
-          <tbody><tr v-for="(row, index) in pagedRows" :key="row.name" :class="{ 'file-is-selected': table_selection.includes(row) }">
-            <td class="file-list-check"><input type="checkbox" :checked="table_selection.includes(row)" @change="select_file_entry(row, $event.target.checked)" :aria-label="$t('fileList.select', { name: row.name })"
-              :disabled="!connected || busy || row.type === 'DRIVE'"></td>
+          <tbody><tr v-for="(row, index) in pagedRows" :key="row.name" :class="{ 'file-is-selected': selectedRows.has(row) }">
+            <td class="file-list-check"><label class="file-select-target"><input type="checkbox" :checked="selectedRows.has(row)" @change="select_file_entry(row, $event.target.checked)" :aria-label="$t('fileList.select', { name: row.name })"
+              :disabled="!connected || busy || row.type === 'DRIVE'"></label></td>
             <td class="file-list-name">
-              <button type="button" class="file-name-action" :data-file-name="row.name" :data-kind="row.type"
+              <button type="button" class="file-name-action" :data-file-name="row.name" :data-kind="row.type" :title="row.name"
                 :disabled="(!connected && !(demoMode && row.demoFigure)) || (busy && !previewBusy)" @click="select_file_row(index, row, $event)" @dblclick="download_preview_selection">
                 <span class="file-list-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
                   <g v-if="row.type === 'DIR'"><path d="M3 7V5h6l2 2h9v3H3z" fill="currentColor" opacity=".5"/><path d="M2.5 9h19l-2 10h-17z" fill="currentColor"/></g>
@@ -241,16 +299,16 @@
             <td v-if="fileListHasNotes" class="file-list-notes">{{ row.notes }}</td>
             <td class="file-list-actions"><div class="file-inline-actions">
               <button type="button" v-if="row.type !== 'DRIVE'" class="file-rename" :aria-label="$t('fileList.rename', { name: row.name })" :title="$t('contxmenu.rename')"
-                :disabled="!connected || busy" @click="on_row_command('rename', row, $event.currentTarget)">
+                :disabled="!connected || busy || deviceWriteBlocked" @click="on_row_command('rename', row, $event.currentTarget)">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16-1 5 5-1L20 8l-4-4zM13 7l4 4"/></svg>
               </button>
-              <el-dropdown trigger="click" :disabled="!connected || busy" @command="command => on_row_command(command, row)">
+              <el-dropdown trigger="click" :persistent="false" :disabled="!connected || busy" @command="command => on_row_command(command, row)">
                 <button type="button" class="row-menu" :aria-label="$t('fileList.more', { name: row.name })" :title="$t('fileList.actions')" :disabled="!connected || busy"><span aria-hidden="true">•••</span></button>
                 <template #dropdown><el-dropdown-menu>
-                  <el-dropdown-item command="rename" v-if="row.type !== 'DRIVE'">{{ $t('contxmenu.rename') }}</el-dropdown-item>
+                  <el-dropdown-item :disabled="deviceWriteBlocked" command="rename" v-if="row.type !== 'DRIVE'">{{ $t('contxmenu.rename') }}</el-dropdown-item>
                   <el-dropdown-item command="meta" v-if="row.type !== 'DRIVE'" :disabled="row.metadataValid === false">{{ $t('contxmenu.prop') }}</el-dropdown-item>
-                  <el-dropdown-item command="remove" v-if="row.type !== 'DRIVE'">{{ $t('contxmenu.del') }}</el-dropdown-item>
-                  <el-dropdown-item command="format" v-if="row.type === 'DRIVE'">{{ $t('contxmenu.format') }}</el-dropdown-item>
+                  <el-dropdown-item :disabled="deviceWriteBlocked" command="remove" v-if="row.type !== 'DRIVE'">{{ $t('contxmenu.del') }}</el-dropdown-item>
+                  <el-dropdown-item :disabled="deviceWriteBlocked" command="format" v-if="row.type === 'DRIVE'">{{ $t('contxmenu.format') }}</el-dropdown-item>
                 </el-dropdown-menu></template>
               </el-dropdown>
             </div></td>
@@ -268,7 +326,7 @@
     </div>
 
       </div>
-      <aside :key="previewSelection?.path" ref="selectionContext" tabindex="-1" :aria-label="language === 'de_DE' ? 'Dateivorschau' : 'File preview'" class="selection-context" :class="{'has-selection': !!previewSelection}" @keydown.esc="dismiss_file_preview">
+      <aside v-panel-height:preview :key="previewSelection?.path" ref="selectionContext" tabindex="-1" :aria-label="language === 'de_DE' ? 'Dateivorschau' : 'File preview'" class="selection-context" :class="{'has-selection': !!previewSelection}" @keydown.esc="dismiss_file_preview">
         <button v-if="previewSelection" type="button" class="mobile-preview-close" @click="dismiss_file_preview">{{ language === 'de_DE' ? 'Vorschau schließen' : 'Close preview' }} ×</button>
         <SelectionPreview v-if="previewSelection" :selection="previewSelection" :locale="language" :catalogue="collectionCatalogue" :blocked="busy || !preview_selection_current()" @download="download_preview_selection" @properties="open_preview_properties" />
         <section v-else class="selection-preview empty-selection" :aria-label="language === 'de_DE' ? 'Ausgewählte Figur' : 'Selected figure'">
@@ -292,11 +350,12 @@
         <el-button v-if="!availableBackupDrives.length" :disabled="busy || disconnecting || upload_diag_visible"
           @click="on_btn_refresh">{{ $t('workflow.refreshDrives') }}</el-button>
       </div>
-      <div class="workspace-actions"><el-button size="small" type="primary" @click="on_backup" :disabled="btn_disabled() || upload_diag_visible || backupReferenceLoading || (storeBackup && (storedBusy || !!storedHead || !!storedError))">{{ $t('tools.backup') }}</el-button><el-button size="small" @click="open_zip" :disabled="btn_disabled() || upload_diag_visible">{{ $t('workflow.zipTitle') }}</el-button><el-button size="small" @click="open_sync" :disabled="btn_disabled() || upload_diag_visible">{{ $t('info.syncOpen') }}</el-button></div>
-      <label><input type="checkbox" :checked="storeBackup" :disabled="busy || storedBusy" @change="toggle_stored_backup($event.target.checked)"> {{ $t('workflow.storeOption') }}</label>
+      <div class="workspace-actions"><el-button size="small" type="primary" @click="on_backup" :disabled="btn_disabled() || recoveryBackupBlocked || upload_diag_visible || backupReferenceLoading || (!deviceWriteBlocked && storeBackup && (storedBusy || !!storedHead || !!storedError))">{{ backupActionLabel }}</el-button><el-button size="small" @click="open_zip" :disabled="btn_disabled() || upload_diag_visible">{{ $t('workflow.zipTitle') }}</el-button><el-button size="small" @click="open_sync" :disabled="btn_disabled() || upload_diag_visible">{{ $t('info.syncOpen') }}</el-button></div>
+      <label><input type="checkbox" :checked="storeBackup" :disabled="deviceWriteBlocked || busy || storedBusy" @change="toggle_stored_backup($event.target.checked)"> {{ $t('workflow.storeOption') }}</label>
       <BackupExportOptions v-if="visitedWorkspaces.has('backup')" :locale="language" :busy="busy || storedBusy" :root-path="current_dir" :result="lastBackup" @options="set_backup_export_options" @loading="backupReferenceLoading = $event" />
+      <BackupLibrary v-if="visitedWorkspaces.has('backup')" :locale="language" :latest="lastBackup" :connected="connected" :blocked="deviceWriteBlocked || busy || upload_diag_visible || zipDialog || syncDialog" @prepare-restore="open_saved_backup" />
       <BackupComparison v-if="activeWorkspace === 'backup'" :locale="language" />
-      <div v-if="storeBackup" class="backup-resume">
+      <div v-if="storeBackup && !deviceWriteBlocked" class="backup-resume">
         <p>{{ $t('workflow.storeInfo') }}</p>
         <p v-if="persistStatus">{{ $t('workflow.' + persistStatus) }}</p>
         <p v-if="storedError" role="alert">{{ $t('workflow.' + storedError) }}</p>
@@ -309,7 +368,7 @@
         </template>
         <button type="button" @click="refresh_stored_backup()" :disabled="busy || storedBusy">{{ $t('workflow.storeRefresh') }}</button>
       </div>
-    <MigrationAssistant v-if="visitedWorkspaces.has('backup')" :connected="connected" :blocked="busy && !migrationBusy" :generation="sessionGeneration" :language="language" :get-session="migration_session" :confirm-restore="confirm_migration_restore" :confirm-format="confirm_migration_format" :confirm-initialize="confirm_migration_initialize" :confirm-restart="confirm_migration_restart" @busy="on_migration_busy" @restored="refresh_current" />
+    <MigrationAssistant ref="migrationAssistant" v-if="visitedWorkspaces.has('backup')" :connected="connected" :blocked="deviceWriteBlocked || busy && !migrationBusy" :generation="sessionGeneration" :language="language" :get-session="migration_session" :confirm-restore="confirm_migration_restore" :confirm-format="confirm_migration_format" :confirm-initialize="confirm_migration_initialize" :confirm-restart="confirm_migration_restart" @busy="on_migration_busy" @restored="refresh_current" />
       </div>
     </details>
     <details v-show="activeWorkspace === 'update'" class="workspace-panel" ref="updateWorkspace" id="update-workspace">
@@ -319,23 +378,44 @@
       <FirmwareBoardChoice v-if="visitedWorkspaces.has('update')" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language">
       <template #lcd>
       <CurrentLcdDownloads :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
-      <div class="tool-section">
-        <p>{{ language.startsWith('de') ? 'DE4.2 / App680 ist die finale LCD-Version. Das Gerät meldet 2.22.0-DE4.2-b2. Wenn diese Version bereits installiert ist, ist kein weiteres Flashen erforderlich.' : 'DE4.2 / App680 is the final LCD release. The device reports 2.22.0-DE4.2-b2. If this version is already installed, there is no need to flash it again.' }}</p>
+      <p><a href="?workspace=extras#versions-downloads" @click.prevent="open_versions_downloads">{{ language.startsWith('de') ? 'Versionen & Downloads' : 'Versions & downloads' }}</a></p>
+        <p><a :href="'dfu/web.html?package=de4.5-lcd-app' + (connected ? currentDfuReference : '')">{{ language.startsWith('de') ? 'DE4.5 / App717 im Updater öffnen' : 'Open DE4.5 / App717 in the updater' }}</a> · <a :href="language.startsWith('de') ? 'guide/index.html#app717' : 'guide/en.html#app717'">{{ language.startsWith('de') ? 'Änderungen und Anleitung' : 'Changes and instructions' }}</a></p>
+      <details class="tool-section"><summary>{{ language.startsWith('de') ? 'Archiv / Wiederherstellung' : 'Archive / recovery' }}</summary>
+        <h3>LCD DE4.4-t22 / App716 · {{ language.startsWith('de') ? 'Experimentelle Testfirmware' : 'Experimental test firmware' }}</h3>
+        <p>{{ language.startsWith('de') ? 'Nur für LCD mit PackedFS, Z21 und S112 7.3.0. Das signierte Paket aktualisiert die Anwendung. Bei einem Wechsel von SPIFFS zuerst die Dateien sichern und den Migrationsassistenten verwenden.' : 'For LCD with PackedFS, Z21 and S112 7.3.0. The signed package updates the application. When migrating from SPIFFS, back up your files first and use the migration assistant.' }}</p>
+        <p><a href="firmware/Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip" download>App716 · ZIP</a> · <a :href="'dfu/web.html?package=de4.4-t22-lcd-app-test' + (connected ? currentDfuReference : '')">{{ language.startsWith('de') ? 'App716 im Web-DFU öffnen' : 'Open App716 in Web DFU' }}</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.69.1/Allmiibo_LCD_App716_Quellcode.zip" download>{{ language.startsWith('de') ? 'Firmware-Quellen' : 'Firmware source' }}</a></p>
+        <p><a :href="archiveLinks.lcdKit" download>{{ language.startsWith('de') ? 'LCD DE3.89 / App662 · Prüfpaket (ZIP)' : 'LCD DE3.89 / App662 · test kit (ZIP)' }}</a> · <a :href="archiveLinks.testKit" download>{{ language.startsWith('de') ? 'OLED DE3.87 / App86 · Prüfpaket (ZIP)' : 'OLED DE3.87 / App86 · test kit (ZIP)' }}</a></p>
+        <p>DE4.4 / App707 · 2.22.0-DE4.4-t13</p>
+        <h3>LCD DE4.4-t14 / App708 · {{ language.startsWith('de') ? 'Testversion' : 'Test release' }}</h3>
+        <p>{{ language.startsWith('de') ? 'App708 ergänzt drei Schnellzugriffe, Recovery beim Start und zusätzliche Diagnosedaten. Für LCD mit PackedFS, Z21 und S112 7.3.0.' : 'App708 adds three quick links, recovery at startup and additional diagnostics. For LCD with PackedFS, Z21 and S112 7.3.0.' }}</p>
+        <p><a :href="lcdTestPackageUrl" download>{{ language.startsWith('de') ? 'App708 fürs Handy (ZIP)' : 'Download App708 for phone (ZIP)' }}</a> · <a :href="'dfu/web.html?package=de4.4-t14-lcd-app-test' + (connected ? currentDfuReference || '' : '')">{{ language.startsWith('de') ? 'App708 im Web-DFU öffnen' : 'Open App708 in Web DFU' }}</a></p>
+        <h3>LCD DE4.3-b7 / App688 · {{ language.startsWith('de') ? 'Testversion' : 'Test release' }}</h3>
+        <p>{{ language.startsWith('de') ? 'Beim Speichern prüft und kopiert App688 vorhandene Datensätze in einem Durchgang. Der Dateimanager überträgt kleine neue Dateien auf diesem Gerät in Gruppen von bis zu vier. Für LCD mit Packed LittleFS, Z21 und S112 7.3.0. Auf einem LCD dauerten zwei Uploads mit denselben 13 Dateien 10,033 und 9,276 Sekunden. Inhalt und Metadaten stimmten in beiden Läufen.' : 'When saving, App688 verifies and copies existing records in one pass. The file manager uploads small new files to this firmware in groups of up to four. For LCD devices with Packed LittleFS, Z21 and S112 7.3.0. On one LCD, two uploads of the same 13 files took 10.033 and 9.276 seconds. File content and metadata matched in both runs.' }}</p>
+        <p><a href="firmware/Allmiibo_LCD_DE4_3_b7_App688_NUR_APP_TEST.zip" download>{{ language.startsWith('de') ? 'App688 fürs Handy herunterladen (ZIP)' : 'Download App688 for your phone (ZIP)' }}</a> · <a :href="'dfu/web.html?package=de4.3-b7-lcd-app-test' + (connected ? currentDfuReference || '' : '')">{{ language.startsWith('de') ? 'App688 im Web-DFU öffnen' : 'Open App688 in Web DFU' }}</a></p>
+        <h3>LCD DE4.3-b4 / App685 · {{ language.startsWith('de') ? 'Testversion' : 'Test release' }}</h3>
+        <p>{{ language.startsWith('de') ? 'Die LCD-App berechnet beim Schreiben beide Prüfsummen in einem Durchgang und behält die vollständige Ordnerprüfung bei. Für LCD mit Packed LittleFS, Z21 und S112 7.3.0. Auf einem LCD wurden 13 Dateien in 10,31 Sekunden geschrieben. Inhalt und Metadaten stimmten, der kleinste gemeldete freie Stack betrug 3.376 Byte.' : 'This LCD app calculates both checksums in one pass when writing and keeps the full directory check. For LCD devices with Packed LittleFS, Z21 and S112 7.3.0. On one LCD, 13 files uploaded in 10.31 seconds. File content and metadata matched, with a reported stack low-water mark of 3,376 bytes free.' }}</p>
+        <p><a href="firmware/Allmiibo_LCD_DE4_3_b4_App685_NUR_APP_TEST.zip" download>{{ language.startsWith('de') ? 'App685 fürs Handy herunterladen (ZIP)' : 'Download App685 for your phone (ZIP)' }}</a> · <a :href="'dfu/web.html?package=de4.3-b4-lcd-app-test' + (connected ? currentDfuReference || '' : '')">{{ language.startsWith('de') ? 'App685 im Web-DFU öffnen' : 'Open App685 in Web DFU' }}</a></p>
+        <h3>LCD DE4.3-b3 / App684 · {{ language.startsWith('de') ? 'Öffentliche Testversion' : 'Public test release' }}</h3>
+        <p>{{ language.startsWith('de') ? 'Diese signierte LCD-App für Z21 und S112 7.3.0 fasst Schreibvorgänge im Dateispeicher zusammen. Der Dateimanager überträgt bis zu vier kleine Dateien gemeinsam. Auf einem LCD wurden das Update und ein kurzer Upload samt Dateiinhalt und Metadaten geprüft.' : 'This signed LCD app for Z21 and S112 7.3.0 groups writes to file storage. The file manager transfers up to four small files together. An update and a short upload, including file contents and metadata, were verified on one LCD.' }}</p>
+        <p><a href="firmware/Allmiibo_LCD_DE4_3_b3_App684_NUR_APP_TEST.zip" download>{{ language.startsWith('de') ? 'App684 fürs Handy herunterladen (ZIP)' : 'Download App684 for your phone (ZIP)' }}</a> · <a :href="'dfu/web.html?package=de4.3-b3-lcd-app-test' + (connected ? currentDfuReference || '' : '')">{{ language.startsWith('de') ? 'App684 im Web-DFU öffnen' : 'Open App684 in Web DFU' }}</a></p>
+        <h3>LCD DE4.3-b2 / App683 · {{ language.startsWith('de') ? 'Öffentliche Testversion' : 'Public test release' }}</h3>
+        <p>{{ language.startsWith('de') ? 'Frühere Testversion für LCD mit Z21 und S112 7.3.0. Ein kurzer Upload und das Fortsetzen nach einem Bluetooth-Abbruch wurden am LCD geprüft.' : 'Earlier test release for LCD with Z21 and S112 7.3.0. A short upload and resuming after a Bluetooth disconnect were checked on one LCD.' }}</p>
+        <p><a href="firmware/Allmiibo_LCD_DE4_3_b2_App683_NUR_APP_TEST.zip" download>{{ language.startsWith('de') ? 'App683 fürs Handy herunterladen (ZIP)' : 'Download App683 for your phone (ZIP)' }}</a> · <a :href="'dfu/web.html?package=de4.3-b2-lcd-app-test' + (connected ? currentDfuReference || '' : '')">{{ language.startsWith('de') ? 'App683 im Web-DFU öffnen' : 'Open App683 in Web DFU' }}</a></p>
         <h3>LCD DE4.2-b1 / App679 · Beta</h3>
         <p>{{ language.startsWith('de') ? 'App679 unterstützt den Gruppen-Upload kleiner Dateien ebenfalls. Das App-Update setzt Z21 und S112 7.3.0 voraus.' : 'App679 also supports grouped small-file uploads. The app update requires Z21 and S112 7.3.0.' }}</p>
-        <p><a :href="archiveLinks.transferBeta" download>{{ language.startsWith('de') ? 'App679 fürs Handy herunterladen (ZIP)' : 'Download App679 for your phone (ZIP)' }}</a> · <a :href="'dfu/web.html?package=de4.2-b1-lcd-app-test' + (connected ? lastDfuReference || '' : '')">{{ language.startsWith('de') ? 'App679 im Web-DFU öffnen' : 'Open App679 in Web DFU' }}</a></p>
-      </div>
+        <p><a :href="archiveLinks.transferBeta" download>{{ language.startsWith('de') ? 'App679 fürs Handy herunterladen (ZIP)' : 'Download App679 for your phone (ZIP)' }}</a> · <a :href="'dfu/web.html?package=de4.2-b1-lcd-app-test' + (connected ? currentDfuReference || '' : '')">{{ language.startsWith('de') ? 'App679 im Web-DFU öffnen' : 'Open App679 in Web DFU' }}</a></p>
+      </details>
       <p class="workspace-description">{{ $t('workflow.updateScope') }}</p>
       <a class="guide-link" :href="guideUrl + '#flash'" target="_blank" rel="noopener noreferrer">{{ $t('workflow.flashGuide') }}</a>
       <div class="update-steps"><div><span aria-hidden="true">1</span><p>{{ $t('workflow.updateStepDevice') }}</p><el-button type="info" size="small" @click="on_btn_enter_dfu"
-              :disabled="!connected || busy">{{ $t('menu.enterdfu') }}</el-button></div>
+              :disabled="!connected || busy || deviceWriteBlocked">{{ $t('menu.enterdfu') }}</el-button></div>
       <div><span aria-hidden="true">2</span><p>{{ $t('workflow.updateStepPage') }}</p><a class="dfu-page-link" :href="dfuPageUrl" target="_blank" rel="noopener noreferrer">{{ $t('menu.dfupage') }} <span aria-hidden="true">↗</span></a></div></div>
-      <UpdateCheck :session="{ connected, firmwareVersion, bootState, dfuReference: lastDfuReference }" :boot="bootInfo" :locale="language" />
+      <UpdateCheck :session="{ connected, firmwareVersion, bootState, dfuReference: currentDfuReference, recoveryLocked: deviceWriteBlocked }" :boot="bootInfo" :locale="language" />
       <div class="info-actions"><button type="button" @click="refresh_boot_info" :disabled="!connected || busy || upload_diag_visible">{{ $t('workflow.updateRead') }}</button><button type="button" @click="show_device_panel">{{ $t('workflow.deviceDetails') }}</button></div>
       </template>
       <template #oled-controls>
         <p>{{ $t('workflow.updateStepDevice') }}</p>
-        <el-button type="info" size="small" @click="on_btn_enter_dfu" :disabled="!connected || busy">{{ $t('menu.enterdfu') }}</el-button>
+        <el-button type="info" size="small" @click="on_btn_enter_dfu" :disabled="!connected || busy || deviceWriteBlocked">{{ $t('menu.enterdfu') }}</el-button>
       </template>
       </FirmwareBoardChoice>
       </div>
@@ -351,6 +431,10 @@
         <small id="device-nickname-hint">{{ $t('info.nicknameHint') }}</small>
         <p v-if="nicknameStatus" role="status">{{ $t('info.' + nicknameStatus) }}</p>
       </form>
+      <InterruptedTransferCapture v-if="visitedWorkspaces.has('device')" :connected="connected" :firmware-version="firmwareVersion" :generation="sessionGeneration" :locale="language" :blocked="busy && !interruptedCaptureBusy || connecting || disconnecting || upload_diag_visible || diagnosticsBusy || diagnosticsDialog || syncDialog || zipDialog || meta_diag_visible || remoteActive || streamActive" :read-capture="read_interrupted_transfer" @export="open_interrupted_capture_report" @unsaved="captureUnsaved = $event" @stored="evidenceRevision++" />
+      <button type="button" @click="show_workspace('transfer')">{{ language.startsWith('de') ? 'Übertragungsaufträge und Belege öffnen' : 'Open transfer jobs and evidence' }}</button>
+      <p v-if="evidenceWriteWarning" role="status">{{ evidenceWriteWarning }}</p>
+      <div v-if="unsavedUploadOutcome"><button type="button" @click="persist_upload_outcome()">{{ language.startsWith('de') ? 'Auftragsbeleg lokal sichern' : 'Save job evidence locally' }}</button><button type="button" @click="export_pending_outcome">{{ language.startsWith('de') ? 'Auftragsbeleg exportieren' : 'Export job evidence' }}</button></div>
       <DiagnosticOverview v-if="visitedWorkspaces.has('device')" :connected="connected" :firmware-version="firmwareVersion" :blocked="busy && !fullDiagnosticBusy || upload_diag_visible || diagnosticsBusy" :loading="fullDiagnosticBusy" :snapshot="fullDiagnosticSnapshot" :progress="fullDiagnosticProgress" :read-clock="readClock" :interrupted="fullDiagnosticInterrupted" :locale="language" @read="read_all_diagnostics" @export="save_diagnostics" />
       <LcdTestPanel v-if="visitedWorkspaces.has('device') && lcdTestSupported" :connected="connected" :firmware-version="firmwareVersion" :generation="sessionGeneration" :locale="language" :blocked="busy && !bleTestBusy || upload_diag_visible || diagnosticsBusy || disconnecting" :read-diagnostics="read_ble_test_diagnostics" :set-extension="set_ble_test_extension" :run-storage-test="run_lcd_storage_test" :run-read-comparison="run_lcd_read_comparison" @busy="bleTestBusy = $event" @export="open_lcd_test_report" />
       <details class="guided-check-panel" @toggle="guidedCheckOpened ||= $event.target.open">
@@ -379,6 +463,16 @@
         <div><dt>{{ $t('info.received') }}</dt><dd>{{ format_size(transportInfo?.rxBytes || 0) }}</dd></div>
       </dl>
       <p class="backup-hint">{{ $t('info.capacityHint') }}</p>
+      <DriveRequestObservations v-if="visitedWorkspaces.has('device')" :connected="connected" :locale="language" :counts="transportInfo?.driveSpaceObservations" />
+      <details class="guided-check-panel">
+        <summary>{{ language.startsWith('de') ? 'Kleiner Uploadvergleich' : 'Small upload comparison' }}</summary>
+        <label for="upload-group-policy">{{ language.startsWith('de') ? 'Gruppen bei Ordneruploads' : 'Groups in folder uploads' }}</label>
+        <select id="upload-group-policy" :value="uploadGroupPolicy" @change="set_group_upload_policy($event.target.value)" :disabled="busy || upload_diag_visible || diagnosticsBusy">
+          <option value="auto">{{ language.startsWith('de') ? 'Automatisch (Standard)' : 'Automatic (default)' }}</option>
+          <option value="disabled">{{ language.startsWith('de') ? 'Gruppen aus · nur für Vergleich' : 'Groups off · comparison only' }}</option>
+        </select>
+        <p>{{ language.startsWith('de') ? 'Gilt nur für diese geöffnete Seite. Automatisch nutzt Gruppen erst nach Geräte- und Fähigkeitsprüfung. Ausschalten ändert keine Geräteeinstellung und keine Inhaltsprüfung.' : 'Applies only to this open page. Automatic uses groups only after device and capability checks. Turning groups off changes no device setting or content verification.' }}</p>
+      </details>
       <div class="drive-info" v-for="drive in driveInfo" :key="drive.label">
         <strong>{{ drive.label }}:</strong>
         <span v-if="drive.status === 0">{{ $t('drive.free', { free: format_size(drive.freeBytes), total: format_size(drive.totalBytes) }) }}</span>
@@ -441,11 +535,14 @@
         <p v-else-if="powerState === 'failed'" class="notice error" role="status">{{ $t('workflow.powerFailed') }}</p>
         <dl v-if="powerInfo" class="device-grid">
           <div><dt>{{ $t('workflow.powerReset') }}</dt><dd>{{ format_hex(powerInfo.resetReasonRaw) }}</dd></div>
-          <div><dt>{{ $t('workflow.powerVoltage') }}</dt><dd>{{ format_battery_voltage(powerInfo.batteryMillivolts) }}</dd></div>
+          <div><dt>{{ powerPresentation.voltageLabel }}</dt><dd>{{ format_battery_voltage(powerInfo.batteryMillivolts) }}</dd></div>
           <div><dt>{{ $t('workflow.powerMode') }}</dt><dd>{{ $t(!powerInfo.sampleCollected ? 'info.unknown' : powerInfo.lipoMode ? 'workflow.powerLipo' : 'workflow.powerOther') }}</dd></div>
           <div><dt>{{ $t('workflow.powerCharging') }}</dt><dd>{{ $t(!powerInfo.voltageValid || !powerInfo.lipoMode ? 'info.unknown' : powerInfo.chargingActive ? 'workflow.powerActive' : 'workflow.powerInactive') }}</dd></div>
-          <div><dt>{{ $t('workflow.powerSleep') }}</dt><dd>{{ powerInfo.sampleCollected ? powerInfo.configuredSleepSeconds + ' s' : $t('info.unknown') }}</dd></div>
+          <div><dt>{{ powerPresentation.sleepLabel }}</dt><dd>{{ powerInfo.sampleCollected ? powerInfo.configuredSleepSeconds + ' s' : $t('info.unknown') }}</dd></div>
+          <div><dt>{{ language.startsWith('de') ? 'Herkunft der Einstellungen' : 'Settings origin' }}</dt><dd>{{ powerPresentation.settingsLabel }}</dd></div>
         </dl>
+        <p v-if="powerInfo" class="backup-hint">{{ powerPresentation.note }}</p>
+        <p v-if="powerInfo" class="backup-hint">{{ power_freshness_text() }}</p>
         <p class="backup-hint">{{ $t('workflow.powerLimits') }}</p>
       </section>
       <p class="backup-hint">{{ $t('info.privacy') }}</p>
@@ -464,11 +561,11 @@
     <div id="figure-catalogue"><CataloguePanel v-if="catalogueOpen" :catalogue="collectionCatalogue" :collection-report="cataloguePresenceReport" :collection-stale="collectionStale" :collection-historical="catalogueObservationHistorical" :collection-observed-at="catalogueObservationAt" :blocked="collectionBusy" :open-import="open_figure_import" @select-entry="collectionSelected = $event" /></div>
     </section>
     </div></div>
-    <el-dialog :title="$t('info.diagnosticPreviewTitle')" v-model="diagnosticsDialog" width="min(800px, 94vw)" :close-on-click-modal="!diagnosticsBusy" :close-on-press-escape="!diagnosticsBusy" :show-close="!diagnosticsBusy">
+    <el-dialog :title="$t(diagnosticsContainsFiles ? 'info.capturePreviewTitle' : 'info.diagnosticPreviewTitle')" v-model="diagnosticsDialog" width="min(800px, 94vw)" :close-on-click-modal="!diagnosticsBusy" :close-on-press-escape="!diagnosticsBusy" :show-close="!diagnosticsBusy">
       <p class="diagnostic-export-hint">{{ $t('info.diagnosticPreviewHint') }}</p>
-      <p class="backup-hint">{{ $t('info.privacy') }}</p>
+      <p class="backup-hint">{{ $t(diagnosticsContainsFiles ? 'info.capturePrivacy' : 'info.privacy') }}</p>
       <p class="property-filename">{{ diagnosticsFilename }}</p>
-      <label class="diagnostic-json-label" for="diagnostic-json">{{ $t('info.diagnosticJsonContent') }}</label>
+      <label class="diagnostic-json-label" for="diagnostic-json">{{ $t(diagnosticsContainsFiles ? 'info.captureJsonContent' : 'info.diagnosticJsonContent') }}</label>
       <textarea id="diagnostic-json" ref="diagnosticsText" class="diagnostic-json" readonly spellcheck="false" rows="12" :value="diagnosticsJson"></textarea>
       <p v-if="!nativeDiagnosticSaveAvailable" class="backup-hint">{{ $t('info.diagnosticPickerUnavailable') }}</p>
       <p class="diagnostic-export-status" role="status" aria-live="polite">{{ $t(diagnosticsStatus) }}</p>
@@ -490,7 +587,7 @@
         <p v-if="figureInfoState === 'reading'" role="status">{{ $t('info.figureReading') }}</p>
         <p v-if="figureInfoState === 'failed'" role="alert">{{ $t('info.figureReadFailed') }}</p>
       </section>
-      <FigureDetails v-if="meta_diag_visible && meta_form.row && meta_form.row.type === 'REG'" :key="meta_form.path + ':' + (figureInspection ? 'file' : 'metadata')" :metadata="figureInspection ? null : meta_form.amiibo" :id="figureInspection?.id || null" :inspection="figureInspection" :source="figureInspection ? 'local' : 'metadata'" :catalogue="collectionCatalogue" />
+      <FigureDetails v-if="meta_diag_visible && meta_form.row && meta_form.row.type === 'REG'" :key="meta_form.path + ':' + (figureInspection ? 'file' : 'metadata')" :metadata="figureInspection ? null : meta_form.amiibo" :id="figureInspection?.id || null" :inspection="figureInspection" :source="figureInspection ? 'local' : 'metadata'" :catalogue="collectionCatalogue" :firmware-version="firmwareVersion" />
       <details class="property-edit"><summary>{{ $t('info.editProperties') }}</summary>
       <el-form ref="form" :model="meta_form" label-width="80px" :disabled="mutating">
         <el-form-item :label="$t('properties.remark')">
@@ -505,7 +602,7 @@
       </details>
       <template #footer>
         <el-button :disabled="mutating" @click="meta_diag_visible = false">{{ $t('info.closeProperties') }}</el-button>
-        <el-button type="primary" :loading="mutating" :disabled="!connected || busy || !metadataNote.valid" @click="on_diag_meta_close">{{ $t('info.saveProperties') }}</el-button>
+        <el-button type="primary" :loading="mutating" :disabled="!connected || busy || deviceWriteBlocked || !metadataNote.valid" @click="on_diag_meta_close">{{ $t('info.saveProperties') }}</el-button>
       </template>
     </el-dialog>
 
@@ -528,17 +625,19 @@
         </label></div>
         <div class="sync-pages"><button type="button" @click="zipPage--" :disabled="busy || zipPage<=1">{{ $t('tools.previous') }}</button>
           <span>{{ $t('tools.page',{page:zipPage,total:zipPageCount}) }}</span><button type="button" @click="zipPage++" :disabled="busy || zipPage>=zipPageCount">{{ $t('tools.next') }}</button></div>
-        <el-button type="primary" @click="run_zip" :disabled="!connected || busy || !zipSelected.length">{{ $t('info.syncRun',{count:zipSelected.length}) }}</el-button>
+        <el-button type="primary" @click="run_zip" :disabled="!connected || busy || deviceWriteBlocked || !zipSelected.length">{{ $t('info.syncRun',{count:zipSelected.length}) }}</el-button>
       </section>
       <TransferStatus v-if="transfer" :transfer="transfer" :stats="transferStats" :format-size="format_size" :can-cancel="true" :cancelling="transferCancelling" @cancel="cancel_transfer" />
       <p v-if="zipStatus" role="status">{{ zipStatus }}</p><el-button v-if="zipBusy" :disabled="workflowCancelling" @click="cancel_transfer">{{ $t('tools.cancel') }}</el-button>
     </el-dialog>
-    <el-dialog :title="$t('info.syncOpen')" v-model="syncDialog" width="min(780px, 94vw)" :before-close="close_sync">
+    <el-dialog class="sync-dialog-compact" :title="$t('info.syncOpen')" v-model="syncDialog" width="min(780px, 94vw)" :before-close="close_sync">
       <p>{{ $t('info.syncNotice') }}</p>
       <p>{{ syncRoot }}</p>
       <p v-if="syncFolderName">{{ $t(syncFolderContents ? 'info.syncContentsHint' : 'info.syncUploadFolderHint', {folder: syncFolderName}) }}</p>
-      <label class="sync-picker">{{ $t('info.syncFiles') }} <input type="file" multiple :disabled="busy" @change="on_sync_files"></label>
-      <label class="sync-picker">{{ $t('info.syncFolder') }} <input type="file" webkitdirectory multiple :disabled="busy" @change="on_sync_files($event, true)"></label>
+      <div class="sync-picker-grid">
+        <label class="sync-picker sync-pick-action" :class="{ 'pick-disabled': busy }"><span>{{ $t('info.syncFiles') }}</span><input type="file" multiple :disabled="busy" @change="on_sync_files" :aria-label="$t('info.syncFiles')"></label>
+        <label class="sync-picker sync-pick-action" :class="{ 'pick-disabled': busy }"><span>{{ $t('info.syncFolder') }}</span><input type="file" webkitdirectory multiple :disabled="busy" @change="on_sync_files($event, true)" :aria-label="$t('info.syncFolder')"></label>
+      </div>
       <UploadNameReview v-if="syncNames" ref="uploadNameReview" :key="syncNameSerial" :review="syncNames"
         :locale="language" :busy="busy" @edit="edit_sync_name" />
       <p v-if="syncFolderContents && syncNames?.adjusted">{{ language === 'de_DE' ? 'Für umbenannte oder übersprungene Einträge wird kein neuer Vergleichsstand gespeichert. Eine frühere Vergleichsdatei kann weiterhin die Zielpfade prüfen.' : 'Renaming or skipping entries disables saving a new comparison reference. An existing reference can still check the destination paths.' }}</p>
@@ -547,9 +646,30 @@
         <span v-if="syncHistoryName">{{ syncHistoryName }} <button type="button" :disabled="busy" @click="on_sync_history(null)">{{ $t('info.historyClear') }}</button></span>
         <p>{{ $t('info.historyHint') }}</p>
       </div>
-      <p>{{ $t('info.syncSelectedFiles', { count: syncFileCount }) }}</p>
-      <el-button @click="build_sync_plan" :disabled="!connected || busy || !syncFileCount || !!syncNames?.problems">{{ $t('info.syncCompare') }}</el-button>
+      <div class="sync-compare-actions">
+      <p class="sync-selection-count" aria-live="polite">{{ $t('info.syncSelectedFiles', { count: syncFileCount }) }}</p>
+        <el-button @click="build_sync_plan(false)" :disabled="!connected || busy || !syncFileCount || !!syncNames?.problems">{{ $t('info.syncCompare') }}</el-button>
+        <el-button type="primary" v-if="!syncFolderContents && !syncHistoryName" @click="build_sync_plan(true)" :disabled="!connected || busy || !syncFileCount || !!syncNames?.problems">{{ language.startsWith('de') ? 'Schnellvergleich (nur Auswahl)' : 'Quick comparison (selection only)' }}</el-button>
+      </div>
+      <details v-if="syncRoot.startsWith('E:/')" class="backup-resume">
+        <summary>{{ language === 'de_DE' ? 'Uploadentwurf lokal speichern' : 'Keep upload draft locally' }}</summary>
+        <p>{{ language === 'de_DE' ? 'Optional: speichert die ausgewählten Dateien in diesem Browser unter derselben Webadresse (max. 2 MiB). Nach Neustart erneut vergleichen; keine automatische Übertragung oder Wiederherstellung alter Schreibbestätigungen. Browserdaten können gelöscht werden.' : 'Optional: stores selected files in this browser at the same web address (max. 2 MiB). Compare again after restart; no automatic upload or reuse of old write receipts. Browser data can be removed.' }}</p>
+        <button type="button" :disabled="!connected || busy || !syncFileCount || !!syncNames?.problems || !!syncHistoryName || !!syncResume" @click="save_sync_draft">{{ language === 'de_DE' ? 'Auswahl merken' : 'Save selection' }}</button>
+        <button type="button" :disabled="!connected || busy || !!syncResume" @click="load_sync_draft">{{ language === 'de_DE' ? 'Auswahl laden' : 'Load selection' }}</button>
+        <button type="button" :disabled="busy" @click="delete_sync_draft">{{ language === 'de_DE' ? 'Entwurf löschen' : 'Delete draft' }}</button>
+      </details>
+      <details v-if="syncRoot.startsWith('E:/')" class="backup-resume" aria-labelledby="upload-jobs-heading">
+        <summary id="upload-jobs-heading">{{ language.startsWith('de') ? 'Gespeicherte Uploadaufträge' : 'Saved upload jobs' }}</summary>
+        <p>{{ language.startsWith('de') ? 'Bis zu acht Auswahlen für später aufbewahren. Jeden Auftrag nach dem Laden mit dem aktuellen Gerät vergleichen und ausdrücklich starten.' : 'Keep up to eight selections for later. Compare each loaded job with the current device and start it explicitly.' }}</p>
+        <label>{{ language.startsWith('de') ? 'Auftragsname (optional)' : 'Job name (optional)' }} <input v-model="syncJobName" type="text" maxlength="80" :disabled="busy"></label>
+        <button type="button" :disabled="!connected || busy || !syncFileCount || !!syncNames?.problems || !!syncHistoryName || !!syncResume" @click="save_sync_job">{{ language.startsWith('de') ? 'Auswahl als Auftrag speichern' : 'Save selection as a job' }}</button>
+        <UploadJobQueue v-if="syncDialog" :locale="language" :blocked="busy || !!syncResume" :binding="syncDraftBinding" :refresh-key="syncJobRefresh" @load-selection="load_sync_job" />
+      </details>
+      <button v-if="syncDraftBusy" type="button" @click="cancel_sync_draft">{{ language === 'de_DE' ? 'Abbrechen' : 'Cancel' }}</button>
+      <p v-if="syncDraftStatus" role="status">{{ syncDraftStatus }}</p>
       <section v-if="syncPlan" class="sync-plan">
+        <p v-if="syncComparison" class="sync-measurement" role="status"><strong>{{ syncComparison.mode==='selection' ? (language.startsWith('de') ? 'Schnellvergleich' : 'Quick comparison') : (language.startsWith('de') ? 'Vollständiger Vergleich' : 'Full comparison') }} · {{ new Intl.NumberFormat(language.startsWith('de') ? 'de-DE' : 'en-GB', {minimumFractionDigits:3, maximumFractionDigits:3}).format(syncComparison.elapsedMs/1000) }} s</strong><span>{{ syncComparison.files }} {{ language.startsWith('de') ? 'Dateien' : 'files' }} · {{ syncComparison.operations.readDirectory }} {{ language.startsWith('de') ? (syncComparison.operations.readDirectory===1 ? 'Verzeichnisabfrage' : 'Verzeichnisabfragen') : (syncComparison.operations.readDirectory===1 ? 'directory call' : 'directory calls') }} · {{ syncComparison.operations.readFileDigest + syncComparison.operations.readFileDigestsBatch }} {{ language.startsWith('de') ? 'Hash-Abfragen' : 'hash calls' }}</span></p>
+        <p v-if="syncPreviewPartial" role="status">{{ language.startsWith('de') ? 'Nur ausgewählte Zielpfade geprüft. Andere Gerätedateien werden hier nicht aufgelistet. Der vollständige Vergleich bleibt verfügbar.' : 'Only selected destination paths checked. Other device files are not listed here. Full comparison remains available.' }}</p>
         <div class="sync-filter" role="group" :aria-label="$t('info.syncShow')">
           <button v-for="(count, key) in syncCounts" :key="key" type="button" :aria-pressed="syncFilter === key"
             @click="syncFilter = key; syncPage = 1">{{ $t('info.compare_' + key) }} ({{ count }})</button>
@@ -558,7 +678,7 @@
         <div class="sync-entries" v-memo="[syncPagedEntries, syncSelected, busy, connected, language]">
           <div v-for="entry in syncPagedEntries" :key="entry.targetPath" class="sync-entry">
             <label><input v-if="entry.status === 'add' || entry.status === 'change'" type="checkbox" :value="entry.targetPath" v-model="syncSelected" :disabled="busy">
-              <span>{{ $t('info.compare_' + entry.comparison) }} · {{ entry.relativePath }}</span>
+              <span class="sync-entry-text"><small class="sync-entry-state">{{ $t('info.compare_' + entry.comparison) }}</small><span class="sync-entry-name">{{ entry.relativePath }}</span></span>
               <small v-if="entry.history">{{ $t('info.history_' + entry.history) }}</small>
             </label>
             <button v-if="entry.status === 'deviceOnly' || (entry.expected && ['change','conflict'].includes(entry.comparison))" type="button" :disabled="busy || !connected" @click="download_sync_entry(entry.targetPath)">{{ $t('info.syncSaveDevice') }}</button>
@@ -570,10 +690,11 @@
         <div class="sync-pages"><button type="button" @click="syncPage--" :disabled="busy || syncPage <= 1">{{ $t('tools.previous') }}</button>
           <span>{{ $t('tools.page', {page:syncPage,total:syncPageCount}) }}</span>
           <button type="button" @click="syncPage++" :disabled="busy || syncPage >= syncPageCount">{{ $t('tools.next') }}</button></div>
-        <el-button type="primary" @click="run_sync()" :disabled="!connected || busy || !syncSelected.length">{{ $t('info.syncRun', { count: syncSelected.length }) }}</el-button>
+        <label v-if="syncRoot.startsWith('E:/')"><input type="checkbox" v-model="syncAuditAfter" :disabled="busy"> {{ language.startsWith('de') ? 'Neue Dateien nach dem Schreiben unabhängig prüfen (SHA-256 + Raw128; dauert länger)' : 'Independently verify new files after writing (SHA-256 + Raw128; takes longer)' }}</label>
+        <el-button type="primary" @click="run_sync()" :disabled="!connected || busy || deviceWriteBlocked || !syncSelected.length">{{ $t('info.syncRun', { count: syncSelected.length }) }}</el-button>
         <div v-if="syncNewFolderTarget">
           <p>{{ $t('info.directFolderHint') }}</p>
-          <el-button @click="run_sync(true)" :disabled="!connected || busy">{{ $t('info.directFolderAction') }}</el-button>
+          <el-button @click="run_sync(true)" :disabled="!connected || busy || deviceWriteBlocked">{{ $t('info.directFolderAction') }}</el-button>
         </div>
       </section>
       <TransferStatus v-if="transfer" :transfer="transfer" :stats="transferStats" :format-size="format_size" :can-cancel="true" :cancelling="transferCancelling" @cancel="cancel_transfer" />
@@ -592,22 +713,13 @@
         <h3>{{ uploadHub.files }}</h3>
 <TransferStatus v-if="transfer" :transfer="transfer" :stats="transferStats" :format-size="format_size" :can-cancel="true" :cancelling="transferCancelling" @cancel="cancel_transfer" />
               <p>{{ $t('tools.uploadNotice') }}</p>
-        <el-checkbox v-model="safeUploads" :disabled="pendingUploads > 0">{{ $t('info.safeUploads') }}</el-checkbox>
-        <p v-if="safeUploads">{{ $t('info.safeUploadHint') }}</p><p v-else-if="replaceUploads">{{ $t('info.directUploadWarning') }}</p>
-        <el-checkbox :model-value="safeUploads || verifyUploads" :disabled="safeUploads || pendingUploads > 0" @update:model-value="verifyUploads = $event">{{ $t('tools.verify') }}</el-checkbox>
-        <el-checkbox v-model="replaceUploads" :disabled="pendingUploads > 0">{{ $t('tools.replace') }}</el-checkbox>
-        <el-upload ref="upload" class="upload-demo" drag action="#" multiple
-          :http-request="on_upload_request" :on-error="on_upload_error" :disabled="!connected || enteringDfu || cancellingUploads || backingUp || dialogPending" :before-remove="before_upload_remove">
+        <div class="upload-dropzone" @dragover.prevent @drop.stop.prevent="on_upload_drop" :aria-busy="uploadDropBusy">
           <span class="upload-symbol" aria-hidden="true">↑</span>
-          <div class="el-upload__text">{{ $t('upload.drag') }} <em>{{ $t('upload.click') }}</em></div>
-          <template #tip><div class="el-upload__tip">
-            <ul>
-              <li>{{ $t('upload.fileSizeLimit') }}</li>
-              <li>{{ $t('upload.maxsize') }}</li>
-              <li>{{ $t('upload.maxname') }}</li>
-            </ul>
-          </div></template>
-        </el-upload>
+          <p>{{ uploadHub.drop }}</p>
+          <p v-if="uploadDropBusy" role="status">{{ uploadHub.scanning }}</p>
+        <label class="upload-choice">{{ uploadHub.chooseFiles }}<input type="file" multiple :disabled="deviceWriteBlocked || busy || !connected || enteringDfu" @change="on_upload_folder_choice"></label>
+        <p class="upload-dropzone-hint">{{ language.startsWith('de') ? 'Auch einzelne Dateien öffnen zuerst die Namens- und Übertragungsvorschau. Vor dem Start wird das vollständige Sollmanifest lokal gespeichert.' : 'Individual files also open the name and transfer preview first. The complete expected manifest is stored locally before writing starts.' }}</p>
+        </div>
       </div>
       <template #footer>
         <span role="status" aria-live="polite">{{ pendingUploads ? uploadHub.queued + ': ' + pendingUploads : fastUploadStatus || uploadHub.idle }}</span>
@@ -616,11 +728,8 @@
     </el-dialog>
 
   <footer class="source-footer">
-    <a href="https://github.com/bluecyber81/pixl.js/tree/web3.67.1" target="_blank" rel="noopener noreferrer">{{ language.startsWith('de') ? 'Quellcode 3.67.1' : '3.67.1 source code' }}</a>
-    <a :href="archiveLinks.portable" download target="_blank" rel="noopener noreferrer">{{ language.startsWith('de') ? 'Windows 3.67.1 (ZIP)' : 'Windows 3.67.1 (ZIP)' }}</a>
-    <a :href="archiveLinks.source" download target="_blank" rel="noopener noreferrer">{{ language.startsWith('de') ? 'Quellcode 3.67.1 (ZIP)' : '3.67.1 source code (ZIP)' }}</a>
-    <a :href="archiveLinks.lcdKit" download target="_blank" rel="noopener noreferrer">{{ language.startsWith('de') ? 'Archiv: LCD DE3.89 / App662 · Prüfpaket (ZIP)' : 'Archive: LCD DE3.89 / App662 · test kit (ZIP)' }}</a>
-    <a :href="archiveLinks.testKit" download target="_blank" rel="noopener noreferrer">{{ language.startsWith('de') ? 'OLED DE3.87 / App86 · Prüfpaket (ZIP)' : 'OLED DE3.87 / App86 · test kit (ZIP)' }}</a>
+    <a :href="handoffGuideUrl" target="_blank" rel="noopener noreferrer">{{ browserVersionLabel }} · {{ language.startsWith('de') ? 'Versionshinweise' : 'Release notes' }}</a>
+    <a href="?workspace=extras#versions-downloads" @click.prevent="open_versions_downloads">{{ language.startsWith('de') ? 'Versionen & Downloads' : 'Versions & downloads' }}</a>
     <a :href="licensesUrl" target="_blank" rel="noopener noreferrer">{{ language.startsWith('de') ? 'Quellen & Lizenzen' : 'Source & licenses' }}</a>
   </footer>
   </main></el-config-provider>
@@ -630,34 +739,49 @@
 
 <script>
 import DeviceStorageCard from "./components/DeviceStorageCard.vue"
+import { colorStudioLabels } from "./i18n/color-studio.js"
 import { deviceNicknameStorageKey, normalizeDeviceNickname } from "./lib/device-nickname.js"
 import { storageUsage, storageAmount } from "./lib/device-storage-display.js"
+import { getWebBuildIdentity } from "./lib/web-build-identity.js"
+import { supportsStorageRecoveryDiagnostics, requireRecoveryBackup, recoveryMessage } from "./lib/storage-recovery.js"
 import { defineRecoverableAsyncComponent as defineAsyncComponent } from './lib/recoverable-async-component.js'
+import { nextModeStep, fileTransportBusy } from './lib/bluetooth-mode-switch.js'
 import * as pixl from "./lib/pixl.ble"
 import { sharedEventDispatcher } from "./lib/event"
 import * as proto from "./lib/pixl.proto"
 import { classifyRenameListing } from './lib/rename-confirmation.js'
-import { getElementLocale } from "./i18n"
+import { getElementLocale,prepareLanguage } from "./i18n"
+import { diagnosticBuildIdentity } from './lib/firmware-build-reference.js'
+import { createPowerFreshnessObserver,powerFreshnessText } from './lib/power-sample-freshness.js'
 import { filterRows, joinDevicePath, sha256, saveBlob, saveBlobWithPicker } from "./lib/browser-tools.js"
 import { loadBackupTools, loadBackupZip, previewZipImport, executeZipImport } from "./lib/file-workflows.js"
 import { readTimeEstimate, formatReadDuration } from "./lib/read-time-estimate.js"
 import { formatBatteryVoltage, normalizePowerDiagnostics } from "./lib/power-diagnostics.js"
+import { derivePowerProvenance, powerProvenancePresentation } from "./lib/power-provenance.js"
 import { normalizeBootDiagnostics, formatHexWord } from "./lib/boot-diagnostics.js"
-import { normalizeDrives, normalizeRuntimeDiagnostics, memorySampleEvidenceKey, runtimeVfsDetailKey, uploadSpaceAvailable, createDiagnostics } from "./lib/device-info.js"
+import { normalizeDrives, normalizeRuntimeDiagnostics, memorySampleEvidenceKey, runtimeVfsDetailKey, uploadSpaceAvailable, createDiagnostics, transferFailure } from "./lib/device-info.js"
 import { diagnosticSectionKeys, collectDiagnosticSnapshot, createCombinedDiagnosticReport } from "./lib/diagnostic-snapshot.js"
 import { buildDiagnosticBoard } from "./lib/lcd-build-diagnostics.js"
 import { supportsFlashDiagnostics } from "./lib/flash-diagnostics.js"
-import { hasBatteryLabel, setBatteryLabel, batteryLabelReport, displayBuildReference, firmwareBoard, supportsFolderPublication } from "./lib/hardware-profile.js"
+import { hasBatteryLabel, setBatteryLabel, batteryLabelReport, displayBuildReference, firmwareBoard, supportsFolderPublication, requiresBoundStorageIdentity } from "./lib/hardware-profile.js"
 import { supportsMenuDiagnostics, supportsBleTestDiagnostics, supportsLinkDiagnostics, supportsStorageGcDiagnostics, normalizeMtuDiagnostics } from "./lib/device-extra-diagnostics.js"
 import { assertPortableEntryName, assertWritableDevicePath, portableNameKey, devicePathSpace, backupPathSpace } from "./lib/portable-names.js"
 import { editMetadataFlags } from "./lib/raw-metadata.js"
 import { safeUpload, writableDirectoryPath } from "./lib/safe-upload.js"
 import { uploadNameTree, reviewUploadNames } from "./lib/upload-names.js"
-import { createSyncPlan, createSyncJob, executeSyncJob } from "./lib/sync-plan.js"
+import { collectUploadDrop } from "./lib/upload-drop.js"
+import { createSyncPlan, createSyncJob, executeSyncJob, auditAcknowledgedSync } from "./lib/sync-plan.js"
+import { makeUploadDraft, restoreUploadDraft, saveUploadDraft, readUploadDraft, readUploadDraftIdentity, deleteUploadDraft, requestUploadDraftPersistence, uploadDraftErrorText } from "./lib/stored-upload-draft.js"
+import { createUploadJobStore, uploadJobErrorText } from './lib/stored-upload-jobs.js'
 import { newFolderUploadRoot, executeNewFolderUpload, prepareLeafUploads, pendingFolderUpload } from "./lib/new-folder-upload.js"
 import { HISTORY_FILENAME, folderBinding, readSyncHistory, createSyncHistory } from "./lib/sync-history.js"
-import { captureTransferLink, createBackupTransferObservation, normalizeTransferObservation } from "./lib/transfer-observation.js"
+import { instrumentComparison, normalizeComparisonObservation } from "./lib/comparison-observation.js"
+import { captureTransferLink, createBackupTransferObservation, normalizeTransferObservation, createSyncTransferObservation, normalizeSyncTransferObservation, createUploadSelection, syncTransferObservationCsv } from "./lib/transfer-observation.js"
+import { createUploadPhaseRecorder, normalizeUploadPhaseObservation, uploadPhaseObserver } from './lib/upload-phase-recorder.js'
 import { createTransferMeter } from "./lib/transfer-meter.js"
+import { supportsStagedGroupProfile } from './lib/staged-group-profile.js'
+import { supportsGroupCopyProfile } from './lib/group-copy-profile.js'
+import { supportsWriteProfileDiagnostics } from './lib/startup-diagnostics.js'
 import { TAG_LENGTHS, inspectTagStructure, metadataFigureId } from "./lib/figure-info.js"
 import { directoryBreadcrumbs, checkedPageSize } from "./lib/folder-navigation.js"
 import { metadataNoteInfo } from "./lib/metadata-note.js"
@@ -665,6 +789,8 @@ import { deploymentPath } from "./lib/deployment-path.js"
 import { bluetoothAccessIssue } from "../public/dfu/bluetooth-access.mjs"
 import { version as webVersion } from "../package.json"
 import { formatBuildVersion } from './lib/build-version.js'
+import { bindingDigest, matchesSavedSelection, verifyJob } from './lib/transfer-jobs.js'
+import { setOfflineActivity } from './lib/offline-activity.js'
 import { projectDownloads } from "./lib/project-downloads.js"
 import { dfuReference } from "./lib/release-packages.js"
 
@@ -672,34 +798,50 @@ import { dfuReference } from "./lib/release-packages.js"
 
 export default {
   components: {
+    BluetoothModeSwitch: defineAsyncComponent(() => import('./components/BluetoothModeSwitch.vue')),
+    ThemeSwitcher: defineAsyncComponent(() => import("./components/ThemeSwitcher.vue")),
+    UploadPhaseSummary: defineAsyncComponent(() => import('./components/UploadPhaseSummary.vue')),
+    TransferStart: defineAsyncComponent(() => import('./components/TransferStart.vue')),
+    TransferJobs: defineAsyncComponent(() => import('./components/TransferJobs.vue')),
+    InterruptedTransferCapture: defineAsyncComponent(() => import('./components/InterruptedTransferCapture.vue')),
     BleImageSender: defineAsyncComponent(() => import('./components/BleImageSender.vue')),
     LcdTestPanel: defineAsyncComponent(() => import('./components/LcdTestPanel.vue')),
+    VersionsDownloads: defineAsyncComponent(() => import('./components/VersionsDownloads.vue')),
     CurrentLcdDownloads: defineAsyncComponent(() => import('./components/CurrentLcdDownloads.vue')),
     FirmwareBoardChoice: defineAsyncComponent(() => import('./components/FirmwareBoardChoice.vue')),
     BatteryVoltageHistory: defineAsyncComponent(() => import('./components/BatteryVoltageHistory.vue')),
+    DriveRequestObservations: defineAsyncComponent(() => import('./components/DriveRequestObservations.vue')),
     CollectionBackupAudit: defineAsyncComponent(() => import('./components/CollectionBackupAudit.vue')),
+    BackupLibrary: defineAsyncComponent(() => import('./components/BackupLibrary.vue')),
+    UploadJobQueue: defineAsyncComponent(() => import('./components/UploadJobQueue.vue')),
     BackupExportOptions: defineAsyncComponent(() => import('./components/BackupExportOptions.vue')),
     HardwareProfile: defineAsyncComponent(() => import('./components/HardwareProfile.vue')),
     GameFolder: defineAsyncComponent(() => import('./components/GameFolder.vue')),
     GuidedReportComparison: defineAsyncComponent(() => import('./components/GuidedReportComparison.vue')), GuidedDeviceCheck: defineAsyncComponent(() => import('./components/GuidedDeviceCheck.vue')), UploadNameReview: defineAsyncComponent(() => import('./components/UploadNameReview.vue')), MenuRunComparison: defineAsyncComponent(() => import('./components/MenuRunComparison.vue')), BackupComparison: defineAsyncComponent(() => import('./components/BackupComparison.vue')), DeviceStorageCard, DisplayPhoto: defineAsyncComponent(() => import('./components/DisplayPhoto.vue')), ScreenAwake: defineAsyncComponent(() => import('./components/ScreenAwake.vue')), CardSlotInspection: defineAsyncComponent(() => import('./components/CardSlotInspection.vue')), DiagnosticOverview: defineAsyncComponent(() => import('./components/DiagnosticOverview.vue')), CollectionAssistant: defineAsyncComponent(() => import('./components/CollectionAssistant.vue')), SelectionPreview: defineAsyncComponent(() => import('./components/SelectionPreview.vue')), DeviceSearch: defineAsyncComponent(() => import('./components/DeviceSearch.vue')), RemoteControl: defineAsyncComponent(() => import('./components/RemoteControl.vue')), StartupDiagnostics: defineAsyncComponent(() => import('./components/StartupDiagnostics.vue')), MigrationAssistant: defineAsyncComponent(() => import('./components/MigrationAssistant.vue')), TransferStatus: defineAsyncComponent(() => import('./components/TransferStatus.vue')), UpdateCheck: defineAsyncComponent(() => import('./components/UpdateCheck.vue')), CataloguePanel: defineAsyncComponent(() => import('./components/CataloguePanel.vue')), FigureDetails: defineAsyncComponent(() => import('./components/FigureDetails.vue')) },
   data() {
     return {
+      diagnosticsContainsFiles: false,
       diagnosticsDialog: false, diagnosticsJson: '', diagnosticsFilename: '', diagnosticsStatus: 'info.diagnosticReady', diagnosticsSaving: false, diagnosticsCopying: false,
+      captureUnsaved:false,evidenceRevision:0,evidenceWriteWarning:'',pendingUploadOutcomes:[],powerFreshness:null,
+      jobAuditBusy:false,jobAuditUnsaved:false,activeTransferJob:null,transferJobIdentity:null,
       zipPathAdvice: null, renameDraft: '', backupReferenceLoading: false, backupResumeInfo: null, storeBackup:false, storedBusy:false, storedHead:null, storedError:'', persistStatus:'',
       zipDialog: false, zipBusy: false, zipRoot: '', zipFilename: '', zipPlan: null, zipSelected: [], zipStatus: '', zipPage: 1,
       activeWorkspace: 'files', visitedWorkspaces: new Set(['files']), figureImportFocusPending: false, previewSelection: null, previewBusy: false, previewSerial: 0, remoteActive: false, streamActive: false, streamSending: false, streamExporting: false,
       renameNotice: null,
       powerInfo: null, powerState: 'unknown', devicePanelOpen: false, startupBusy: false, displayPhotoBusy: false, bleTestBusy: false, guidedCheckOpened: false, guidedComparisonOpened: false,
       flashInfo:null, flashState:'unknown', storageLayoutBytes:null, batteryLabelConfirmed:false, hardwareProfileError:false,
+      interruptedCaptureBusy: false,
       fullDiagnosticSnapshot: null, fullDiagnosticBusy: false, fullDiagnosticProgress: null, fullDiagnosticInterrupted: false, readClock: 0,
       tableData: [], demoMode: false, catalogueOpen: false, migrationBusy: false,
       driveInfo: [], transportInfo: null, infoLoading: false,
-      transferStats: null, transferHistory: [], lastDownload: null, runtimeInfo: null, runtimeState: 'unknown', bootInfo: null, bootState: 'unknown', lastDfuReference: '',
+      uploadGroupPolicy:'auto', lastUploadSelection:null,
+      transferStats: null, transferHistory: [], comparisonHistory: [], lastDownload: null, runtimeInfo: null, runtimeState: 'unknown', bootInfo: null, bootState: 'unknown', lastDfuReference: '',
       gameFolderOpened:false,
       safeUploads: false, recoveryNotes: [], cancellingUploads: false, workflowCancelling: false,
       syncDialog: false, syncRoot: '', syncing: false, syncFileCount: 0, syncNames: null, syncNameSerial: 0,
-      syncHistoryName: '', syncHistoryReady: null, syncResume: null,
-      syncPlan: null, syncSelected: [], syncStatus: '', syncPage: 1, syncFilter: 'all', syncFolderName: '', syncFolderContents: false,
+      syncHistoryName: '', syncHistoryReady: null, syncResume: null, syncDraftBusy: false, syncDraftStatus: '',
+      syncJobName: '', syncJobRefresh: 0,
+      syncPlan: null, syncPreviewPartial: false, syncComparison: null, syncAuditAfter: false, syncSelected: [], syncStatus: '', syncPage: 1, syncFilter: 'all', syncFolderName: '', syncFolderContents: false,
       collectionReport:null, collectionStale:false, collectionObservation:null, collectionRevision:0, collectionBusy:false, collectionWriting:false, collectionCatalogue:undefined, deviceSearchOpened:false, collectionSelected:null, searchBusy: false, searchQuery: '', typeFilter: 'all', dialogPending: false, backingUp: false,
       page: 1, pageSize: 100, sortKey: 'name', sortOrder: 'ascending',
       cancellingBackup: false, lastBackup: null, transfer: null, browserIssue: '',
@@ -710,10 +852,10 @@ export default {
       connected: false,
       table_loading: false, listingError: false, backupDriveOpenError: false,
       mutating: false, connecting: false, disconnecting: false, enteringDfu: false, pendingUploads: 0, pendingDownloads: 0,
-      sessionGeneration: 0, listingGeneration: 0, firmwareVersion: "",
+      sessionGeneration: 0, listingGeneration: 0, firmwareVersion: "", recoveryStatus: null,
       deviceNickname:'', nicknameDraft:'', nicknameReady:false, nicknameStatus:'',
       current_dir: "",
-      upload_diag_visible: false,
+      upload_diag_visible: false, uploadDropBusy: false,
       table_selection: [],
       language: this.$i18n.locale,
       languageMode: window.AllmiiboLanguage.getMode(),
@@ -735,6 +877,13 @@ export default {
   },
 
   watch: {
+    publicOfflineBusy: { flush:'sync', immediate:true, handler(value) { setOfflineActivity(this,value); } },
+    transferJobBinding: { immediate:true, async handler(value) {
+      this.transferJobIdentity=null;
+      if(!value)return;
+      const digest=await bindingDigest(value.deviceKey).catch(()=>null);
+      if(value===this.transferJobBinding && digest)this.transferJobIdentity={...value,digest};
+    } },
     collectionRevision(){this.collectionObservation=null;},
     mutating(value){if(value)++this.collectionRevision;},
     pendingUploads(value,previous){if(value>previous)++this.collectionRevision;},
@@ -744,26 +893,52 @@ export default {
     collectionWriting(value){if(value)++this.collectionRevision;}
   },
   computed: {
+    publicOfflineBusy() { return !!(this.busy || this.connecting || this.disconnecting || this.remoteActive || this.streamActive || this.streamSending || this.streamExporting || this.jobAuditUnsaved || this.captureUnsaved || this.unsavedUploadOutcome || (this.lastBackup && (!this.lastBackup.savedConfirmed || this.lastBackup.saving))); },
+    unsavedUploadOutcome(){return this.pendingUploadOutcomes[0]??null;},
+    deviceWriteBlocked() { return this.recoveryStatus?.writeBlocked===true; },
+    backupActionLabel() { return this.deviceWriteBlocked ? (this.language.startsWith('de') ? 'Gesamtes E: sichern (ZIP)' : 'Back up all E: (ZIP)') : this.$t('tools.backup'); },
+    recoveryNotice() { return recoveryMessage(this.recoveryStatus,this.language.startsWith('de')); },
+    recoveryBackupBlocked() { return this.deviceWriteBlocked && !(this.recoveryStatus?.state==='available' && this.recoveryStatus.data?.active && this.recoveryStatus.data?.mounted); },
     lcdGameFolderSupported() { return buildDiagnosticBoard(this.firmwareVersion) === 'LCD'; },
-    screenAwakeActive() { return this.streamSending || this.streamExporting || this.connected && (this.backingUp || this.fullDiagnosticBusy || this.startupBusy || this.collectionBusy || this.searchBusy || this.migrationBusy || this.syncing || this.zipBusy || this.pendingUploads > 0 || this.pendingDownloads > 0); },
+    screenAwakeActive() { return this.streamSending || this.streamExporting || this.connected && (this.interruptedCaptureBusy || this.backingUp || this.fullDiagnosticBusy || this.startupBusy || this.collectionBusy || this.searchBusy || this.migrationBusy || this.syncing || this.zipBusy || this.pendingUploads > 0 || this.pendingDownloads > 0); },
     catalogueObservationHistorical() { return !this.connected && !this.connecting && !this.collectionStale && !!this.collectionObservation; },
     cataloguePresenceReport() { return this.catalogueObservationHistorical ? this.collectionObservation.report : this.collectionReport; },
     catalogueObservationAt() { return this.catalogueObservationHistorical ? this.collectionObservation.checkedAt : ''; },
-    dfuPageUrl() { return deploymentPath('dfu/web.html') + (this.lastDfuReference || ''); },
+    currentDfuReference() {
+      const base = this.lastDfuReference || '';
+      return this.connected && this.deviceWriteBlocked ? base + (base ? '&' : '#') + 'recovery=1' : base;
+    },
+    dfuPageUrl() { return deploymentPath('dfu/web.html') + this.currentDfuReference; },
     licensesUrl() { return deploymentPath('licenses/index.html'); },
+    handoffGuideUrl() { return deploymentPath('guide/WEB369.txt'); },
+    lcdTestPackageUrl() { return deploymentPath('firmware/Allmiibo_LCD_DE4_4_t14_App708_NUR_APP_TEST.zip'); },
+    transferJobBinding() {
+      void this.sessionGeneration;
+      const deviceKey=this.connected && pixl.get_device_key?.();
+      return deviceKey && this.firmwareVersion && this.current_dir ? {deviceKey,firmwareVersion:this.firmwareVersion,rootPath:this.current_dir.length>3?this.current_dir.replace(/\/$/,''):this.current_dir} : null;
+    },
+    currentTransferWebIdentity() { return getWebBuildIdentity(); },
+    syncDraftBinding() {
+      if (!this.connected || !this.syncDialog) return null;
+      void this.sessionGeneration;
+      return this.sync_draft_context();
+    },
     archiveLinks() { return projectDownloads(webVersion); },
     browserVersionLabel() { return formatBuildVersion(webVersion); },
     guideUrl() {
       if (this.languageMode === 'auto') return deploymentPath('guide') + '/';
       return deploymentPath(this.language === 'de_DE' ? 'guide/index.html' : 'guide/en.html');
     },
-    uploadHub() { return this.language.startsWith('de') ? { destination:'Zielordner:', folder:'Ordner auswählen', zip:'Sicherungs-ZIP auswählen', files:'Einzelne Dateien', planHint:'Ordner und ZIP öffnen zuerst eine Vorschau. Dort wählst du aus, was übertragen wird. Ordnernamen und Metadaten bleiben erhalten.', queued:'Dateien in der Warteschlange', idle:'Keine laufende Übertragung', close:'Schließen' } : { destination:'Destination folder:', folder:'Choose folder', zip:'Choose backup ZIP', files:'Individual files', planHint:'Folders and ZIPs first open a preview. Choose what to transfer there. Folder names and metadata are preserved.', queued:'Files in the queue', idle:'No transfer running', close:'Close' }; },
+    uploadHub() { return this.language.startsWith('de') ? { destination:'Zielordner:', folder:'Ordner auswählen', zip:'Sicherungs-ZIP auswählen', files:'Dateien und Ordner', drop:'Dateien, Ordner oder eine Sicherungs-ZIP hier ablegen – zuerst Vorschau, kein automatisches Schreiben.', scanning:'Lokale Auswahl wird gelesen …', chooseFiles:'Dateien auswählen und prüfen', planHint:'Ordner und ZIP öffnen zuerst eine Vorschau. Dort wählst du aus, was übertragen wird. Ordnernamen und Metadaten bleiben erhalten.', queued:'Dateien in der Warteschlange', idle:'Keine laufende Übertragung', close:'Schließen' } : { destination:'Destination folder:', folder:'Choose folder', zip:'Choose backup ZIP', files:'Files and folders', drop:'Drop files, folders or one backup ZIP here – preview first, no automatic writes.', scanning:'Reading local selection …', chooseFiles:'Choose and review files', planHint:'Folders and ZIPs first open a preview. Choose what to transfer there. Folder names and metadata are preserved.', queued:'Files in the queue', idle:'No transfer running', close:'Close' }; },
     metadataNote() { return metadataNoteInfo(this.meta_form.notes); },
     diagnosticsBusy() { return this.diagnosticsSaving || this.diagnosticsCopying; },
     batteryHistoryBlocked() {
       return !this.devicePanelOpen || this.activeWorkspace !== 'device' || this.busy || this.connecting ||
         this.disconnecting || this.remoteActive || this.diagnosticsBusy || this.diagnosticsDialog ||
         this.upload_diag_visible || this.meta_diag_visible || this.syncDialog || this.zipDialog;
+    },
+    powerPresentation() {
+      return powerProvenancePresentation(this.power_provenance(this.powerInfo), this.language);
     },
     nativeDiagnosticSaveAvailable() { return typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function'; },
     elementLocale() { return getElementLocale(this.language) },
@@ -773,9 +948,32 @@ export default {
     lcdCleanupSupported() { return supportsStorageGcDiagnostics(this.firmwareVersion); },
     storageCleanup() { return this.fullDiagnosticSnapshot?.sections.storage?.data?.cleanup || null; },
     storageCleanupObservedAt() { return this.storageCleanup ? this.fullDiagnosticSnapshot.sections.storage.observedAt : null; },
-    busy() { return this.bleTestBusy || this.displayPhotoBusy || this.fullDiagnosticBusy || this.collectionBusy || this.previewBusy || this.searchBusy || this.startupBusy || this.migrationBusy || this.table_loading || this.infoLoading || this.mutating || this.dialogPending || this.enteringDfu || this.syncing || this.zipBusy || this.backingUp || this.pendingUploads > 0 || this.pendingDownloads > 0 },
+    busy() { return this.jobAuditBusy || this.interruptedCaptureBusy || this.uploadDropBusy || this.syncDraftBusy || this.bleTestBusy || this.displayPhotoBusy || this.fullDiagnosticBusy || this.collectionBusy || this.previewBusy || this.searchBusy || this.startupBusy || this.migrationBusy || this.table_loading || this.infoLoading || this.mutating || this.dialogPending || this.enteringDfu || this.syncing || this.zipBusy || this.backingUp || this.pendingUploads > 0 || this.pendingDownloads > 0 },
+    studio() { return colorStudioLabels(this.language); },
+    lastVerifiedUpload() {
+      for (let i = this.transferHistory.length - 1; i >= 0; i--) {
+        const receipt = this.transferHistory[i];
+        if (receipt.kind === 'sync' && receipt.status === 'success' && receipt.postVerification?.status === 'verified') return receipt;
+      }
+      return null;
+    },
     lastTransfer() { return this.transferHistory.at(-1) || null; },
     connectionDisconnectLocked() { return this.collectionWriting || this.migrationBusy || this.zipBusy || this.syncing || (this.safeUploads && this.pendingUploads > 0); },
+    bluetoothModeGuideVisible() { return !this.connected || firmwareBoard(this.firmwareVersion) !== 'OLED'; },
+    currentBluetoothMode() {
+      if (this.connected || this.connecting || this.disconnecting) return 'files';
+      if (this.remoteActive) return 'remote';
+      if (this.streamActive) return 'stream';
+      return '';
+    },
+    modeRemoteFileHandoff() { return this.remoteActive && this.$refs.modeRemote?.protocol === 'de'; },
+    modeSwitchBlocked() {
+      if (this.busy || this.connecting || this.disconnecting || this.connectionDisconnectLocked || this.streamSending ||
+          this.streamExporting || this.upload_diag_visible || this.syncDialog || this.zipDialog || this.meta_diag_visible) return true;
+      if (this.streamActive && !this.$refs.modeStream?.connected) return true;
+      if (this.remoteActive) return !this.$refs.modeRemote?.canSwitchMode;
+      return false;
+    },
     zipPageCount() { return Math.max(1, Math.ceil((this.zipPlan?.entries.length || 0) / 100)); },
     zipPagedEntries() { return (this.zipPlan?.entries || []).slice((this.zipPage - 1) * 100, this.zipPage * 100); },
     syncOverview() {
@@ -795,12 +993,17 @@ export default {
     syncCounts() {
       const counts = {all:this.syncOverview.length, add:0, deviceOnly:0, change:0, same:0, blocked:0};
       for (const entry of this.syncOverview) counts[entry.comparison] = (counts[entry.comparison] || 0) + 1;
+      if (this.syncPreviewPartial) delete counts.deviceOnly;
       return counts;
     },
     syncFilteredEntries() { return this.syncFilter === 'all' ? this.syncOverview : this.syncOverview.filter(entry => entry.comparison === this.syncFilter); },
     syncPageCount() { return Math.max(1, Math.ceil(this.syncFilteredEntries.length / 100)); },
     syncPagedEntries() { return this.syncFilteredEntries.slice((this.syncPage - 1) * 100, this.syncPage * 100); },
-    filteredRows() { return filterRows(this.tableData, this.searchQuery, this.typeFilter); },
+    filteredRows() {
+      if (this.typeFilter === 'all' && !this.searchQuery.trim()) return this.tableData;
+      return filterRows(this.tableData, this.searchQuery, this.typeFilter);
+    },
+    selectedRows() { return new Set(this.table_selection); },
     fileListHasNotes() { return this.sortKey === 'notes' || this.tableData.some(row => row.notes); },
     fileListColumns() {
       const columns = [{key:'name', label:'labels.name'}, {key:'size', label:'labels.size'}, {key:'type', label:'labels.type'}];
@@ -946,6 +1149,7 @@ export default {
       if(!this.busy&&this.preview_selection_current(selection))return this.on_row_btn_meta(0,selection.row);
     },
     async with_game_folder_session(writing, action) {
+      if (writing && this.reject_device_write()) throw Object.assign(new Error('Recovery is read-only.'),{code:'RECOVERY_READ_ONLY'});
       const generation = this.sessionGeneration;
       this.assert_session(generation);
       if (this.busy || this.upload_diag_visible || this.syncDialog || this.zipDialog || this.meta_diag_visible || this.remoteActive)
@@ -1056,6 +1260,44 @@ export default {
         button?.focus?.(); button?.scrollIntoView?.({ block:'nearest' });
       } else this.show_workspace('files');
     },
+    cancel_upload_drop() {
+      this._uploadDropToken = null; this.uploadDropBusy = false;
+    },
+    async on_upload_drop(event) {
+      if (!this.upload_diag_visible || !this.connected || !this.current_dir || this.busy) return;
+      const generation = this.sessionGeneration, dir = this.current_dir, token = Symbol('upload-drop');
+      this._uploadDropToken = token; this.uploadDropBusy = true;
+      const current = () => this._uploadDropToken === token && this.session_current(generation) && this.upload_diag_visible && this.current_dir === dir;
+      const check = () => { if (!current()) throw new Error('Stale drop selection'); };
+      let selection;
+      try {
+        selection = await collectUploadDrop(event.dataTransfer, check);
+        check();
+      } catch (error) {
+        if (current()) {
+          const de = this.language.startsWith('de');
+          const messages = de ? {
+            DROP_EMPTY:'Keine lesbaren Dateien gefunden. Leere Ordner werden nicht angelegt.',
+            DROP_LIMIT:'Auswahl zu groß (max. 4096 Einträge, 32 Ebenen, 2 MiB je Datei, 16 MiB gesamt).',
+            DROP_MIXED_ZIP:'Bitte eine Sicherungs-ZIP separat ablegen.',
+          } : {
+            DROP_EMPTY:'No readable files found. Empty folders are not created.',
+            DROP_LIMIT:'Selection too large (4096 entries, 32 levels, 2 MiB per file, 16 MiB total).',
+            DROP_MIXED_ZIP:'Please drop one backup ZIP separately.',
+          };
+          this.show_transfer_error(new Error(messages[error?.code] || (de ? 'Auswahl nicht lesbar. Bitte Dateien oder „Ordner auswählen“ verwenden.' : 'Selection unreadable. Use the file or folder picker.')));
+        }
+        return;
+      } finally {
+        if (this._uploadDropToken === token) this.cancel_upload_drop();
+      }
+      // No device writes are allowed here. Hand over to the same reviewed
+      // workflows as the folder and archive pickers after session validation.
+      if (!this.session_current(generation) || this.current_dir !== dir || !this.upload_diag_visible || this.busy) return;
+      if (selection.emptyDirectories) this.$message({type:'info',message:this.language.startsWith('de')?'Leere Ordner werden nicht angelegt.':'Empty folders are not created.'});
+      if (selection.kind === 'zip') await this.on_upload_zip_choice({target:{files:[selection.file],value:''}});
+      else this.on_upload_folder_choice({target:{files:selection.files,value:''}});
+    },
     on_upload_folder_choice(event) {
       if (this.busy || !this.connected || !this.current_dir || !event.target.files?.length) { event.target.value = ''; return; }
       this.$refs.upload?.clearFiles();
@@ -1070,9 +1312,54 @@ export default {
       this.open_zip();
       if (this.zipDialog) await this.on_zip_file(event);
     },
+    async read_interrupted_transfer({signal,onProgress} = {}) {
+      if (!this.connected || this.connecting || this.disconnecting || this.busy || this.upload_diag_visible ||
+          this.diagnosticsBusy || this.diagnosticsDialog || this.syncDialog || this.zipDialog || this.meta_diag_visible ||
+          this.remoteActive || this.streamActive) throw Object.assign(new Error('File connection is busy.'),{code:'CENSUS_BUSY'});
+      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5'].includes(this.firmwareVersion))
+        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716 or App717.'),{code:'IDENTITY'});
+      const transport=proto.get_transport_diagnostics();
+      if (transport.connectionState!=='connected' || transport.activeCommand!==null || transport.queuedCommands!==0 ||
+          transport.fileTransferActive!==false || transport.queuedFileTransfers!==0)
+        throw Object.assign(new Error('Bluetooth operation active.'),{code:'CENSUS_BUSY'});
+      const generation=this.sessionGeneration, deviceKey=pixl.get_device_key?.();
+      if (!deviceKey) throw Object.assign(new Error('Current file connection is unavailable.'),{code:'SESSION_CHANGED'});
+      const controller=new AbortController(), abort=()=>controller.abort();
+      this._interruptedCaptureController=controller;
+      this.interruptedCaptureBusy=true; // Synchronous lock, before import or any device request.
+      signal?.addEventListener('abort',abort,{once:true});
+      if (signal?.aborted) controller.abort();
+      const assertSession=()=>{
+        this.assert_session(generation);
+        if (this._interruptedCaptureController!==controller || pixl.get_device_key?.()!==deviceKey)
+          throw Object.assign(new Error('File connection was replaced.'),{code:'SESSION_CHANGED'});
+      };
+      try {
+        const {collectInterruptedTransfer,createProtoReader}=await import('./lib/interrupted-transfer-capture.js');
+        return await collectInterruptedTransfer({io:createProtoReader({proto,assertSession}),signal:controller.signal,onProgress,
+          evidenceKind:'connected-device-readback',webObservation:{version:webVersion,buildIdentity:getWebBuildIdentity()}});
+      } finally {
+        signal?.removeEventListener('abort',abort);
+        // A late completion must not release a newer operation's lock.
+        if (this._interruptedCaptureController===controller) {
+          this._interruptedCaptureController=null; this.interruptedCaptureBusy=false;
+        }
+      }
+    },
+    open_interrupted_capture_report(report) {
+      if (this.diagnosticsBusy || this.interruptedCaptureBusy || report?.scope!=='read-only-interrupted-transfer-census' ||
+          report.rootPath!=='E:/Q2128A0' || !['captured','incomplete'].includes(report.status)) return;
+      // This separate export intentionally includes file contents. Never attach it
+      // to the allowlisted general diagnostic snapshot or upload/resume state.
+      this.diagnosticsContainsFiles=true;
+      this.diagnosticsJson=JSON.stringify(report,null,2)+'\n';
+      this.diagnosticsFilename='Allmiibo-Lesebericht-Q2128A0-'+webVersion+'.json';
+      this.diagnosticsStatus='info.diagnosticReady'; this.diagnosticsDialog=true;
+    },
     read_display_photo(version) { return proto.get_display_photo(version); },
     open_guided_report(report) {
       if (this.diagnosticsBusy) return;
+      this.diagnosticsContainsFiles=false;
       this.diagnosticsJson = JSON.stringify(report, null, 2) + '\n';
       this.diagnosticsFilename = 'Allmiibo-' + (this.language === 'de_DE' ? 'Geraetepruefung-' : 'Device-check-') + webVersion + '.json';
       this.diagnosticsStatus = 'info.diagnosticReady'; this.diagnosticsDialog = true;
@@ -1080,6 +1367,7 @@ export default {
     read_startup_diagnostics() { this.fullDiagnosticSnapshot = null; return proto.get_startup_diagnostics(this.firmwareVersion); },
     open_startup_report(report) {
       if (this.diagnosticsBusy || !this.connected || this.startupBusy) return;
+      this.diagnosticsContainsFiles=false;
       this.diagnosticsJson = JSON.stringify(report, null, 2) + '\n';
       this.diagnosticsFilename = this.report_filename(true);
       this.diagnosticsStatus = 'info.diagnosticReady'; this.diagnosticsDialog = true;
@@ -1122,20 +1410,24 @@ export default {
       target.scrollIntoView({ block: 'start' });
     },
     show_workspace(name) {
-      const refs = { files: 'fileWorkspace', backup: 'backupWorkspace', update: 'updateWorkspace', remote: 'remoteWorkspace', stream: 'streamWorkspace', device: 'devicePanel', catalogue: 'catalogueWorkspace' };
+      if (this.activeWorkspace === 'stream' && name !== 'stream' && (this.streamSending || this.streamExporting)) {
+        this.$message({ type:'warning', message:this.$t('transfer.busy') }); return;
+      }
+      const refs = { files: 'fileWorkspace', transfer: 'transferWorkspace', extras: 'extrasWorkspace', backup: 'backupWorkspace', update: 'updateWorkspace', remote: 'remoteWorkspace', stream: 'streamWorkspace', device: 'devicePanel', catalogue: 'catalogueWorkspace' };
       const panel = Object.hasOwn(refs, name) ? this.$refs[refs[name]] : null;
       if (!panel || (this.migrationBusy && name !== 'backup')) return;
       this.figureImportFocusPending = false;
       this.visitedWorkspaces.add(name);
       this.activeWorkspace = name;
       if (name === 'catalogue') this.catalogueOpen = true;
-      if (!['files','catalogue'].includes(name)) panel.open = true;
+      const isSection = ['files','catalogue','transfer','extras'].includes(name);
+      if (!isSection) panel.open = true;
       panel.scrollIntoView?.({ block: 'start', behavior: 'auto' });
-      (['files','catalogue'].includes(name) ? panel : panel.querySelector?.('summary'))?.focus?.({ preventScroll: true });
+      (isSection ? panel : panel.querySelector?.('summary'))?.focus?.({ preventScroll: true });
       this.$nextTick(() => {
         if (this.activeWorkspace !== name) return;
         panel.scrollIntoView?.({ block:'start', behavior:'auto' });
-        (['files','catalogue'].includes(name) ? panel : panel.querySelector?.('summary'))?.focus?.({ preventScroll:true });
+        (isSection ? panel : panel.querySelector?.('summary'))?.focus?.({ preventScroll:true });
       });
     },
     on_migration_busy(value) {
@@ -1146,7 +1438,26 @@ export default {
     keep_migration_visible() {
       if (this.migrationBusy && this.$refs.backupWorkspace) this.$refs.backupWorkspace.open = true;
     },
+    open_versions_downloads() {
+      this.show_workspace('extras');
+      if (this.activeWorkspace === 'extras') this.$nextTick(() => this.$refs.downloadsEntry?.focus());
+    },
     show_device_panel() { return this.show_workspace('device'); },
+    show_transfer_demo() { this.show_workspace('files'); if(!this.connected && !this.connecting && !this.demoMode)this.toggle_preview(); },
+    async open_transfer_selection(choice) {
+      if(this.busy || this.syncResume || this.syncDialog || !matchesSavedSelection(choice?.summary?.context,this.transferJobBinding))return;
+      this.open_sync(); await this.$nextTick();
+      if(this.syncDialog && matchesSavedSelection(choice.summary.context,this.syncDraftBinding))await this.load_sync_job(choice);
+    },
+    async verify_transfer_job(intent,signal,progress) {
+      const generation=this.sessionGeneration, binding=this.transferJobIdentity, original=this.transferJobBinding;
+      const assertCurrent=()=>{this.assert_session(generation);if(!matchesSavedSelection(original,this.transferJobBinding))throw Error('JOB_BINDING');};
+      assertCurrent();
+      if(!matchesSavedSelection(binding,original))throw Error('JOB_BINDING');
+      const session=this.folder_upload_adapters(generation);
+      return verifyJob(intent,{binding,assertCurrent,signal,progress,readRevision:session.readCreateRevision,
+        readBytes:(path,size)=>session.readFile(path,{exactBytes:size,maxBytes:size}),readRaw:session.readRawMetadata});
+    },
     runtime_vfs_detail(code) { return this.$t('info.' + runtimeVfsDetailKey(code)); },
     formatReadDuration(seconds) { return formatReadDuration(seconds); },
     refresh_local_metrics() {
@@ -1165,18 +1476,21 @@ export default {
       if (!value || !previous || value.phase !== previous.phase || value.path !== previous.path ||
           value.complete || value.done === value.total) this.refresh_local_metrics();
     },
-    remember_transfer(kind, status, bytes = 0, verified = false, measurement = null) {
-      const normalized = kind === 'backup' && status === 'success' ? normalizeTransferObservation(measurement) : null;
-      this.transferHistory.push({ kind, status, bytes, verified, ...(normalized ? {measurement:normalized} : {}) });
+    remember_transfer(kind, status, bytes = 0, verified = false, measurement = null, failure = null) {
+      const normalized = status === 'success' ? (kind === 'backup' ? normalizeTransferObservation(measurement) : kind === 'sync' ? normalizeSyncTransferObservation(measurement) : null) : null;
+      this.transferHistory.push({ kind, status, bytes, verified, ...(normalized ? {measurement:normalized} : {}), ...(status !== 'success' && failure ? {failure} : {}) });
       this.transferHistory = this.transferHistory.slice(-20);
       return this.transferHistory.at(-1);
     },
     remember_interruption() {
       if (this.backingUp && this._backupCompletedGeneration === this.sessionGeneration) return;
+      if (this.syncing && this._syncCompletedGeneration === this.sessionGeneration) return;
       const kind = (this.zipBusy || this.syncing) ? 'sync' : this.backingUp ? 'backup' : this.pendingDownloads ? 'download' : this.pendingUploads ? 'upload' : null;
       const intent = this._disconnectIntent?.generation === this.sessionGeneration ? this._disconnectIntent.reason : null;
       if (!kind || intent === 'dfu') return;
-      this.remember_transfer(kind, intent === 'cancelled' || this.cancellingBackup ? 'cancelled' : 'interrupted', this.transfer?.done || 0);
+      const receipt=this.remember_transfer(kind, intent === 'cancelled' || this.cancellingBackup ? 'cancelled' : 'interrupted', this.transfer?.done || 0);
+      const phaseContext=this._activeUploadPhaseContext;
+      if(kind==='sync' && phaseContext && phaseContext.request===this._activeFolderUpload)phaseContext.receipt=receipt;
     },
     clear_dfu_attempt(attempt = this._dfuAttempt) {
       if (!attempt || this._dfuAttempt !== attempt) return;
@@ -1213,9 +1527,12 @@ export default {
       const generation=this.sessionGeneration,deviceKey=pixl.get_device_key?.();this.assert_session(generation);
       if(!deviceKey)throw new Error(this.$t('info.syncIdentity'));
       return {...this.transfer_adapters(generation),deviceKey,firmwareVersion:this.firmwareVersion,exporterVersion:webVersion,
+        readTransportStats:proto.get_transport_diagnostics,
+        readStorageRevision:async()=>{this.assert_session(generation);const value=await proto.vfs_small_create_revision(this.firmwareVersion);this.assert_session(generation);return value;},
+        readFilesBatch:typeof proto.vfs_read_small_batch === 'function' ? async(files,{revision})=>{this.assert_session(generation);const value=await proto.vfs_read_small_batch(files,revision,this.firmwareVersion);this.assert_session(generation);return value;} : undefined,
         readStorageInfo:async()=>{this.assert_session(generation);const response=await proto.vfs_storage_info_extended('E');this.assert_session(generation);if(response?.status===255)throw Object.assign(new Error('Raw128 storage capabilities were not confirmed.'),{code:'MIGRATION_PREPARATION_REQUIRED'});return this.checked(response);},
         readStorageLayout:async()=>{this.assert_session(generation);const value=this.checked(await proto.vfs_storage_layout('E'));this.assert_session(generation);return value;},
-        readApplicationIdentity:async()=>{this.assert_session(generation);const version=this.checked(await proto.get_version());this.assert_session(generation);const boot=normalizeBootDiagnostics(await proto.get_boot_diagnostics());this.assert_session(generation);if(!boot)throw Object.assign(new Error('Current application counter is unavailable.'),{code:'MIGRATION_IDENTITY'});return {...boot,firmwareVersion:version.ver};},
+        readApplicationIdentity:async()=>{this.assert_session(generation);const version=this.checked(await proto.get_version());this.assert_session(generation);const boot=normalizeBootDiagnostics(await proto.get_boot_diagnostics());this.assert_session(generation);if(!boot || (requiresBoundStorageIdentity(version.ver) && !await proto.trusted_storage_session(version.ver)))throw Object.assign(new Error('Current application identity is unavailable.'),{code:'MIGRATION_IDENTITY'});return {...boot,firmwareVersion:version.ver};},
         readImportState:async()=>{this.assert_session(generation);const state=this.checked(await proto.vfs_import_state('E',0));this.assert_session(generation);return state;},
         bindImport:async hash=>{this.assert_session(generation);const state=this.checked(await proto.vfs_import_state('E',3,hash));this.assert_session(generation);return state;},
         finishImport:async()=>{this.assert_session(generation);const state=this.checked(await proto.vfs_import_state('E',1));this.assert_session(generation);return state;},
@@ -1258,7 +1575,7 @@ export default {
         remove: async path => { this.assert_session(generation); this.checked(await proto.vfs_remove(path)); this.assert_session(generation); },
         updateMetadata: async (path, meta) => { this.assert_session(generation); this.checked(await proto.vfs_update_meta(path,meta)); this.assert_session(generation); },
         createDirectory: async path => { this.assert_session(generation); this.checked(await proto.vfs_create_folder(path)); this.assert_session(generation); },
-        getFreeBytes: async path => { const drives=await this.read_drive_info(generation); const drive=drives.find(item=>item.label===path[0]); if(!drive || drive.status!==0) throw new Error(this.$t('info.driveUnavailable')); return drive.freeBytes; }
+        getFreeBytes: async path => { const drives=await this.read_drive_info(generation, 'transferPreflight'); const drive=drives.find(item=>item.label===path[0]); if(!drive || drive.status!==0) throw new Error(this.$t('info.driveUnavailable')); return drive.freeBytes; }
       };
     },
     show_safe_progress(progress, path, total, onProgress) {
@@ -1272,6 +1589,22 @@ export default {
         this.set_transfer(null);
         this.syncStatus = this.$t('info.syncProgress', {done:progress.filesDone || 0,total:progress.filesTotal || 0});
       } else this.show_safe_progress(progress,this.syncRoot,0);
+    },
+    async open_saved_backup({file,schema}) {
+      if (!this.connected || this.busy || this.upload_diag_visible || this.zipDialog || this.syncDialog) return;
+      if (schema === 2) {
+        const assistant = this.$refs?.migrationAssistant;
+        if (typeof assistant?.loadLibraryArchive !== 'function') {
+          this.$message({type:'info', message:this.language.startsWith('de')
+            ? 'Der Wiederherstellungsassistent wird noch geladen. Bitte versuche es gleich noch einmal.'
+            : 'The restore assistant is still loading. Please try again in a moment.'});
+          return;
+        }
+        await assistant.loadLibraryArchive(file);
+      } else if (schema === 1) {
+        this.open_zip();
+        if (this.zipDialog) await this.on_zip_file({target:{files:[file],value:''}});
+      }
     },
     open_zip() {
       if (this.btn_disabled() || this.upload_diag_visible) return;
@@ -1323,6 +1656,7 @@ export default {
       finally {if(this._zipController===controller)this._zipController=null;if(generation===this.sessionGeneration){this.workflowCancelling=false;this.zipBusy=false;this.set_transfer(null);}}
     },
     async run_zip() {
+      if (this.reject_device_write()) return;
       if (!this.connected || this.busy || !this.zipPlan || !this.zipSelected.length) return;
       const generation=this.sessionGeneration, deviceKey=pixl.get_device_key?.(), plan=this.zipPlan, selectedPaths=this.zipSelected.slice();
       if(generation!==this._zipGeneration || !deviceKey || deviceKey!==this._zipDeviceKey){this.invalidate_zip();this.show_transfer_error(new Error(this.$t('info.syncIdentity')));return;}
@@ -1365,24 +1699,133 @@ export default {
       this.invalidate_sync(); this.syncRoot = this.current_dir; this.syncDialog = true;
     },
     invalidate_sync() {
+      this._syncCompletedGeneration=null;
       this.workflowCancelling = false; this._syncController?.abort(); this._syncController = null;
+      this._syncDraftController?.abort();
       this.clear_sync_names();
       this._syncGeneration = null; this._syncDeviceKey = null;
       this._syncHistoryFile = null; this._syncHistory = null; this.syncHistoryName = ''; this.syncHistoryReady = null;
-      this.syncDialog = false; this.syncing = false; this.syncFileCount = 0;
+      this.syncDialog = false; this.syncing = false; this.syncFileCount = 0; this.syncDraftStatus = ''; this.syncJobName = '';
       this.syncFolderName = ''; this.syncFolderContents = false;
-      this.syncPlan = null; this.syncSelected = []; this.syncStatus = ''; this.syncPage=1;
+      this.syncPlan = null; this.syncPreviewPartial = false; this.syncSelected = []; this.syncStatus = ''; this.syncPage=1;
     },
     clear_sync_names() {
+      this._syncSelectionAt=null; this._syncPlanMeasurement=null; this.syncComparison=null;
       this._syncFiles = []; this._syncInputs = []; this._syncNameNodes = []; this._syncNameEdits = {};
       this.syncNames = null; this.syncNameSerial++; this.syncFileCount = 0;
     },
     apply_sync_names() {
+      if (!Number.isFinite(this._syncSelectionAt)) this._syncSelectionAt=performance.now();
+      this._syncPlanMeasurement=null; this.syncComparison=null;
       const review = reviewUploadNames(this.syncRoot, this._syncNameNodes, this._syncNameEdits, this._syncInputs);
       this.syncNames = Object.freeze(review);
       this._syncFiles = review.files; this.syncFileCount = review.included;
-      this.syncPlan = null; this.syncSelected = []; this.syncStatus = ''; this.syncPage = 1;
+      this.syncPlan = null; this.syncPreviewPartial = false; this.syncSelected = []; this.syncStatus = ''; this.syncPage = 1;
       this._syncHistory = null; this.syncHistoryReady = null;
+    },
+    sync_draft_context() {
+      return {deviceKey:pixl.get_device_key?.(),firmwareVersion:this.firmwareVersion,rootPath:this.syncRoot};
+    },
+    sync_draft_guard() {
+      const generation=this.sessionGeneration, serial=this.syncNameSerial, context=this.sync_draft_context();
+      return {context, check:()=>{
+        if (!this.syncDialog || !this.session_current(generation) || serial!==this.syncNameSerial ||
+            this.syncRoot!==context.rootPath || this.firmwareVersion!==context.firmwareVersion ||
+            pixl.get_device_key?.()!==context.deviceKey) throw Object.assign(Error('Upload selection or connection changed.'),{code:'UPLOAD_DRAFT_CANCELLED'});
+      }};
+    },
+    cancel_sync_draft() { this._syncDraftController?.abort(); },
+    async save_sync_job() {
+      if (!this.connected || !this.syncDialog || this.busy || !this.syncFileCount || this.syncNames?.problems || this.syncHistoryName || this.syncResume) return;
+      const {context,check}=this.sync_draft_guard(), files=Array.from(this._syncFiles);
+      const label=(this.syncJobName.trim() || this.syncFolderName || (this.language.startsWith('de') ? 'Uploadauftrag' : 'Upload job')).slice(0,80);
+      const controller=new AbortController();this._syncDraftController=controller;
+      this.syncDraftBusy=true;this.syncDraftStatus=this.language.startsWith('de')?'Auftrag wird lokal geprüft und gespeichert …':'Checking and saving the job locally …';
+      try {
+        const guard=()=>{if(controller.signal.aborted || this.syncResume)throw Object.assign(Error('Upload cancelled or another checkpoint is pending.'),{code:'UPLOAD_DRAFT_CANCELLED'});check();};
+        const persistent=await requestUploadDraftPersistence();guard();
+        const draft=await makeUploadDraft(context,files,guard);guard();
+        await createUploadJobStore().save(draft,{name:label,signal:controller.signal,check:guard,webIdentity:this.currentTransferWebIdentity});guard();
+        this.syncJobRefresh++;this.syncJobName='';
+        this.syncDraftStatus=this.language.startsWith('de')
+          ? `Auftrag „${label}“ gespeichert. Beim Laden erneut vergleichen.${persistent?'':' Der Browser kann lokalen Speicher freigeben.'}`
+          : `Job “${label}” saved. Compare again when loading it.${persistent?'':' The browser may reclaim local storage.'}`;
+      } catch(error) {if(this.syncDialog)this.syncDraftStatus=uploadJobErrorText(error,this.language);}
+      finally {if(this._syncDraftController===controller)this._syncDraftController=null;this.syncDraftBusy=false;}
+    },
+    async load_sync_job({identity} = {}) {
+      if (!this.connected || !this.syncDialog || this.busy || this.syncResume || !identity) return;
+      const {context,check}=this.sync_draft_guard();
+      if (this.syncFileCount) {
+        try {await this.ask_dialog(()=>this.$confirm(this.language.startsWith('de')?'Aktuelle Auswahl durch den gespeicherten Auftrag ersetzen?':'Replace the current selection with the saved job?',this.$t('info.syncOpen'),this.confirm_options()));check();}
+        catch {return;}
+      }
+      if(this.busy || this.syncResume)return;
+      const controller=new AbortController();this._syncDraftController=controller;
+      this.syncDraftBusy=true;this.syncDraftStatus='';
+      try {
+        const guard=()=>{if(controller.signal.aborted || this.syncResume)throw Object.assign(Error('Upload cancelled or another checkpoint is pending.'),{code:'UPLOAD_DRAFT_CANCELLED'});check();};
+        const draft=await createUploadJobStore().read(identity,{context,signal:controller.signal,check:guard});guard();
+        const inputs=await restoreUploadDraft(draft,context,guard);guard();
+        const nodes=uploadNameTree(inputs);
+        this._syncHistoryFile=null;this.syncHistoryName='';this.syncFolderName='';this.syncFolderContents=false;
+        this.clear_sync_names();this._syncInputs=inputs;this._syncNameNodes=nodes;this.apply_sync_names();
+        this.syncDraftStatus=this.language.startsWith('de')?'Auftrag geladen. Jetzt mit dem Gerät vergleichen und die gewünschten Änderungen auswählen.':'Job loaded. Compare with the device now and select the desired changes.';
+      } catch(error) {if(this.syncDialog)this.syncDraftStatus=uploadJobErrorText(error,this.language);}
+      finally {if(this._syncDraftController===controller)this._syncDraftController=null;this.syncDraftBusy=false;}
+    },
+    async save_sync_draft() {
+      if (!this.connected || !this.syncDialog || this.busy || !this.syncFileCount || this.syncNames?.problems || this.syncHistoryName || this.syncResume) return;
+      const {context,check}=this.sync_draft_guard(), files=Array.from(this._syncFiles);
+      const controller=new AbortController();this._syncDraftController=controller;
+      this.syncDraftBusy=true; this.syncDraftStatus=this.language==='de_DE'?'Dateien werden lokal geprüft und gespeichert …':'Checking and saving files locally …';
+      try {
+        const guard=()=>{if(controller.signal.aborted)throw Object.assign(Error('Cancelled'),{code:'UPLOAD_DRAFT_CANCELLED'});check();};
+        const persistent=await requestUploadDraftPersistence();guard();
+        const draft=await makeUploadDraft(context,files,guard);guard();await saveUploadDraft(draft,{check:guard,signal:controller.signal});guard();
+        this.syncDraftStatus=this.language==='de_DE'
+          ? `Auswahl lokal gespeichert. Nach Neustart neu vergleichen.${persistent?'':' Der Browser kann lokalen Speicher freigeben.'}`
+          : `Selection saved locally. Compare again after restart.${persistent?'':' The browser may reclaim local storage.'}`;
+      } catch(error) {if(this.syncDialog)this.syncDraftStatus=uploadDraftErrorText(error,this.language);}
+      finally {if(this._syncDraftController===controller)this._syncDraftController=null;this.syncDraftBusy=false;}
+    },
+    async load_sync_draft() {
+      if (!this.connected || !this.syncDialog || this.busy || this.syncResume) return;
+      const {context,check}=this.sync_draft_guard();
+      if (this.syncFileCount) {
+        try {await this.ask_dialog(()=>this.$confirm(this.language==='de_DE'?'Aktuelle Auswahl ersetzen?':'Replace current selection?',this.$t('info.syncOpen'),this.confirm_options()));check();}
+        catch {return;}
+      }
+      if(this.busy)return;
+      const controller=new AbortController();this._syncDraftController=controller;
+      this.syncDraftBusy=true;this.syncDraftStatus='';
+      try {
+        const guard=()=>{if(controller.signal.aborted)throw Object.assign(Error('Cancelled'),{code:'UPLOAD_DRAFT_CANCELLED'});check();};
+        const draft=await readUploadDraft({check:guard,signal:controller.signal});guard();
+        if (!draft) {this.syncDraftStatus=this.language==='de_DE'?'Kein lokaler Entwurf.':'No local draft.';return;}
+        const inputs=await restoreUploadDraft(draft,context,guard);guard();
+        const nodes=uploadNameTree(inputs);
+        this._syncHistoryFile=null;this.syncHistoryName='';this.syncFolderName='';this.syncFolderContents=false;
+        this.clear_sync_names();this._syncInputs=inputs;this._syncNameNodes=nodes;this.apply_sync_names();
+        this.syncDraftStatus=this.language==='de_DE'?'Auswahl geladen. Jetzt erneut vergleichen; keine Datei wurde geschrieben.':'Selection loaded. Compare again; no file has been written.';
+      }catch(error){if(this.syncDialog)this.syncDraftStatus=uploadDraftErrorText(error,this.language);}
+      finally{if(this._syncDraftController===controller)this._syncDraftController=null;this.syncDraftBusy=false;}
+    },
+    async delete_sync_draft() {
+      if (!this.syncDialog || this.busy) return;
+      const {check}=this.sync_draft_guard();this.syncDraftBusy=true;this.syncDraftStatus='';
+      const controller=new AbortController();this._syncDraftController=controller;
+      try {
+        const options={check,signal:controller.signal};
+        const expected=await readUploadDraftIdentity(options);check();
+        if(!expected){this.syncDraftStatus=this.language==='de_DE'?'Kein lokaler Entwurf.':'No local draft.';return;}
+        await this.ask_dialog(()=>this.$confirm(this.language==='de_DE'?'Nur den lokalen Uploadentwurf löschen? Gerätedateien bleiben unverändert.':'Delete only the local upload draft? Device files stay unchanged.',this.$t('info.syncOpen'),this.confirm_options()));check();
+        const result=await deleteUploadDraft(expected,options);
+        this.syncDraftStatus=this.language==='de_DE'
+          ? `Lokaler Entwurf gelöscht.${result.cleanupPending?' Restdateien werden beim nächsten Speichern erneut bereinigt.':''}`
+          : `Local draft deleted.${result.cleanupPending?' Leftover files will be cleaned up on the next save.':''}`;
+      }catch(error){if(this.syncDialog&&error!=='cancel'&&error!=='close')this.syncDraftStatus=uploadDraftErrorText(error,this.language);}
+      finally{if(this._syncDraftController===controller)this._syncDraftController=null;this.syncDraftBusy=false;}
     },
     edit_sync_name(id, patch) {
       if (!this.connected || !this.syncDialog || this.busy || !this._syncNameNodes[id]) return;
@@ -1391,12 +1834,13 @@ export default {
     },
     on_sync_files(event, folderContents = false) {
       if (!this.connected || !this.syncDialog || this.busy) return;
+      const selectionAt=performance.now();
       let files = Array.from(event.target.files || []); event.target.value = '';
       if (!files.length) return;
       if (folderContents) files = files.filter(file => !/^Allmiibo-Ordnervergleich\.allmiibo-sync(?: \(\d+\))?\.json$/iu.test(file.name));
       this._syncHistoryFile = null; this._syncHistory = null; this.syncHistoryName = ''; this.syncHistoryReady = null;
-      this.syncPlan = null; this.syncSelected = []; this.syncStatus = ''; this.syncPage=1;
-      this.clear_sync_names(); this.syncFolderName = ''; this.syncFolderContents = false;
+      this.syncPlan = null; this.syncPreviewPartial = false; this.syncSelected = []; this.syncStatus = ''; this.syncPage=1;
+      this.clear_sync_names(); this._syncSelectionAt=selectionAt; this.syncFolderName = ''; this.syncFolderContents = false;
       if (files.length > 4096) { this.show_transfer_error(new Error(this.$t('info.syncTooMany'))); return; }
       // The folder picker includes its own name. The comparison pairs folder contents,
       // whereas the existing upload entry point intentionally transfers the whole folder.
@@ -1421,40 +1865,49 @@ export default {
       const file = event?.target.files?.[0] || null;
       if (event) { event.target.value = ''; if (!file) return; }
       this._syncHistoryFile = file; this.syncHistoryName = file?.name || ''; this._syncHistory = null;
-      this.syncPlan = null; this.syncSelected = []; this.syncStatus = ''; this.syncHistoryReady = null;
+      this.syncPlan = null; this.syncPreviewPartial = false; this.syncSelected = []; this.syncStatus = ''; this.syncHistoryReady = null;
     },
     save_sync_history() {
       if (!this.syncHistoryReady || this.busy) return;
       try { saveBlob(new Blob([JSON.stringify(this.syncHistoryReady)], {type:'application/json'}), HISTORY_FILENAME); }
       catch(error) { this.show_transfer_error(error); }
     },
-    async build_sync_plan() {
+    async build_sync_plan(fast = false) {
+      const selectedOnly = fast === true && !this.syncFolderContents && !this.syncHistoryName;
       if (!this.connected || this.busy || !this.syncFileCount || this.syncNames?.problems) return;
       const generation = this.sessionGeneration, deviceKey = pixl.get_device_key?.();
       if (!deviceKey) { this.show_transfer_error(new Error(this.$t('info.syncIdentity'))); return; }
       const controller = new AbortController(); this.workflowCancelling=false; this._syncController = controller; this.syncing = true;
-      this.syncStatus = ''; this.syncPlan = null; this.syncSelected = []; this.syncHistoryReady = null; this._syncHistory = null;
+      this.syncStatus = ''; this.syncPlan = null; this.syncPreviewPartial = false; this.syncSelected = []; this.syncHistoryReady = null; this._syncHistory = null;
+      this._syncPlanMeasurement=null; this._syncCompletedGeneration=null; this.syncComparison=null;
+      const comparisonStart=performance.now();
       try {
-        const adapters = this.folder_upload_adapters(generation);
+        const measured = instrumentComparison(this.folder_upload_adapters(generation));
+        const adapters = measured.adapters;
         const localFolder = this.syncFolderContents && this.syncFolderName;
         const binding = localFolder && !this.syncNames?.adjusted && await folderBinding(deviceKey, this.syncRoot, localFolder);
         const history = localFolder && this._syncHistoryFile && await readSyncHistory(this._syncHistoryFile, deviceKey, this.syncRoot, localFolder);
         this.assert_session(generation);
         const plan = await createSyncPlan({rootPath:this.syncRoot, files:this._syncFiles, deviceKey, localFolder, history,
-          ...adapters, signal:controller.signal, onProgress:progress => {
+          ...adapters, includeDeviceOnly:!selectedOnly, reuseSelectedPreview:selectedOnly, signal:controller.signal, onProgress:progress => {
             if (this.session_current(generation)) this.show_sync_progress(progress);
           }});
         this.assert_session(generation);
         if (controller.signal.aborted) return;
         this._syncGeneration = generation; this._syncDeviceKey = deviceKey; this._syncHistory = history;
         this.syncHistoryReady = binding ? createSyncHistory(plan, binding, history) : null;
+        this.syncPreviewPartial = selectedOnly;
         this.syncPlan = plan;
+        this._syncPlanMeasurement={generation, fingerprint:plan.fingerprint, selectionAt:this._syncSelectionAt, comparisonMs:Math.round(performance.now()-comparisonStart)};
+        this.syncComparison=normalizeComparisonObservation({schemaVersion:1,mode:selectedOnly?'selection':'full',elapsedMs:this._syncPlanMeasurement.comparisonMs,files:plan.entries.length,operations:measured.snapshot()});
+        if(this.syncComparison) this.comparisonHistory=[...(this.comparisonHistory || []),this.syncComparison].slice(-10);
         this.syncPage=1; this.syncFilter='all'; this.syncSelected = plan.entries.filter(entry=>entry.status==='add' && !entry.history).map(entry=>entry.targetPath);
         this.syncStatus = this.$t('info.syncPlanReady');
       } catch(error) {
         if (this.session_current(generation)) {
           const historyError = ['SYNC_HISTORY_INVALID','SYNC_HISTORY_BINDING'].includes(error.code);
           this.syncStatus = this.$t(historyError ? 'info.' + error.code : controller.signal.aborted ? 'info.syncCancelled' : 'info.syncFailed');
+          this.remember_transfer('sync',controller.signal.aborted?'cancelled':'failed',0,false,null,transferFailure(error,'comparison'));
           if (!controller.signal.aborted && !historyError) this.show_transfer_error(error);
         }
       } finally {
@@ -1476,6 +1929,7 @@ export default {
       return this.download_device_file(entry.targetPath, name, size, true);
     },
     async run_sync(directFolder = false) {
+      if (this.reject_device_write()) return;
       if (!this.connected || this.busy || !this.syncPlan || !this.syncSelected.length) return;
       if (directFolder && !this.syncNewFolderTarget) return;
       const generation = this.sessionGeneration, deviceKey = pixl.get_device_key?.();
@@ -1492,11 +1946,18 @@ export default {
       if (this.syncResume) this.forget_sync();
       const request = Object.freeze({plan, selectedPaths, job:createSyncJob(plan), firmwareVersion:this.firmwareVersion,
         files:this._syncFiles, inputs:this._syncInputs, nameEdits:this._syncNameEdits, folderName:this.syncFolderName,
-        folderContents:this.syncFolderContents, directFolder, binding:this.syncHistoryReady?.binding, history:this._syncHistory,
+        folderContents:this.syncFolderContents, directFolder, auditAfter:this.syncAuditAfter === true, binding:this.syncHistoryReady?.binding, history:this._syncHistory,
         historyFile:this._syncHistoryFile, historyName:this.syncHistoryName});
       return this.execute_folder_upload(request, generation);
     },
+    set_group_upload_policy(value) {
+      if (!['auto','disabled'].includes(value) || this.busy || this.upload_diag_visible || this.diagnosticsBusy) return;
+      this.uploadGroupPolicy=value;
+    },
     folder_upload_adapters(generation) {
+      // Capture the explicit local choice for this job. Auto preserves every
+      // existing identity/capability check; there is no force-enable option.
+      const groupsDisabled=this.uploadGroupPolicy==='disabled';
       const current = async read => {
         this.assert_session(generation);
         const result = await read();
@@ -1509,7 +1970,10 @@ export default {
         readFileDigest:(path,size) => current(() => proto.vfs_backup_digest(path,size,this.firmwareVersion)),
         readFileDigestsBatch:(files,{revision}) => current(() => proto.vfs_digest_small_batch(files,revision,this.firmwareVersion)),
         readCreateRevision:() => current(() => proto.vfs_small_create_revision(this.firmwareVersion)),
-        canGroupCreate:() => ['2.22.0-DE4.2-b1', '2.22.0-DE4.2-b2'].includes(this.firmwareVersion) && current(() => proto.vfs_probe_group_create(this.firmwareVersion)),
+        canGuardedCreate:() => !groupsDisabled && requiresBoundStorageIdentity(this.firmwareVersion) && current(() => proto.vfs_probe_guarded_create(this.firmwareVersion)),
+        guardedCreate:(parent,entries,revision) => current(() => proto.vfs_guarded_create(parent,entries,revision)),
+        groupCreateLimit:(guarded=false) => { this.assert_session(generation); return proto.vfs_group_create_limit(guarded); },
+        canGroupCreate:() => !groupsDisabled && (requiresBoundStorageIdentity(this.firmwareVersion) || ['2.22.0-DE4.2-b1', '2.22.0-DE4.2-b2'].includes(this.firmwareVersion)) && current(() => proto.vfs_probe_group_create(this.firmwareVersion)),
         readRawMetadata:path => current(async () => this.checked(await proto.vfs_read_raw_meta(path))),
         createGroup:(parent,entries,revision) => current(() => proto.vfs_group_create(parent,entries,revision)),
         createSmall:(path,bytes,sha,revision) => current(() => proto.vfs_small_create(path,bytes,sha,revision)),
@@ -1530,7 +1994,9 @@ export default {
       if ([1, 255].includes(response.status)) return false;
       const layout = this.checked(response);
       // This PackedFS engine refuses an occupied rename target and publishes a whole subtree in one transaction.
-      return layout.mounted && supportsFolderPublication(this.firmwareVersion, layout.engineSha256);
+      const privateDevice = requiresBoundStorageIdentity(this.firmwareVersion) && await proto.trusted_storage_session(this.firmwareVersion);
+      this.assert_session(generation);
+      return layout.mounted && supportsFolderPublication(this.firmwareVersion, layout.engineSha256, privateDevice);
     },
     forget_sync() {
       const stage = this.syncWorkingFolder?.stagePath;
@@ -1554,22 +2020,84 @@ export default {
       return this.execute_folder_upload(request, this.sessionGeneration);
     },
     async execute_folder_upload(request, generation) {
-      const {job, plan, selectedPaths, files, binding, history} = request;
+      let {job, plan, selectedPaths, files, binding, history} = request;
+      if(this.unsavedUploadOutcome){this.show_transfer_error(new Error(this.language.startsWith('de')?'Zuerst den ausstehenden Auftragsbeleg lokal sichern.':'Save the pending job evidence locally first.'));return;}
+      let evidence=null,jobError=null,jobMeasurement=null,phaseReceipt=null;
       let interruptedReplacement = request.interruptedReplacement;
       this.syncResume = null;
-      this._activeFolderUpload = request;
+      this._activeFolderUpload = request; this._syncCompletedGeneration=null;
+      this.activeTransferJob={target:plan.rootPath,startedAt:new Date().toISOString(),firmware:request.firmwareVersion,web:getWebBuildIdentity()?.applicationVersion,device:this.transferJobIdentity?.digest};
       const controller = new AbortController(); this.workflowCancelling=false; this._syncController = controller; this.syncing = true;
+      // One bounded, path-free recording per explicit attempt, including resume.
+      // Missing transport identity leaves observations unavailable; it never grants access.
+      const readPhaseGeneration=()=>{try{return proto.get_transport_diagnostics?.()?.observationGeneration;}catch{return null;}};
+      let phaseRecorder=null;
+      try {phaseRecorder=createUploadPhaseRecorder({generation:readPhaseGeneration(),maxRecords:4096});} catch { /* passive observation only */ }
+      const observePhase=(method,...args)=>{try{return phaseRecorder?.[method]?.(...args)??null;}catch{return null;}};
+      const phase=uploadPhaseObserver(phaseRecorder);
+      let preparePhase=phase.begin('local-prepare'), capabilityPhase=null, stopPhaseTransport=null;
+      const stopPhaseRecording=()=>{try{stopPhaseTransport?.();}catch{}finally{stopPhaseTransport=null;}};
+      const phaseContext={request,receipt:null}; this._activeUploadPhaseContext=phaseContext;
+      const noteCancel=()=>observePhase('cancelRequested');
+      controller.signal.addEventListener('abort',noteCancel,{once:true});
       this.syncHistoryReady = null; this.syncStatus = ''; const adapters = this.folder_upload_adapters(generation);
+      const uploadSelection=createUploadSelection(this.uploadGroupPolicy==='disabled'?'disabled':'auto');
+      let uploadComplete=false;
+      this.lastUploadSelection=uploadSelection.snapshot();
+      const measuredPlan=job.state==='ready' && this._syncPlanMeasurement?.generation===generation && this._syncPlanMeasurement?.fingerprint===plan.fingerprint ? this._syncPlanMeasurement : null;
+      this._syncPlanMeasurement=null;
       try {
+        // The entire final selection is copied, hashed and durably recorded
+        // before any device write. Resume keeps exactly the same intent.
+        this._uploadIntentByJob ||= new WeakMap();
+        evidence=this._uploadIntentByJob.get(job);
+        const checkIntent=()=>{this.assert_session(generation);if(controller.signal.aborted)throw Object.assign(Error('Cancelled before upload.'),{name:'AbortError'});};
+        if(!evidence){
+          const [{makeUploadIntent},{createEvidenceStore}]=await Promise.all([import('./lib/upload-intent.js'),import('./lib/local-evidence-store.js')]);checkIntent();
+          const prepared=await makeUploadIntent({rootPath:plan.rootPath,files,selectedPaths,plan,firmwareVersion:request.firmwareVersion,
+            webIdentity:getWebBuildIdentity(),firmwareReference:diagnosticBuildIdentity({firmwareVersion:request.firmwareVersion}).packageReference,
+            browserDeviceBinding:await sha256(new TextEncoder().encode(pixl.get_device_key?.()||'').buffer),check:checkIntent});checkIntent();
+          await createEvidenceStore().save('intent',prepared.intent,{jobId:prepared.intent.jobId,label:plan.rootPath,check:checkIntent});
+          evidence=prepared;
+          this._uploadIntentByJob.set(job,evidence);this.evidenceRevision++;checkIntent();
+        }
+        this.activeTransferJob={...this.activeTransferJob,id:evidence.intent.jobId};
+        files=evidence.files;
+        phase.end(preparePhase); preparePhase=null;
+        capabilityPhase=phase.begin('capability-check');
+        // Optional link readings bracket execution; never inject diagnostics into a group.
+        const linkReader=supportsLinkDiagnostics(this.firmwareVersion) ? ()=>proto.get_mtu_diagnostics(this.firmwareVersion) : undefined;
+        const before=await captureTransferLink({read:linkReader,isCurrent:()=>this.session_current(generation)});
+        this.assert_session(generation);
+        if(controller.signal.aborted){
+          this.syncStatus=this.$t('info.syncCancelled');
+          phaseReceipt=this.remember_transfer('sync','cancelled',0,false);
+          return;
+        }
+        const measuredStartedAt=new Date().toISOString(), measuredStart=performance.now();
+        const transportBefore=proto.get_transport_diagnostics?.();
+        // The protocol attaches this observer only to newly queued commands in
+        // the existing exclusive upload window. This does not start any I/O.
+        try {
+          const stop=phaseRecorder?proto.begin_upload_phase_observation?.(phaseRecorder):null;
+          stopPhaseTransport=typeof stop==='function'?stop:null;
+        } catch { /* observation cannot stop an upload */ }
         const eligible = job.newFolderUpload || (!request.directFolder && !request.folderContents && plan.rootPath.startsWith('E:/') && newFolderUploadRoot(plan, selectedPaths, true));
         const selected = new Set(selectedPaths);
         const hasNewFiles = plan.rootPath.startsWith('E:/') && plan.entries.some(entry => entry.status === 'add' && selected.has(entry.targetPath));
         const packedWriter = (eligible || hasNewFiles) && await this.supports_folder_publish(generation);
+        if(!packedWriter && hasNewFiles)uploadSelection.note(requiresBoundStorageIdentity(this.firmwareVersion)?'packed-write-unavailable':'firmware-not-registered');
         const publishFolder = eligible && packedWriter;
         if (job.newFolderUpload && !publishFolder) throw new Error(this.$t('info.folderCapabilityChanged'));
         const execute = publishFolder ? executeNewFolderUpload : executeSyncJob;
+        phase.end(capabilityPhase); capabilityPhase=null;
         const result = await execute({job,plan,files,deviceKey:pixl.get_device_key?.(),selectedPaths,
+          phaseObserver:phaseRecorder,
           ...adapters, signal:controller.signal, quickPacked:packedWriter, writeNewPackedFile:packedWriter ? adapters.writeFile : undefined,
+          onUploadPath:event=>{
+            uploadSelection.record(event);
+            if(generation===this.sessionGeneration)this.lastUploadSelection=uploadSelection.snapshot();
+          },
           prepareLeafUploads:packedWriter && !request.directFolder ? prepareLeafUploads : undefined,
           uploadFile: async options => {
             interruptedReplacement = null;
@@ -1586,15 +2114,68 @@ export default {
               throw error;
             }
           },
-          onProgress:progress=>{if(this.session_current(generation))this.show_sync_progress(progress);}
+          onProgress:progress=>{if(this.session_current(generation)){
+            const uiPhase=phase.begin('ui-update',progress.phaseUnitId??0);
+            try {
+              this.show_sync_progress(progress);
+              if(progress.targetConfirmed===true)phase.checkpoint('ui-assigned',progress.filesDone,progress.phaseUnitId??0);
+            }
+            finally { phase.end(uiPhase); }
+          }}
         });
+        stopPhaseRecording();
         this.assert_session(generation);
         if (binding && !controller.signal.aborted) this.syncHistoryReady = createSyncHistory(plan, binding, history, result.job);
         const storedOnly = result.job?.acknowledgedOnly?.length || 0;
+        const finalUiPhase=phase.begin('ui-update');
         this.syncStatus = storedOnly ? this.$t('info.syncStoredQuick', {count:storedOnly}) :
           result.skipped ? this.$t('info.syncContinued', result) : this.$t('info.syncDone');
-        this.remember_transfer('sync','success',result.uploadedBytes,!storedOnly); return result;
+        phase.checkpoint('ui-assigned',result.completed+result.skipped); phase.end(finalUiPhase);
+        const measuredEnd=performance.now(), measuredCompletedAt=new Date().toISOString();
+        const transportAfter=proto.get_transport_diagnostics?.();
+        uploadComplete=true;
+        this.lastUploadSelection=uploadSelection.snapshot(true);
+        this._syncCompletedGeneration=generation;
+        const receipt=this.remember_transfer('sync','success',result.uploadedBytes,!storedOnly);
+        phaseReceipt=receipt;
+        // A diagnostic failure must not turn a confirmed upload into a failed one.
+        try {
+          const after=await captureTransferLink({read:linkReader,isCurrent:()=>this.session_current(generation)});
+          if(this.session_current(generation)) {
+            const elapsed=Number.isFinite(measuredPlan?.selectionAt) && measuredPlan.selectionAt<=measuredStart ? Math.round(measuredEnd-measuredPlan.selectionAt) : null;
+            const measurement=createSyncTransferObservation({result,route:publishFolder?'staged-folder':'direct-sync',
+              startedAt:measuredStartedAt,completedAt:measuredCompletedAt,executionMs:Math.round(measuredEnd-measuredStart),
+              comparisonMs:measuredPlan?.comparisonMs??null,selectionToCompletionMs:elapsed,before,after,transportBefore,transportAfter,selection:this.lastUploadSelection});
+            if(measurement){receipt.measurement=measurement;jobMeasurement=measurement;}
+          }
+        } catch { /* observation is not a transfer outcome */ }
+        // A successful commit and an optional independent audit are different
+        // outcomes. Do not retry writes or misreport an audit failure as upload failure.
+        if(request.auditAfter && storedOnly && this.session_current(generation)) {
+          const start=performance.now();
+          const auditPhase=phase.begin('post-upload-verify');
+          const de=this.language?.startsWith('de');
+          this.syncStatus=de?'Gespeichert – unabhängige Prüfung läuft.':'Stored – independent verification running.';
+          try {
+            const count=await auditAcknowledgedSync({plan,job:result.job,deviceKey:pixl.get_device_key?.(),...adapters,signal:controller.signal});
+            this.assert_session(generation);
+            if(count!==storedOnly) throw new Error('Incomplete audit');
+            receipt.postVerification={status:'verified',files:count,elapsedMs:Math.round(performance.now()-start)};
+            receipt.verified=true;
+            phase.end(auditPhase);
+            delete result.job.acknowledgedOnly;
+            // Failure to prepare an optional local history export is not a device audit failure.
+            if(binding) { try { this.syncHistoryReady=createSyncHistory(plan,binding,history,result.job); } catch { this.syncHistoryReady=null; } }
+            this.syncStatus=de?`${count} neue Dateien unabhängig geprüft.`:`${count} new files independently verified.`;
+          } catch(error) {
+            phase.end(auditPhase,controller.signal.aborted?'cancelled':'failed');
+            receipt.postVerification={status:controller.signal.aborted?'cancelled':'failed',files:0,elapsedMs:Math.round(performance.now()-start),failure:transferFailure(error,'verification')};
+            if(this.session_current(generation)) this.syncStatus=de?'Upload gespeichert. Unabhängige Prüfung nicht abgeschlossen; nicht erneut schreiben.':'Upload stored. Independent verification incomplete; do not rewrite.';
+          }
+        }
+        return result;
       } catch(error) {
+        jobError=error;
         if (this._activeFolderUpload === request && (pendingFolderUpload(job)?.stagePath || !this.session_current(generation) || error.code === 'DISCONNECTED')) {
           this.syncResume = Object.freeze({...request, interruptedReplacement});
         }
@@ -1603,20 +2184,65 @@ export default {
             error.details?.preflightTarget === request.interruptedReplacement.target;
           this.syncStatus = checkReplacement ? this.$t('info.syncInspectReplacement', request.interruptedReplacement) :
             this.$t(controller.signal.aborted ? 'info.syncCancelled' : 'info.syncFailed');
-          this.remember_transfer('sync',controller.signal.aborted?'cancelled':'failed',this.transfer?.done||0);
+          phaseReceipt=this.remember_transfer('sync',controller.signal.aborted?'cancelled':'failed',this.transfer?.done||0,false,null,transferFailure(error,'sync'));
           if (!controller.signal.aborted && !checkReplacement) this.show_transfer_error(error);
         }
       } finally {
-        if(this._activeFolderUpload===request)this._activeFolderUpload=null;
+        stopPhaseRecording();
+        controller.signal.removeEventListener('abort',noteCancel);
+        if(preparePhase)phase.end(preparePhase,controller.signal.aborted?'cancelled':'failed');
+        if(capabilityPhase)phase.end(capabilityPhase,controller.signal.aborted?'cancelled':'failed');
+        if(!this.session_current(generation))observePhase('disconnect');
+        else observePhase('observeGeneration',readPhaseGeneration());
+        if(observePhase('snapshot')?.state==='active')observePhase('finish',uploadComplete?'complete':controller.signal.aborted?'cancelled':'failed');
+        let phaseObservation=null;
+        try {phaseObservation=normalizeUploadPhaseObservation(observePhase('snapshot'));} catch { /* preserve the actual transfer outcome */ }
+        if(phaseObservation?.state==='active')phaseObservation=null;
+        // A disconnected attempt still keeps its private local evidence. Never
+        // attach it to a later job's unrelated transfer history row.
+        const observedReceipt=phaseReceipt??phaseContext.receipt;
+        if(observedReceipt&&phaseObservation)observedReceipt.phaseObservation=phaseObservation;
+        if(this._activeUploadPhaseContext===phaseContext)this._activeUploadPhaseContext=null;
+        if(evidence){
+          const {uploadOutcome}=await import('./lib/upload-intent.js');
+          const outcome=uploadOutcome(evidence.intent,{state:uploadComplete?'complete':controller.signal.aborted?'cancelled':'incomplete',job,measurement:jobMeasurement,phaseObservation,error:jobError});
+          await this.persist_upload_outcome(outcome);
+        }
+        if(generation===this.sessionGeneration)this.lastUploadSelection=uploadSelection.snapshot(uploadComplete);
+        if(this._activeFolderUpload===request){this._activeFolderUpload=null;this.activeTransferJob=null;}
         if(this._syncController===controller)this._syncController=null;
-        if(generation===this.sessionGeneration){this.workflowCancelling=false;this.syncing=false;this.syncPlan=null;this.syncSelected=[];this.set_transfer(null);await this.refresh_current();}
+        if(generation===this.sessionGeneration){this.workflowCancelling=false;this.syncing=false;this.syncPlan=null;this.syncPreviewPartial=false;this.syncSelected=[];this.set_transfer(null);await this.refresh_current();}
       }
+    },
+    async persist_upload_outcome(outcome=this.unsavedUploadOutcome) {
+      if(!outcome)return;
+      this._savedOutcomeIds ||= new Set();this._savingOutcomes ||= new Map();
+      const id=outcome.receiptId;
+      if(this._savedOutcomeIds.has(id))return;
+      if(this._savingOutcomes.has(id))return this._savingOutcomes.get(id);
+      if(!this.pendingUploadOutcomes.some(row=>row.receiptId===id))this.pendingUploadOutcomes.push(outcome);
+      const task=(async()=>{
+        try {
+          const {createEvidenceStore}=await import('./lib/local-evidence-store.js');
+          await createEvidenceStore().save('outcome',outcome,{jobId:outcome.jobId,label:outcome.state+' · '+outcome.jobId});
+          this._savedOutcomeIds.add(id);this.pendingUploadOutcomes=this.pendingUploadOutcomes.filter(row=>row.receiptId!==id);
+          if(!this.pendingUploadOutcomes.length)this.evidenceWriteWarning='';this.evidenceRevision++;
+        } catch(error) {
+          const {evidenceError}=await import('./lib/local-evidence-store.js');
+          if(this.pendingUploadOutcomes.some(row=>row.receiptId===id))this.evidenceWriteWarning=evidenceError(error,this.language);
+        } finally {this._savingOutcomes.delete(id);}
+      })();
+      this._savingOutcomes.set(id,task);return task;
+    },
+    export_pending_outcome() {
+      if(!this.unsavedUploadOutcome)return;
+      this.diagnosticsContainsFiles=false;this.diagnosticsJson=JSON.stringify(this.unsavedUploadOutcome,null,2)+'\n';this.diagnosticsFilename='Allmiibo-Auftragsbeleg-'+this.unsavedUploadOutcome.jobId+'.json';this.diagnosticsStatus='info.diagnosticReady';this.diagnosticsDialog=true;
     },
     cancel_sync() { this.workflowCancelling=true; this._syncController?.abort(); this.syncStatus=this.$t('info.finishingCommit'); },
     close_sync(done) { if(this.syncing){this.cancel_sync();return;} this.invalidate_sync(); done?.(); },
-    async read_drive_info(generation) {
+    async read_drive_info(generation, caller = 'deviceInfo') {
       this.assert_session(generation);
-      const drives = normalizeDrives(this.checked(await proto.vfs_get_drive_list()));
+      const drives = normalizeDrives(this.checked(await proto.vfs_get_drive_list(caller)));
       this.assert_session(generation); this.driveInfo = drives;
       return drives;
     },
@@ -1666,7 +2292,27 @@ export default {
           transport.fileTransferActive || transport.queuedFileTransfers) return;
       const generation = this.sessionGeneration;
       const data = await proto.get_power_diagnostics(this.firmwareVersion);
-      if (this.session_current(generation) && !this.batteryHistoryBlocked && !document.hidden) return data;
+      if (this.session_current(generation) && !this.batteryHistoryBlocked && !document.hidden) {
+        return normalizePowerDiagnostics(data) ? {...data,powerProvenance:this.power_provenance(data),powerFreshness:this.observe_power_freshness(data)} : data;
+      }
+    },
+    observe_power_freshness(power) {
+      this._powerFreshnessObserver ||= createPowerFreshnessObserver();
+      this.powerFreshness=this._powerFreshnessObserver.observe(power,{session:this.sessionGeneration,firmwareVersion:this.firmwareVersion,monotonicMs:performance.now()});
+      return this.powerFreshness;
+    },
+    power_freshness_text(){
+      if (this.powerInfo?.schemaVersion === 3) {
+        const age = this.powerInfo.sampleAgeMilliseconds;
+        if (age == null) return this.language.startsWith('de') ? 'Messwertalter am Gerät unbekannt.' : 'Device sample age unavailable.';
+        return this.language.startsWith('de') ? `Alter des Messwerts bei der Abfrage: ${age} ms.` : `Sample age at query: ${age} ms.`;
+      }
+      return powerFreshnessText(this.powerFreshness,this.language);
+    },
+    power_provenance(power) {
+      const sections=this.fullDiagnosticSnapshot?.sections;
+      return derivePowerProvenance(power,{firmwareVersion:this.firmwareVersion,
+        boot:sections?.boot?.data,build:sections?.build?.data,recovery:sections?.storage?.data?.recovery});
     },
     async refresh_power_info() {
       if (!this.connected || this.busy || this.upload_diag_visible) return;
@@ -1678,7 +2324,7 @@ export default {
         if(data == null) { this.powerState='unavailable'; return; }
         const normalized=normalizePowerDiagnostics(data);
         if(!normalized) throw new Error(this.$t('workflow.powerFailed'));
-        this.powerInfo=normalized; this.powerState='available';
+        this.powerInfo=normalized; this.powerState='available';this.observe_power_freshness(normalized);
       } catch(error) {
         if(this.session_current(generation)) { this.powerState='failed'; this.show_transfer_error(error); }
       } finally { if(generation===this.sessionGeneration) this.infoLoading=false; }
@@ -1710,11 +2356,13 @@ export default {
       const data=await proto.get_mtu_diagnostics(this.firmwareVersion); this.assert_session(generation); return data;
     },
     async set_ble_test_extension(enabled) {
+      if (this.reject_device_write()) return;
       const generation=this.sessionGeneration; this.assert_lcd_test_idle(generation);
       this.fullDiagnosticSnapshot=null;
       const result=await proto.set_ble_test_extension(this.firmwareVersion,enabled); this.assert_session(generation); return result;
     },
     async run_lcd_storage_test() {
+      if (this.reject_device_write()) return;
       const generation=this.sessionGeneration; this.assert_lcd_test_idle(generation);
       const firmwareVersion=this.firmwareVersion;
       const mtu=normalizeMtuDiagnostics(await proto.get_mtu_diagnostics(firmwareVersion));
@@ -1758,8 +2406,16 @@ export default {
         throw error;
       }
     },
+    readGroupCopyProfile() {
+      return proto.group_copy_profile(this.firmwareVersion);
+    },
+    setGroupCopyStrategy(mode) {
+      if (mode !== 0 && mode !== 1) throw new Error('Invalid group copy mode');
+      return proto.group_copy_profile(this.firmwareVersion, mode);
+    },
     open_lcd_test_report(report) {
       if (!report || this.diagnosticsSaving || this.diagnosticsCopying) return;
+      this.diagnosticsContainsFiles=false;
       this.diagnosticsJson=JSON.stringify(report,null,2); this.diagnosticsFilename=report.kind==='lcd-small-read-comparison'?'Allmiibo-LCD-App670-Kurzvergleich.json':'Allmiibo-LCD-Test1.json';
       this.diagnosticsStatus='info.diagnosticReady'; this.diagnosticsDialog=true;
     },
@@ -1775,8 +2431,11 @@ export default {
       const includeMenu = supportsMenuDiagnostics(this.firmwareVersion);
       const includeFlash = supportsFlashDiagnostics(this.firmwareVersion);
       const includeBuild = Boolean(buildDiagnosticBoard(this.firmwareVersion));
+      const includeStagedGroupProfile = supportsStagedGroupProfile(this.firmwareVersion);
+      const includeGroupCopyProfile = supportsGroupCopyProfile(this.firmwareVersion);
+      const includeWriteProfile = supportsWriteProfileDiagnostics(this.firmwareVersion);
       this.flashInfo = null; this.flashState = 'unknown';
-      this.fullDiagnosticProgress = { completed: 0, total: diagnosticSectionKeys(includeMenu, includeFlash, includeBuild).length, startedAt, updatedAt: startedAt, sections: {} };
+      this.fullDiagnosticProgress = { completed: 0, total: diagnosticSectionKeys(includeMenu, includeFlash, includeBuild, includeWriteProfile, includeStagedGroupProfile, includeGroupCopyProfile).length, startedAt, updatedAt: startedAt, sections: {} };
       this.runtimeInfo=null; this.runtimeState='loading'; this.bootInfo=null; this.bootState='loading'; this.lastDfuReference=dfuReference(null, Date.now(), this.firmwareVersion);
       this.powerInfo=null; this.powerState='loading'; this.driveInfo=[];
       const guard=()=>this.session_current(generation) && !this.disconnecting;
@@ -1793,8 +2452,9 @@ export default {
           readers:{
             runtime:read(()=>proto.get_runtime_diagnostics?.(this.firmwareVersion)), boot:read(()=>proto.get_boot_diagnostics?.()),
             power:read(()=>proto.get_power_diagnostics?.(this.firmwareVersion)), startup:read(()=>proto.get_startup_diagnostics?.(this.firmwareVersion)),
-            drives:read(async()=>normalizeDrives(this.checked(await proto.vfs_get_drive_list()))),
+            drives:read(async()=>normalizeDrives(this.checked(await proto.vfs_get_drive_list('diagnosticSnapshot')))),
             storage:read(async()=>{
+              const recovery=supportsStorageRecoveryDiagnostics(this.firmwareVersion) ? await this.refresh_recovery_status(generation) : undefined;
               const response=await proto.vfs_storage_info_extended('E'); this.assert_session(generation);
               if(response?.status===255) return null;
               const info=this.checked(response);
@@ -1805,12 +2465,15 @@ export default {
               }
               if (info.backend===3 && supportsStorageGcDiagnostics(this.firmwareVersion)) {
                 const cleanup=await proto.get_storage_gc_diagnostics(this.firmwareVersion); this.assert_session(generation);
-                return {info,layout,cleanup};
+                return {info,layout,cleanup,...(recovery!==undefined?{recovery}: {})};
               }
-              return {info,layout};
+              return {info,layout,...(recovery!==undefined?{recovery}: {})};
             }),
             mtu:read(()=>proto.get_mtu_diagnostics?.(this.firmwareVersion)), ui:read(()=>proto.get_ui_diagnostics?.()),
             ...(includeBuild ? {build:read(()=>proto.get_lcd_build_diagnostics(this.firmwareVersion))} : {}),
+            ...(includeStagedGroupProfile ? {stagedGroupProfile:read(()=>proto.get_staged_group_profile?.(this.firmwareVersion))} : {}),
+            ...(includeGroupCopyProfile ? {groupCopyProfile:read(()=>proto.group_copy_profile(this.firmwareVersion))} : {}),
+            ...(includeWriteProfile ? {writeProfile:read(()=>proto.get_storage_write_profile?.(this.firmwareVersion))} : {}),
             ...(includeFlash ? {flash:read(()=>proto.get_flash_diagnostics(this.firmwareVersion))} : {}),
             ...(includeMenu ? {menu:read(()=>proto.get_menu_diagnostics(this.firmwareVersion))} : {})
           },
@@ -1827,6 +2490,7 @@ export default {
         for(const key of ['runtime','boot','power']) {
           this[key+'Info']=snapshot.sections[key].data; this[key+'State']=snapshot.sections[key].state;
         }
+        if(this.powerInfo)this.observe_power_freshness(this.powerInfo);
         this.lastDfuReference=dfuReference(this.bootInfo, Date.now(), this.firmwareVersion);
         this.driveInfo=snapshot.sections.drives.data || []; this.refresh_local_metrics();
       } catch(error) {
@@ -1839,17 +2503,27 @@ export default {
         if(generation===this.sessionGeneration) {this.fullDiagnosticBusy=false;this.fullDiagnosticProgress=null;}
       }
     },
+    save_transfer_measurement() {
+      if(this.lastTransfer?.measurement?.scope!=='completed-browser-folder-sync')return;
+      try {
+        const csv=syncTransferObservationCsv(this.lastTransfer.measurement,{locale:this.language});
+        saveBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),'Allmiibo_Uploadmessung.csv');
+      } catch(error) {this.show_transfer_error(error);}
+    },
     save_diagnostics() {
       if (this.diagnosticsBusy || this.fullDiagnosticBusy) return;
       this.refresh_local_metrics();
       const baseReport = createDiagnostics({ firmwareVersion: this.firmwareVersion, connected: this.connected,
         browser: { secureContext: window.isSecureContext, webBluetooth: typeof navigator.bluetooth?.requestDevice === 'function' },
-        transport: this.transportInfo, drives: this.driveInfo, history: this.transferHistory, runtime:this.runtimeInfo, boot:this.bootInfo, power:this.powerInfo });
+        transport: this.transportInfo, drives: this.driveInfo, history: this.transferHistory, comparisons:this.comparisonHistory, runtime:this.runtimeInfo, boot:this.bootInfo, power:this.powerInfo,
+        uploadSelection:this.lastUploadSelection,uploadGroupPolicy:this.uploadGroupPolicy });
       const report=this.fullDiagnosticSnapshot ? createCombinedDiagnosticReport({baseReport,snapshot:this.fullDiagnosticSnapshot}) : baseReport;
       if (this.connected && this.flashInfo) report.flash = this.flashInfo;
+      if(this.connected && this.powerInfo && this.powerFreshness)report.powerFreshness=this.powerFreshness;
       if (this.connected && firmwareBoard(this.firmwareVersion) !== 'OLED' && this.batteryLabelConfirmed) report.batteryLabel = batteryLabelReport();
       const displayBuild = this.connected && displayBuildReference(this.firmwareVersion);
       if (displayBuild) report.displayDriverReference = displayBuild;
+      this.diagnosticsContainsFiles=false;
       this.diagnosticsJson = JSON.stringify(report, null, 2) + '\n';
       this.diagnosticsFilename = this.report_filename(false);
       this.diagnosticsStatus = 'info.diagnosticReady';
@@ -2015,22 +2689,26 @@ export default {
     async on_backup(resume = false) {
       if (this.backupReferenceLoading) return;
       if (!this.connected || this.busy || this.disconnecting || this.upload_diag_visible) return;
-      const persistent = this.storeBackup && resume !== true;
+      const recoveryMode=this.deviceWriteBlocked;
+      if (recoveryMode && (this.recoveryBackupBlocked || resume===true || resume==='stored')) {
+        this.show_transfer_error(Object.assign(new Error('Recovery backup is not available.'),{code:'RECOVERY_UNAVAILABLE'})); return;
+      }
+      const persistent = !recoveryMode && this.storeBackup && resume !== true;
       if (persistent && (this.storedBusy || (resume === 'stored' ? !this.storedBackupMatches : !!this.storedHead || !!this.storedError))) return;
       const expected = resume === 'stored' ? this.storedHead : null;
-      const rootPath = resume === true ? this.backupResumeInfo?.rootPath : this.current_dir;
+      const rootPath = recoveryMode ? 'E:/' : resume === true ? this.backupResumeInfo?.rootPath : this.current_dir;
       if (!rootPath) return;
       const generation = this.sessionGeneration;
       if (this.backupResumeInfo?.busy) return;
       const deviceKey = pixl.get_device_key?.();
       if (!deviceKey) { this.show_transfer_error(new Error(this.$t('info.syncIdentity'))); return; }
       if (!persistent && resume === true && !this._backupCheckpoint) return;
-      if (!persistent && resume !== true && this.backupResumeInfo?.files) {
+      if (!recoveryMode && !persistent && resume !== true && this.backupResumeInfo?.files) {
         try { await this.ask_dialog(() => this.$confirm(this.$t('workflow.discardConfirm'), this.$t('tools.backup'), this.confirm_options())); }
         catch(error) { this.show_transfer_error(error); return; }
         if (!this.session_current(generation) || this.busy) return;
       }
-      let checkpointState = persistent ? undefined : this._backupCheckpoint;
+      let checkpointState = persistent || recoveryMode ? undefined : this._backupCheckpoint;
       if (persistent) this.storedError = '';
       // A previous ZIP remains downloadable if this attempt is interrupted.
       if (this.lastBackup) this.lastBackup.sessionGeneration = null;
@@ -2042,7 +2720,7 @@ export default {
         this.assert_session(generation);
         if (controller.signal.aborted) return;
         const context = {rootPath, deviceKey, firmwareVersion:this.firmwareVersion, preserveLegacyNames:true};
-        if (!persistent && resume !== true) {
+        if (!recoveryMode && !persistent && resume !== true) {
           const freshCheckpoint = createBackupCheckpoint(context);
           this._backupCheckpoint?.clear();
           this.backupResumeInfo = null;
@@ -2055,7 +2733,17 @@ export default {
           : {state:'unavailable',observedAt:new Date().toISOString(),data:null,errorCode:null};
         this.assert_session(generation); if (controller.signal.aborted) return;
         const measuredStartedAt=new Date().toISOString();
-        const run = storedBackup => createBackup({ ...context, ...this._backupExportOptions, exporterVersion: webVersion, progressIntervalMs: 100, readTransportStats: proto.get_transport_diagnostics, checkpointState, storedBackup, signal: controller.signal,
+        const run = storedBackup => createBackup({ ...context, ...this._backupExportOptions, ...(recoveryMode?{rootPath:'E:/',previousArchive:undefined}:{}), exporterVersion: webVersion, progressIntervalMs: 100, readTransportStats: proto.get_transport_diagnostics, checkpointState, storedBackup, signal: controller.signal,
+          readStorageRecovery: recoveryMode ? async()=>{
+            this.assert_session(generation);
+            const state=await this.refresh_recovery_status(generation);
+            this.assert_session(generation); return requireRecoveryBackup(state);
+          } : undefined,
+          readRawMetadata: recoveryMode ? async path=>{
+            this.assert_session(generation);
+            const bytes=this.checked(await proto.vfs_read_raw_meta(path));
+            this.assert_session(generation); return bytes;
+          } : undefined,
           readStorageRevision: async () => {
             this.assert_session(generation);
             const revision = await proto.vfs_small_create_revision(this.firmwareVersion);
@@ -2109,7 +2797,7 @@ export default {
         this.$message({ type: 'success', message: this.$t('tools.backupReady', { files: result.manifest.files }) });
       } catch (error) {
         if (this.session_current(generation)) {
-          this.remember_transfer('backup', controller.signal.aborted ? 'cancelled' : 'failed', this.transfer?.done || 0);
+          this.remember_transfer('backup', controller.signal.aborted ? 'cancelled' : 'failed', this.transfer?.done || 0,false,null,transferFailure(error,'backup'));
           if (!controller.signal.aborted) {
             if (persistent && (error?.code?.startsWith('STORED_BACKUP_') || error?.code === 'BACKUP_CHECKPOINT_IDENTITY')) this.storedError = this.stored_backup_problem(error);
             else this.show_transfer_error(error);
@@ -2160,7 +2848,7 @@ export default {
         pixl.disconnect({ immediate: true });
       }
     },
-    on_before_unload(event) { if (this.busy || this.syncResume || this.backupResumeInfo?.files || (this.lastBackup && (!this.lastBackup.savedConfirmed || this.lastBackup.saving))) { event.preventDefault(); event.returnValue = ''; } },
+    on_before_unload(event) { if (this.busy || this.jobAuditUnsaved || this.captureUnsaved || this.unsavedUploadOutcome || this.syncResume || this.backupResumeInfo?.files || (this.lastBackup && (!this.lastBackup.savedConfirmed || this.lastBackup.saving))) { event.preventDefault(); event.returnValue = ''; } },
     storage() { try { return window.localStorage; } catch (_) { return null; } },
     checked(response) {
       if (!response || response.status !== 0) throw new Error(this.$t('transfer.deviceerror') + ': ' + (response?.status ?? '?'));
@@ -2169,6 +2857,7 @@ export default {
     session_current(generation) { return this.connected && generation === this.sessionGeneration; },
     confirm_options() { return { confirmButtonText: this.$t('btn.ok'), cancelButtonText: this.$t('btn.cancel'), type: 'warning' }; },
     async mutate(action) {
+      if (this.reject_device_write()) return;
       if (!this.connected || this.busy) return;
       const generation = this.sessionGeneration; this.mutating = true;
       try { await action(generation); }
@@ -2206,9 +2895,45 @@ export default {
     sort_table_row_size(a, b) { return (a.sizeBytes || 0) - (b.sizeBytes || 0); },
     show_transfer_error(error) {
       if (error === 'cancel' || error === 'close') return;
-      const known = { SYNC_STALE:'syncStale', SYNC_LOCAL_CHANGED:'syncLocalChanged', SYNC_COLLISION:'syncCollision', NAME_PORTABLE:'namePortable', NAME_NORMALIZATION:'nameNormalization', NAME_LIMIT:'nameLimit', PATH_LIMIT:'pathLimit', PATH_RESERVED:'pathReserved', UPLOAD_PARENT:'uploadParent', UPLOAD_READONLY:'READONLY', BACKUP_CHECKPOINT_IDENTITY:'checkpointIdentity', BACKUP_CHECKPOINT_BUSY:'checkpointBusy', ZIP_STALE:'zipStale', ZIP_CHANGED:'zipStale', ZIP_LIMIT:'zipLimit', ZIP_CRC:'zipIntegrity', ZIP_HASH:'zipIntegrity', ZIP_STRUCTURE:'zipIntegrity', ZIP_FORMAT:'zipIntegrity', ZIP_MANIFEST:'zipIntegrity', ZIP_PATH:'zipPath', ZIP_COLLISION:'zipPath' };
+      if (error?.code==='RECOVERY_READ_ONLY' || error?.code==='RECOVERY_UNAVAILABLE') {
+        this.$message({type:'error',message:this.recoveryNotice || (this.language.startsWith('de') ? 'Recovery: Schreiben ist gesperrt. Zum Sichern muss E: lesbar geöffnet sein; den Status unter Diagnose erneut lesen.' : 'Recovery: writes are blocked. E: must be mounted for reading to create a backup; read its status again under Diagnostics.')}); return;
+      }
+      const known = { SYNC_STALE:'syncStale', SYNC_CHANGED:'syncStale', SYNC_LOCAL_CHANGED:'syncLocalChanged', SYNC_COLLISION:'syncCollision', NAME_PORTABLE:'namePortable', NAME_NORMALIZATION:'nameNormalization', NAME_LIMIT:'nameLimit', PATH_LIMIT:'pathLimit', PATH_RESERVED:'pathReserved', UPLOAD_PARENT:'uploadParent', UPLOAD_READONLY:'READONLY', BACKUP_CHECKPOINT_IDENTITY:'checkpointIdentity', BACKUP_CHECKPOINT_BUSY:'checkpointBusy', ZIP_STALE:'zipStale', ZIP_CHANGED:'zipStale', ZIP_LIMIT:'zipLimit', ZIP_CRC:'zipIntegrity', ZIP_HASH:'zipIntegrity', ZIP_STRUCTURE:'zipIntegrity', ZIP_FORMAT:'zipIntegrity', ZIP_MANIFEST:'zipIntegrity', ZIP_PATH:'zipPath', ZIP_COLLISION:'zipPath' };
       const message = Object.hasOwn(known, error?.code) ? this.$t('workflow.' + known[error.code], error.details || {}) : error?.message || String(error);
       this.$message({ type: 'error', message });
+    },
+    async perform_mode_step(source, target, step, signal) {
+      const expected = nextModeStep(this.currentBluetoothMode, target, this.modeSwitchBlocked, this.modeRemoteFileHandoff);
+      if (signal?.aborted || !this.bluetoothModeGuideVisible || source !== this.currentBluetoothMode || step !== expected) return 'changed';
+      if (expected === 'choose' || expected === 'blocked' || (source === 'files' && fileTransportBusy(proto.get_transport_diagnostics?.()))) return 'blocked';
+      if (step === 'release') {
+        if (source === 'files') {
+          this._disconnectIntent = {generation:this.sessionGeneration,reason:'user-disconnect'};
+          await pixl.disconnect();
+        } else if (source === 'remote') {
+          await this.$refs.modeRemote.disconnectForSwitch();
+        } else {
+          this.$refs.modeStream.stopStream('stopped');
+        }
+        return 'released';
+      }
+      if (step === 'handoff') {
+        this.show_workspace('remote');
+        await this.$nextTick();
+        if (signal?.aborted || this.currentBluetoothMode !== 'remote' || this.modeSwitchBlocked || !this.modeRemoteFileHandoff) return 'changed';
+        const remote = this.$refs.modeRemote;
+        const cancel = () => remote.cancelFileRequest();
+        signal?.addEventListener('abort',cancel,{once:true});
+        try { await remote.press('files'); }
+        finally { signal?.removeEventListener('abort',cancel); }
+        if (signal?.aborted) return 'changed';
+        if (!this.currentBluetoothMode && remote.notice === 'filesReady') return 'remoteReady';
+        if (remote.fileExitToken) remote.$refs.stayInGame?.focus();
+        return 'opened';
+      }
+      if (target === 'remote' && !source && this.$refs.modeRemote) this.$refs.modeRemote.protocol = 'de';
+      this.show_workspace(target);
+      return this.activeWorkspace === target ? 'opened' : 'changed';
     },
     on_remote_file_handoff(session) {
       if (this.connected || this.connecting || this.disconnecting || this.busy || this.streamActive) throw new Error('File connection is busy');
@@ -2276,6 +3001,8 @@ export default {
       } catch { this.nicknameStatus = 'nicknameUnavailable'; }
     },
     async on_ble_connected() {
+      this.lastUploadSelection=null;
+      this.recoveryStatus=null;
       this.backupDriveOpenError = false;
       this.collectionObservation=null;this.collectionReport=null;this.collectionStale=false;
       this.powerInfo=null; this.powerState='unknown';
@@ -2287,7 +3014,7 @@ export default {
       this.runtimeInfo=null; this.runtimeState='unknown';
       this.bootInfo=null; this.bootState='unknown';
       const generation = ++this.sessionGeneration;
-      this.driveInfo = []; this.transferHistory = []; this.infoLoading = false;
+      this.driveInfo = []; this.transferHistory = []; this.comparisonHistory=[]; this.syncComparison=null; this.infoLoading = false;
       this.lastDfuReference = '';
       this.connected = true; this.connecting = false; this.connBtnType = 'success';
       this.renameNotice = null;
@@ -2298,6 +3025,12 @@ export default {
         const data = this.checked(await proto.get_version());
         if (!this.session_current(generation)) return;
         this.firmwareVersion = data.ver;
+        if (supportsStorageRecoveryDiagnostics(data.ver)) {
+          this.recoveryStatus=proto.get_storage_recovery_state();
+          try { await this.refresh_recovery_status(generation); }
+          catch(error) { if(this.session_current(generation)) this.show_transfer_error(Object.assign(error,{code:'RECOVERY_UNAVAILABLE'})); }
+          if(!this.session_current(generation))return;
+        }
         this.lastDfuReference = dfuReference(null, Date.now(), data.ver);
         this.version = this.$t('status.connected') + data.ver;
         if (data.ver.startsWith('2.0.0')) this.$alert(this.$t('oldfirm.message'), this.$t('oldfirm.title')).catch(() => {});
@@ -2312,6 +3045,8 @@ export default {
       } catch (error) { if (this.session_current(generation)) this.show_transfer_error(error); }
     },
     on_ble_disconnected() {
+      this._interruptedCaptureController?.abort();
+      this.recoveryStatus=null;
       this.renameNotice = this.renameNotice?.state === 'checking' || this.renameNotice?.state === 'pending'
         ? { ...this.renameNotice, state: 'pending' } : null;
       this.clear_device_nickname();
@@ -2337,6 +3072,7 @@ export default {
       this._uploadController?.abort(); this._uploadController = null; this.cancellingUploads = false;
       this.invalidate_sync(); this.invalidate_zip(); this.refresh_backup_checkpoint();
       this.backingUp = false; this.cancellingBackup = false; this.dialogPending = false; this.set_transfer(null);
+      this.cancel_upload_drop();
       this.pendingUploads = 0; this.pendingDownloads = 0; this.upload_diag_visible = false;
       this.connecting = false; this.connected = false; this.mutating = false;
       this.meta_diag_visible = false; this.table_selection = []; this.firmwareVersion = "";
@@ -2381,6 +3117,7 @@ export default {
       this._uploadController?.abort(); this._uploadController = null; this.cancellingUploads = false;
       this.invalidate_sync(); this.invalidate_zip(); this.refresh_backup_checkpoint();
       this.backingUp = false; this.cancellingBackup = false; this.dialogPending = false; this.set_transfer(null);
+      this.cancel_upload_drop();
       this.pendingUploads = 0; this.pendingDownloads = 0; this.upload_diag_visible = false;
       this.connecting = false; this.connected = false; this.mutating = false;
       this.meta_diag_visible = false; this.table_selection = []; this.firmwareVersion = "";
@@ -2399,6 +3136,7 @@ export default {
     },
 
     async on_btn_enter_dfu() {
+      if (this.reject_device_write()) return;
       if (!this.connected || this.busy) return;
       const generation = this.sessionGeneration;
       let attempt;
@@ -2465,6 +3203,7 @@ export default {
     },
 
     async on_btn_new_folder() {
+      if (this.reject_device_write()) return;
       if (this.btn_disabled()) return;
       const dir = this.current_dir, generation = this.sessionGeneration;
       try {
@@ -2479,12 +3218,14 @@ export default {
     },
 
     on_btn_upload() {
+      if (this.reject_device_write()) return;
       if (this.btn_disabled()) return;
-      this.fastUploadStatus = '';
+      this.cancel_upload_drop(); this.fastUploadStatus = '';
       this.upload_diag_visible = true;
     },
 
     async on_btn_remove() {
+      if (this.reject_device_write()) return;
       if (this.btn_disabled() || !this.table_selection.length) return;
       const dir = this.current_dir, generation = this.sessionGeneration;
       const rows = this.table_selection.filter(row => row.type !== 'DRIVE').slice();
@@ -2507,6 +3248,7 @@ export default {
 
 
     async on_upload_diag_close(done) {
+      this.cancel_upload_drop();
       const generation = this.sessionGeneration;
       try {
         if (this.pendingUploads > 0) {
@@ -2527,7 +3269,8 @@ export default {
     },
 
     on_upload_request(options) {
-      if (!this.connected || !this.current_dir || this.searchBusy || this.enteringDfu || this.syncing || this.zipBusy || this.backingUp || this.pendingDownloads || this.mutating) return Promise.reject(new Error(this.$t('conn.disconnected')));
+      if (this.deviceWriteBlocked) return Promise.reject(Object.assign(new Error('Recovery is read-only.'),{code:'RECOVERY_READ_ONLY'}));
+      if (this.uploadDropBusy || !this.connected || !this.current_dir || this.searchBusy || this.enteringDfu || this.syncing || this.zipBusy || this.backingUp || this.pendingDownloads || this.mutating) return Promise.reject(new Error(this.$t('conn.disconnected')));
       const dir = this.current_dir, generation = this.sessionGeneration, safe = this.safeUploads, verify = safe || this.verifyUploads, replace = this.replaceUploads;
       let controller;
       let targetName = options.file.name;
@@ -2605,18 +3348,19 @@ export default {
           await this.ask_dialog(() => this.$confirm(this.$t(safe ? 'info.safeReplaceWarning' : 'tools.replaceWarning', { name: targetName }), this.$t('upload.title'), this.confirm_options()));
           checkPreflight();
         }
-        const oldBytes = safe ? 0 : existing?.size || 0;
+        const oldBytes = existing?.size || 0;
         let destination = batch?.drive;
-        if (!destination || !uploadSpaceAvailable(destination, options.file.size, oldBytes)) {
-          const drives = await this.read_drive_info(generation);
-          checkPreflight();
-          destination = drives.find(drive => drive.label === dir[0]);
+        // safeUpload performs its own fresh space read immediately before
+        // staging. Do not query twice or reuse this outer preflight there.
+        if (!safe) {
+          if (!destination || !uploadSpaceAvailable(destination, options.file.size, oldBytes)) {
+            const drives = await this.read_drive_info(generation, 'uploadPreflight');
+            checkPreflight();
+            destination = drives.find(drive => drive.label === dir[0]);
+          }
+          if (!destination || destination.status !== 0) throw new Error(this.$t('info.driveUnavailable'));
+          if (!uploadSpaceAvailable(destination, options.file.size, oldBytes)) throw new Error(this.$t('info.notEnoughSpace'));
         }
-        if (!destination || destination.status !== 0) throw new Error(this.$t('info.driveUnavailable'));
-        // Equal-sized replacements may already match. safeUpload checks the
-        // available workspace immediately before staging a changed file.
-        const canMatchExisting = safe && existing?.size === options.file.size;
-        if (!canMatchExisting && !uploadSpaceAvailable(destination, options.file.size, oldBytes)) throw new Error(this.$t('info.notEnoughSpace'));
         if (safe) {
           const adapters = this.transfer_adapters(generation);
           const result = await safeUpload({path, file:options.file, replace:!!existing, ...adapters,
@@ -2689,7 +3433,7 @@ export default {
       this._uploadTail = pending.catch(() => {});
       return pending.catch(error => {
         this.remember_recovery(error);
-        if (generation === this.sessionGeneration) this.remember_transfer('upload', error === 'cancel' || error === 'close' || error?.name === 'AbortError' ? 'cancelled' : 'failed', this.transfer?.done || 0);
+        if (generation === this.sessionGeneration) this.remember_transfer('upload', error === 'cancel' || error === 'close' || error?.name === 'AbortError' ? 'cancelled' : 'failed', this.transfer?.done || 0,false,null,transferFailure(error,'upload'));
         throw error;
       }).finally(() => {
         if (this._uploadController === controller) this._uploadController = null;
@@ -2710,6 +3454,7 @@ export default {
     },
 
     async on_row_btn_format(index, row) {
+      if (this.reject_device_write()) return;
       const generation = this.sessionGeneration;
       try {
         await this.ask_dialog(() => this.$confirm(this.$t('format.messrow1a') + row.name + this.$t('format.messrow1b') + '\n' + this.$t('format.messrow2') + '\n' + this.$t('format.messrow3'), this.$t('format.title'), this.confirm_options()));
@@ -2724,6 +3469,7 @@ export default {
     },
 
     async on_row_btn_remove(index, row) {
+      if (this.reject_device_write()) return;
       const path = this.append_segment(this.current_dir, row.name), generation = this.sessionGeneration;
       try {
         assertWritableDevicePath(path);
@@ -2737,6 +3483,7 @@ export default {
     },
 
     async on_row_btn_rename(index, row) {
+      if (this.reject_device_write()) return;
       const dir = this.current_dir, path = this.append_segment(dir, row.name), generation = this.sessionGeneration;
       try {
         assertWritableDevicePath(path);
@@ -2837,6 +3584,7 @@ export default {
     },
 
     on_diag_meta_close() {
+      if (this.reject_device_write()) return;
       if (!this.metadataNote.valid) { this.show_transfer_error(new Error(this.metadata_note_hint())); return; }
       const form = this.meta_form, meta = { notes: form.notes, flags: { ...form.flags }, amiibo: { ...form.amiibo } };
       return this.mutate(async generation => {
@@ -2908,7 +3656,7 @@ export default {
         this.lastDownload = { blob: new Blob([data], { type: 'application/octet-stream' }), filename: name };
         this.remember_transfer('download', 'success', data.byteLength);
         if (saveOnRead) this.save_last_download();
-      }, error => { if (this.session_current(generation)) { this.remember_transfer('download', 'failed'); this.show_transfer_error(error); } }, () => {
+      }, error => { if (this.session_current(generation)) { this.remember_transfer('download', 'failed',0,false,null,transferFailure(error,'download')); this.show_transfer_error(error); } }, () => {
         if (generation === this.sessionGeneration) { --this.pendingDownloads; if (!this.pendingDownloads) this.set_transfer(null); }
       }, { ...(Number.isSafeInteger(size) ? { max_bytes: size, exact_size: size, firmware_version: this.firmwareVersion } : {}), progress_cb: progress => {
         if (this.session_current(generation)) this.set_transfer({ phase: 'download', path, done: progress.received_bytes, total: size || 0 });
@@ -2922,7 +3670,7 @@ export default {
       this.current_dir = ''; this.table_loading = true; this.listingError = false; this.tableData = []; this.table_selection = [];
       this.page = 1;
       try {
-        const data = this.checked(await proto.vfs_get_drive_list());
+        const data = this.checked(await proto.vfs_get_drive_list('driveList'));
         if (!this.session_current(generation) || listing !== this.listingGeneration) return;
         this.driveInfo = normalizeDrives(data); this.refresh_local_metrics();
         this.tableData = data.map(drive => ({ name: drive.label + ':/ [' + drive.name + ']', type: 'DRIVE', notes: '', sizeBytes: drive.total_size,
@@ -2972,6 +3720,16 @@ export default {
     },
 
     btn_disabled() { return !this.connected || !this.current_dir || this.busy; },
+    write_disabled() { return this.btn_disabled() || this.deviceWriteBlocked; },
+    reject_device_write() {
+      if (!this.deviceWriteBlocked) return false;
+      this.show_transfer_error(Object.assign(new Error('Recovery is read-only.'),{code:'RECOVERY_READ_ONLY'})); return true;
+    },
+    async refresh_recovery_status(generation=this.sessionGeneration) {
+      this.assert_session(generation);
+      try { return await proto.get_storage_recovery_diagnostics(this.firmwareVersion); }
+      finally { if(this.session_current(generation))this.recoveryStatus=proto.get_storage_recovery_state(); }
+    },
 
     append_segment(dir, seg) { return joinDevicePath(dir, seg); },
     new_entry_path(dir, name) {
@@ -3024,19 +3782,25 @@ export default {
         }
       }
     },
-    apply_language({ mode, locale }) {
+    async apply_language({ mode, locale }) {
+      const serial=(this._languageLoadSerial || 0)+1;this._languageLoadSerial=serial;
+      try {await prepareLanguage(locale);}
+      catch {if(serial===this._languageLoadSerial)this.$message({type:'error',message:this.language.startsWith('de')?'Sprache konnte nicht geladen werden. Bisherige Sprache bleibt aktiv; erneut auswählen.':'Language could not be loaded. The previous language remains active; select it again to retry.'});return false;}
+      if(serial!==this._languageLoadSerial)return false;
       this.languageMode = mode;
       this.language = locale;
       this.$i18n.locale = locale;
       document.documentElement.lang = locale.replace('_', '-');
-      document.title = 'Allmiibo ' + this.$t('workflow.appTitle') + ' ' + webVersion + this.archiveLinks.labelSuffix;
+      document.title = 'Allmiibo ' + this.$t('workflow.appTitle') + ' ' + webVersion;
       this.refresh_listing_language();
       this.connBtnText = this.$t(this.disconnecting ? 'info.disconnecting' : this.connected ? 'conn.disconnect' : this.connecting ? 'conn.connecting' : 'conn.connect');
       this.version = this.firmwareVersion ? this.$t('status.connected') + this.firmwareVersion : '';
+      return true;
     },
-    handle_set_language(mode) {
+    async handle_set_language(mode) {
       if (!window.AllmiiboLanguage.setMode(mode)) return;
-      this.$message({ message: this.$t('lang.changeok'), type: 'success' });
+      const preference={mode:window.AllmiiboLanguage.getMode(),locale:window.AllmiiboLanguage.getLocale()};
+      if(await this.apply_language(preference))this.$message({ message: this.$t('lang.changeok'), type: 'success' });
     },
     refresh_bluetooth_access() {
       this.browserIssue = bluetoothAccessIssue(window);
@@ -3048,22 +3812,24 @@ export default {
     window.addEventListener?.('focus', this.refresh_bluetooth_access);
     window.addEventListener?.('beforeunload', this.on_before_unload);
     var dispatcher = sharedEventDispatcher();
+    proto.init();
     dispatcher.addListener("ble_connected", this.on_ble_connected);
     dispatcher.addListener("ble_disconnected", this.on_ble_disconnected);
     dispatcher.addListener("ble_disconnect_complete", this.on_ble_disconnect_complete);
     dispatcher.addListener("ble_connect_error", this.on_ble_connect_error);
 
-    proto.init();
-
     this._unsubscribeLanguage = window.AllmiiboLanguage.subscribe(this.apply_language);
     try {
       const workspace = new URL(window.location.href).searchParams.get('workspace');
-      if (workspace === 'stream' || workspace === 'catalogue') {
+      if (workspace === 'extras' && window.location.hash === '#versions-downloads') this.$nextTick(this.open_versions_downloads);
+      else if (workspace === 'extras' || workspace === 'stream' || workspace === 'catalogue' || workspace === 'remote') {
         this.$nextTick(() => this.show_workspace(workspace));
       }
     } catch { /* A missing or non-URL location leaves the regular file workspace selected. */ }
   },
   beforeUnmount() {
+    setOfflineActivity(this,false);
+    this._interruptedCaptureController?.abort();
     this._activeFolderUpload = null; this.syncResume = null;
     this.clear_device_nickname();
     this._unsubscribeLanguage?.();
@@ -3088,6 +3854,7 @@ export default {
 
 <style>
 .guided-check-panel { margin:1rem 0; padding:1rem; border:1px solid var(--rule,#ccd8d3); border-radius:.7rem; }
+.guided-check-panel>select { min-width:0; max-width:100%; }
 .guided-check-panel>summary { overflow-wrap:anywhere; cursor:pointer; font-weight:600; }
 .language-menu-popup { max-inline-size: min(18rem, calc(100vw - 1rem)); }
 .language-menu-popup .el-dropdown-menu__item { white-space: normal; overflow-wrap: anywhere; }
@@ -3095,6 +3862,7 @@ export default {
 .language-menu-popup.el-zoom-in-top-leave-active { display: none; }
 
 .source-footer { display:flex; flex-wrap:wrap; align-items:center; gap:0 1rem; padding:.5rem 1rem; }
+.source-footer>span { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .source-footer a { display:inline-flex; align-items:center; min-height:44px; color:#12565d; text-underline-offset:.18em; }
 .el-message--error .el-message__content {
   min-width: 0;
@@ -3152,7 +3920,7 @@ export default {
 .sync-entry label { min-width: 0; flex: 1 1 14em; }
 .sync-entry small { width: 100%; }
 .recovery-note { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
-.device-panel { margin: 16px 0; padding: 14px; border: 1px solid #cad9eb; border-radius: 8px; background: #f8fafd; }
+.device-panel { overflow-wrap:anywhere; margin: 16px 0; padding: 14px; border: 1px solid #cad9eb; border-radius: 8px; background: #f8fafd; }
 .device-panel summary { font-weight: 600; cursor: pointer; }
 .device-panel p { line-height: 1.5; }
 .device-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
@@ -3249,7 +4017,8 @@ body { box-sizing:border-box; margin:0; padding:28px 20px; background:#eef3f3; c
 .skip-link { position:absolute; top:8px; left:12px; transform:translateY(-200%); padding:12px 18px; z-index:100; color:white; background:#144e55; border-radius:8px; }
 .skip-link:focus { transform:translateY(0); }
 .app-header { display:flex; align-items:center; justify-content:space-between; gap:20px; }
-.brand-lockup { display:flex; align-items:center; gap:15px; min-width:0; }
+.brand-lockup { display:flex; align-items:center; gap:15px; min-width:0; max-width:100%; }
+.brand-lockup>div { min-width:0; overflow-wrap:anywhere; }
 .brand-mark { width:54px; height:54px; display:grid; place-items:center; flex:none; border-radius:16px; color:#d6f5f1; background:#183f48; }
 .brand-mark svg { width:36px; height:36px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; }
 .app-eyebrow,.section-eyebrow { margin:0 0 5px; color:#51757c; font-size:10px; font-weight:700; letter-spacing:.15em; }
@@ -3444,7 +4213,31 @@ body,.filemanager { background:var(--shell-paper); }
 .guide-link:hover { color:#16443b; }
 .guide-link:focus-visible { outline:3px solid #317b67; outline-offset:3px; }
 .status-links .guide-link { font-size:.8rem; }
+
+/* The native control is reset to allow choosing identical files again. Keep it
+ * keyboard accessible, but render only our authoritative Vue selection count. */
+.sync-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.sync-picker-grid .sync-pick-action{position:relative;display:grid;place-items:center;min-height:44px;margin:0;padding:6px 10px;text-align:center;background:#f3f8f6;color:#164e55;border:1px solid #b9ced0;border-radius:7px;cursor:pointer}.sync-pick-action input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}.sync-pick-action:focus-within{outline:2px solid #268892;outline-offset:2px}.sync-pick-action.pick-disabled{opacity:.55;cursor:default}.sync-pick-action input:disabled{cursor:default}.sync-selection-count{font-weight:600;color:#315b62}.sync-picker-grid span{overflow-wrap:anywhere}@media(max-width:350px){.sync-picker-grid{grid-template-columns:1fr}}
+.extras-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.6rem}
+.extras-actions button {text-align:left;background:#fff;border:1px solid #becdc3;border-radius:8px;padding:.7rem 1rem;color:#254238;cursor:pointer}
+.extras-actions small {display:block;margin-top:.25rem}
+.workspace-nav button[aria-current="location"] {background:#dfede3;color:#174b42}
 </style>
 <style src="./styles/workspaces.css"></style>
 <style src="./styles/async-component.css"></style>
 <style src="./styles/directory-list.css"></style>
+
+<style>
+.upload-dropzone {
+  border: 1px dashed #cbd5dd;
+  background: #fafbfc;
+  border-radius: 10px;
+  padding: 18px 12px;
+  text-align: center;
+}
+.upload-dropzone p { margin: 8px 0 14px; }
+.upload-dropzone[aria-busy="true"] { opacity: .8; }
+.upload-dropzone .upload-dropzone-hint { text-align: left; }
+.sync-compare-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.sync-compare-actions>p{flex-basis:100%;margin:0}.sync-compare-actions .el-button{margin:0;white-space:normal;min-height:42px;height:auto}.sync-measurement{display:grid;gap:2px;padding:8px 10px;background:#edf5f3;border-left:3px solid #236154;font-size:.85rem}.sync-entry-text{display:grid;gap:2px}.sync-entry-state{color:#526d70;font-size:.75rem}.sync-entry-name{overflow-wrap:anywhere;font-size:.88rem}.connected-quick-actions{display:flex;gap:8px;margin:8px 12px;flex-wrap:wrap}.connected-quick-actions button{min-height:44px;border:1px solid #b9ced0;border-radius:8px;background:#f3f8f6;color:#16535a;padding:8px 14px;font:inherit;flex:1 1 auto}
+@media(max-width:650px){.sync-dialog-compact.el-dialog{--el-dialog-padding-primary:12px;margin:3vh auto;width:96vw!important}.sync-dialog-compact .el-dialog__body{font-size:.88rem;line-height:1.4}.sync-dialog-compact .el-dialog__header{margin:0;padding-bottom:8px}.sync-dialog-compact p{margin:7px 0}.sync-dialog-compact .backup-resume{padding:8px;margin:7px 0}.sync-dialog-compact .sync-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0}.sync-dialog-compact .sync-filter button{min-height:44px;padding:5px;font-size:.8rem;overflow-wrap:anywhere}.sync-dialog-compact .sync-entry{padding:7px 6px;gap:4px}.sync-dialog-compact .sync-entry label{display:flex;gap:6px;align-items:flex-start}.sync-dialog-compact .sync-entry label>input{flex:0 0 auto;width:20px;height:20px}.sync-dialog-compact .sync-entry-name{font-size:.83rem;word-break:break-word}.sync-dialog-compact .sync-entries{max-height:42dvh;margin:8px 0}.sync-dialog-compact .selection-actions{gap:5px;margin:7px 0}.sync-dialog-compact .selection-actions button{min-height:44px;padding:5px 8px}.sync-dialog-compact .sync-pages button{min-height:44px}.sync-dialog-compact .sync-picker{margin:6px 0}.sync-dialog-compact .sync-compare-actions .el-button{flex:1 1 100%;min-height:44px}.sync-dialog-compact .sync-plan>.el-button--primary{width:100%;white-space:normal;height:auto;min-height:44px;margin-top:8px}.sync-dialog-compact .sync-plan>label{display:block;margin:7px 0}.filemanager .app-subtitle{display:none}.filemanager .version-context{margin:0;padding:3px 10px;gap:4px}.filemanager .version-context span{padding:3px 6px}.filemanager .quick-status{margin:4px 0}.filemanager .workspace-nav{grid-template-columns:repeat(4,minmax(0,1fr))}.filemanager .workspace-nav>button{min-height:48px}.filemanager .workspace-body{padding-top:8px}.filemanager .start-actions .action-art{width:40px;height:30px}.filemanager .start-actions .action-copy>span{display:none}}
+</style>
+<style src="./styles/color-studio.css"></style>

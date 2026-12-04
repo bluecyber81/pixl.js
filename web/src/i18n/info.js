@@ -1,4 +1,6 @@
 export const infoEnglish = {
+  capturePreviewTitle:'Export read-only file report', captureJsonContent:'Read-only file report (JSON)',
+  capturePrivacy:'This separate report contains file names, paths, complete file contents and metadata. No Bluetooth address is included. Nothing is sent automatically.',
   diagnosticPreviewTitle: 'Export diagnostic JSON', diagnosticPreviewHint: 'View, save or copy the report locally. If downloads are blocked, you can copy the text.',
   diagnosticJsonContent: 'Diagnostic report (JSON, read-only)', diagnosticJsonFile: 'JSON diagnostic report', diagnosticSaveFile: 'Save file…', diagnosticCopy: 'Copy JSON', diagnosticSelect: 'Select text', diagnosticTryDownload: 'Try browser download',
   diagnosticReady: 'Report ready. Not saved yet.', diagnosticSaving: 'Waiting for the file dialog and saving…', diagnosticSaved: 'File saved.',
@@ -119,6 +121,8 @@ export const infoEnglish = {
   estimateHint: 'Rate and remaining time are estimates for the current phase; verification and ZIP creation may take additional time.'
 };
 export const infoGerman = {
+  capturePreviewTitle:'Lesenden Dateibericht exportieren', captureJsonContent:'Lesender Dateibericht (JSON)',
+  capturePrivacy:'Dieser getrennte Bericht enthält Dateinamen, Pfade, vollständige Dateiinhalte und Zusatzdaten. Eine Bluetooth-Adresse ist nicht enthalten. Kein automatischer Versand.',
   diagnosticPreviewTitle: 'Diagnose als JSON exportieren', diagnosticPreviewHint: 'Bericht lokal ansehen, speichern oder kopieren. Bei gestoppten Downloads kannst du den Text kopieren.',
   diagnosticJsonContent: 'Diagnosebericht (JSON, schreibgeschützt)', diagnosticJsonFile: 'JSON-Diagnosebericht', diagnosticSaveFile: 'Datei speichern…', diagnosticCopy: 'JSON kopieren', diagnosticSelect: 'Text markieren', diagnosticTryDownload: 'Browser-Download versuchen',
   diagnosticReady: 'Bericht bereit. Noch nicht gespeichert.', diagnosticSaving: 'Dateidialog und Speichern werden abgewartet…', diagnosticSaved: 'Datei gespeichert.',

@@ -143,8 +143,40 @@ export function loadLocalMedia(file, {video, urlApi = globalThis.URL, ImageClass
   };
 }
 
+// Successful whole-frame time includes encoding, all writes and foreground ACKs.
+// Slow samples reduce the target immediately. Recovery requires three sustained
+// faster samples and rises gradually; a single unusually small delta frame
+// cannot turn a slow link into a burst. No model-specific MTU/PHY is assumed.
+export function createAdaptiveFrameRate(maximumFps = 5) {
+  if (!Number.isFinite(maximumFps) || maximumFps < 1 || maximumFps > 15) throw mediaError('MEDIA_FPS');
+  let targetFps = maximumFps, averageMs = null, samples = 0, recovering = 0;
+  const snapshot = lastSendMs => ({targetFps, maximumFps, averageSendMs: averageMs, lastSendMs, samples});
+  return {
+    get state() { return snapshot(null); },
+    sample(milliseconds) {
+      if (!Number.isFinite(milliseconds) || milliseconds < 0) throw mediaError('MEDIA_TIMING');
+      const elapsed = Math.max(1, milliseconds);
+      averageMs = averageMs === null ? elapsed : 0.8 * averageMs + 0.2 * elapsed;
+      ++samples;
+      // Leave 20% of the resulting interval for scheduling/radio variation.
+      const available = Math.min(maximumFps, (1000 / Math.max(elapsed, averageMs)) / 1.25);
+      if (available < targetFps * 0.9) {
+        targetFps = available; recovering = 0;
+      } else if (available > targetFps * 1.05 || (available === maximumFps && targetFps < maximumFps)) {
+        if (++recovering >= 3) {
+          targetFps = Math.min(available, maximumFps, targetFps * 1.15, targetFps + 1);
+          recovering = 0;
+        }
+      } else recovering = 0;
+      return snapshot(milliseconds);
+    },
+  };
+}
+
 // One capture follows one completed send. Slow BLE drops time, never queues video frames.
-export function createFramePump({capture, send, onFrame = () => {}, onError = () => {}, now = () => performance.now(), schedule = setTimeout, cancel = clearTimeout}) {
+// Manual mode preserves the established timing; adaptive mode adds a measured
+// target below the user's maximum. Each start owns a fresh estimator.
+export function createFramePump({capture, send, onFrame = () => {}, onRate = () => {}, onError = () => {}, now = () => performance.now(), schedule = setTimeout, cancel = clearTimeout}) {
   let generation = 0, running = false, timer, wake;
   const stop = () => {
     running = false; generation++;
@@ -153,12 +185,15 @@ export function createFramePump({capture, send, onFrame = () => {}, onError = ()
   };
   return {
     get running() {return running;}, stop,
-    start({fps = 5} = {}) {
+    start({fps = 5, adaptive = false} = {}) {
       if (running) return false;
       if (!Number.isFinite(fps) || fps < 1 || fps > 15) throw mediaError('MEDIA_FPS');
+      if (typeof adaptive !== 'boolean') throw mediaError('MEDIA_FPS');
+      const rate = adaptive ? createAdaptiveFrameRate(fps) : null;
       running = true; const run = ++generation;
       void (async () => {
         try {
+          onRate({adaptive, targetFps:fps, maximumFps:fps, averageSendMs:null, lastSendMs:null, samples:0});
           while (running && run === generation) {
             const began = now();
             const frame = capture();
@@ -167,7 +202,11 @@ export function createFramePump({capture, send, onFrame = () => {}, onError = ()
             if (!running || run !== generation) break;
             onFrame(receipt);
             if (!running || run !== generation) break;
-            const delay = Math.max(0, 1000 / fps - (now() - began));
+            const elapsed = Math.max(0, now() - began);
+            const state = rate ? rate.sample(elapsed) : {targetFps:fps, maximumFps:fps, averageSendMs:null, lastSendMs:elapsed, samples:0};
+            onRate({adaptive, ...state});
+            if (!running || run !== generation) break;
+            const delay = Math.max(0, 1000 / state.targetFps - (now() - began));
             await new Promise(resolve => {wake = resolve; timer = schedule(() => {timer = undefined; wake = undefined; resolve();}, delay);});
           }
         } catch (error) {

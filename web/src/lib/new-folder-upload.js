@@ -2,6 +2,8 @@ import { assertWritableDevicePath, devicePathSpace, joinDevicePath, portableName
 import { checkedDirectory, deviceFileSha256, metadataKey, sha256Bytes, snapshotFile, targetEntry, writableDirectoryPath } from './safe-upload.js'
 import { decodeRawMetadata } from './raw-metadata.js'
 import { createSyncJob, SyncError, syncPlanFingerprint, syncSourcesOf } from './sync-plan.js'
+import { readSmallFileDigests } from './small-file-read-group.js'
+import { uploadPhaseObserver } from './upload-phase-recorder.js'
 
 const emptyMetadata = new Uint8Array(128).fill(255)
 const emptyKey = metadataKey(decodeRawMetadata(emptyMetadata))
@@ -39,6 +41,7 @@ export function newFolderUploadRoot(plan, selectedPaths, bounded = false) {
 // audited, no-clobber publication as a newly uploaded top-level folder.
 export async function prepareLeafUploads({ options, fresh, wanted, sources, check }) {
   const { plan, job } = options
+  const observation = uploadPhaseObserver(options.phaseObserver)
   const groups = new Map()
   const pending = job.leafUpload
   const parentSample = {} // Shared only by sibling groups in this invocation.
@@ -80,12 +83,13 @@ export async function prepareLeafUploads({ options, fresh, wanted, sources, chec
       return free >= headroom
     }
     group.run = async onProgress => {
+      group.phaseUnitId = observation.unit()
       child.fingerprint = await syncPlanFingerprint(child)
       check()
       if (!job.leafUpload) job.leafUpload = {targetPath:path, job:createSyncJob(child)}
       if (job.leafUpload.targetPath !== path) stale()
       const files = entries.map(entry => ({relativePath:relativePath(entry), file:sources.files.get(entry.targetPath).file}))
-      return executeNewFolderUpload({...options, plan:child, job:job.leafUpload.job, files, selectedPaths:paths, requireSmallCreate:true, [siblingSnapshot]:parentSample, [leafSpace]:boundSpace, onProgress})
+      return executeNewFolderUpload({...options, plan:child, job:job.leafUpload.job, files, selectedPaths:paths, requireSmallCreate:true, [siblingSnapshot]:parentSample, [leafSpace]:boundSpace, onProgress, phaseUnitId:group.phaseUnitId})
     }
   }
   if (groups.size) {
@@ -104,9 +108,11 @@ export function pendingFolderUpload(job) {
 /** Publish a wholly new PackedFS subtree. Only the caller's capability-checked
  * PackedFS writer may supply RAW128 writes with disconnect-abort semantics.
  * job.completed tracks acknowledged writes. Short checks record ordinary CLOSE separately from a digest. */
-export async function executeNewFolderUpload({ plan, job, files, selectedPaths, deviceKey, assertSession, signal, onProgress,
-  createDirectory, writeFile, readDirectory, readFile, readFileDigest, readRawMetadata, readCreateRevision, createSmall, canGroupCreate, createGroup, publishSmallFolder,
-  rename, getFreeBytes, requireSmallCreate = false, quickPacked = false, [siblingSnapshot]:parentSample, [leafSpace]:boundSpace, randomToken = randomHex }) {
+export async function executeNewFolderUpload({ plan, job, files, selectedPaths, deviceKey, assertSession, signal, onProgress, onUploadPath,
+  createDirectory, writeFile, readDirectory, readFile, readFileDigest, readFileDigestsBatch, maxRequestPayload,
+  readRawMetadata, readCreateRevision, createSmall, canGroupCreate, groupCreateLimit, createGroup, publishSmallFolder,
+  rename, getFreeBytes, requireSmallCreate = false, quickPacked = false, [siblingSnapshot]:parentSample, [leafSpace]:boundSpace, randomToken = randomHex,
+  phaseObserver, phaseUnitId }) {
   const check = () => {
     assertSession()
     if (signal?.aborted) throw new SyncError('SYNC_CANCELLED', 'Folder upload cancelled.')
@@ -115,6 +121,11 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
   const targetPath = newFolderUploadRoot(plan, selectedPaths)
   if (!targetPath || !job || job.schema !== 1 || !deviceKey || job.deviceKey !== deviceKey || plan.deviceKey !== deviceKey ||
       job.planFingerprint !== plan.fingerprint || ['validating', 'running'].includes(job.state)) stale()
+  const observation = uploadPhaseObserver(phaseObserver)
+  const unitId = Number.isSafeInteger(phaseUnitId) && phaseUnitId >= 0 ? phaseUnitId : observation.unit()
+  let observedPhase = null
+  const phase = kind => { observation.end(observedPhase); observedPhase = observation.begin(kind, unitId) }
+  phase('local-prepare')
   job.state = 'validating'
   try {
     if (await syncPlanFingerprint(plan) !== plan.fingerprint) stale()
@@ -149,7 +160,7 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
           state.dirs.some(dir => !dirs.includes(dir)) || state.inFlight && !selected.has(state.inFlight)) stale()
       if (state.inFlightGroup) {
         const pending = state.inFlightGroup
-        if (state.inFlight || !state.groupReceipts || !Array.isArray(pending) || !pending.length || pending.length > 4 ||
+        if (state.inFlight || !state.groupReceipts || !Array.isArray(pending) || !pending.length || ! [4,8].includes(state.groupLimit ?? 4) || pending.length > (state.groupLimit ?? 4) ||
             new Set(pending).size !== pending.length || pending.some(path => !selected.has(path) || completed.has(path) ||
               splitDevicePath(path).parent !== splitDevicePath(pending[0]).parent || !fitsSmallCreate(wanted.find(entry => entry.targetPath === path)))) stale()
       }
@@ -174,16 +185,30 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
       if (!state.owned || !stage || stage.type !== 1 || !isNeutral(stage) || targetEntry(entries, targetName)) stale()
     }
     function progress(phase, done) {
-      try { onProgress?.({phase, path:targetPath, done, total:wanted.length, filesDone:done, filesTotal:wanted.length}) }
+      try { onProgress?.({phase, path:targetPath, done, total:wanted.length, filesDone:done, filesTotal:wanted.length,
+        ...(phaseObserver ? {targetConfirmed:false, phaseUnitId:unitId} : {})}) }
       catch { /* observers do not own the transfer */ }
     }
+    function uploadPath(event) {try {onUploadPath?.(event)} catch { /* observer only */ }}
     const digest = async (path, entry) => {
       if (await deviceFileSha256(path, entry.size, {readFileDigest, readFile, check, sizeError:'SYNC_STALE'}) !== entry.sha256) stale()
     }
     // Traverse only selected directories. A foreign, aliased, missing, or
     // modified item blocks publication and is never removed from the device.
-    async function inventory(base, partial = false, verify = true) {
+    async function inventory(base, partial = false, verify = true, auditRevision = null) {
       const found = new Set(), seenDirs = new Set()
+      const pending = verify && validRevision(auditRevision) && typeof readFileDigestsBatch === 'function' ? [] : null
+      async function verifyFile(path, entry, hash) {
+        check()
+        if (hash === undefined) await digest(path, entry)
+        else if (hash !== entry.sha256) stale()
+        if (state.groupReceipts) {
+          check()
+          const meta = await readRawMetadata(path)
+          check()
+          if (!(meta instanceof Uint8Array) || meta.length !== 128 || !meta.every(byte => byte === 255)) stale()
+        }
+      }
       async function visit(path) {
         const planned = children.get(path)
         const entries = await list(staged(base, path))
@@ -199,11 +224,8 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
             if (actual.size !== item.entry.size || partial && !completed.has(item.path) && state.inFlight !== item.path && !state.inFlightGroup?.includes(item.path)) stale()
             if (verify) {
               const actualPath = staged(base,item.path)
-              await digest(actualPath, item.entry)
-              if (state.groupReceipts) {
-                const meta = await readRawMetadata(actualPath)
-                if (!(meta instanceof Uint8Array) || meta.length !== 128 || !meta.every(byte => byte === 255)) stale()
-              }
+              if (pending) pending.push({path:actualPath, size:item.entry.size, entry:item.entry})
+              else await verifyFile(actualPath, item.entry)
             }
             found.add(item.path)
           }
@@ -211,16 +233,23 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
       }
       await visit(targetPath)
       if (partial && (job.completed.some(path => !found.has(path)) || state.dirs.some(path => !seenDirs.has(path)))) stale()
+      if (pending) {
+        const hashes = await readSmallFileDigests(pending, {revision:auditRevision, readFileDigestsBatch, maxRequestPayload, check, invalidReply:stale})
+        for (const {path, entry} of pending) await verifyFile(path, entry, hashes.get(path))
+      }
       return found
     }
     let fromCheckpoint = 0
     let uploadedBytes = 0
     const acknowledgedOnly = new Set()
-    const finish = () => {
+    const finish = (receipt = 'target-receipt') => {
+      phase('target-confirmation')
       job.completed = [...ordered]; job.equalPaths = plan.entries.filter(entry => entry.comparison === 'same').map(entry => entry.targetPath)
       state.phase = 'complete'; job.state = 'complete'
       if (acknowledgedOnly.size) job.acknowledgedOnly = [...acknowledgedOnly]
       else delete job.acknowledgedOnly
+      observation.checkpoint(receipt, wanted.length, unitId)
+      observation.end(observedPhase); observedPhase = null
       return {completed:wanted.length - fromCheckpoint, skipped:fromCheckpoint, total:wanted.length, uploadedBytes, job}
     }
     function isPublished(entries) {
@@ -241,7 +270,7 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
       const entries = await ownerListing()
       if (base === targetPath) { if (!isPublished(entries)) stale() }
       else checkWorkingFolder(entries)
-      const found = await inventory(base, partial)
+      const found = await inventory(base, partial, true, before)
       if (await revision() !== before) stale()
       return {found, revision:before}
     }
@@ -250,6 +279,7 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
     // A resumed checkpoint must earn its proof again from names, metadata and SHA.
     let coveredPaths = new Set()
     let continuousReceipts = true
+    phase('preflight')
     const candidate = !/^~u[a-f0-9]{8,12}$/.test(targetName) &&
       typeof createSmall === 'function' && typeof readCreateRevision === 'function' && typeof publishSmallFolder === 'function' &&
       (wanted.some(fitsSmallCreate) || (quickPacked && !dirs.length && wanted.length > 1)) ? await readCreateRevision() : null
@@ -270,6 +300,8 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
       ? parentSample.entries : await ownerListing()
     const grouped = quick && typeof createGroup === 'function' && typeof canGroupCreate === 'function' &&
       typeof readRawMetadata === 'function' && wanted.some(fitsSmallCreate) && await canGroupCreate()
+    const groupLimit = grouped && typeof groupCreateLimit === 'function' ? groupCreateLimit(false) : 4
+    if (grouped && ![4,8].includes(groupLimit)) stale()
     let firstGroupChecksMkdir = false
     let freshLeaf = false
     // A lost MKDIR acknowledgement does not prove ownership of an entry. If
@@ -279,7 +311,7 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
     }
     if (state && ['publishing','complete'].includes(state.phase) && await published(initial)) {
       fromCheckpoint = wanted.length
-      return finish()
+      return finish('target-reconciled')
     }
     if (targetEntry(initial, targetName)) stale()
     if (state) {
@@ -341,6 +373,7 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
       if (!freshLeaf) checkWorkingFolder(await ownerListing())
     }
     state.phase = 'staging'
+    phase('staging')
     if (candidate) state.nativeReceipts = true
     for (const dir of dirs) {
       if (state.dirs.includes(dir)) continue
@@ -388,12 +421,13 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
         }
         if (grouped) {
           const members = [entry]
-          while (members.length < 4 && index+1 < writeOrder.length) {
+          while (members.length < groupLimit && index+1 < writeOrder.length) {
             const next = writeOrder[index+1]
             if (!fitsSmallCreate(next) || completed.has(next.targetPath) || splitDevicePath(next.targetPath).parent !== splitDevicePath(entry.targetPath).parent) break
             members.push(next); ++index
           }
           state.groupReceipts = true
+          state.groupLimit = groupLimit
           const pendingPaths = members.map(member => member.targetPath)
           const entries = members.map(member => ({
             name: splitDevicePath(member.targetPath).name,
@@ -434,6 +468,8 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
             uploadedBytes += member.size
           }
           delete state.inFlightGroup
+          observation.checkpoint('staged-receipt', members.length, unitId)
+          uploadPath({method:'grouped',files:members.length})
           check(); progress('syncing', completed.size)
           continue
         }
@@ -467,6 +503,9 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
         proof = null
       }
       completed.add(entry.targetPath); job.completed.push(entry.targetPath); state.inFlight = null
+      observation.checkpoint('staged-receipt', 1, unitId)
+      uploadPath({method:candidate&&fitsSmallCreate(entry)?'small-single':'atomic-single',files:1,
+        reason:!fitsSmallCreate(entry)?'file-too-large-for-group':candidate?'group-capability-unavailable':'small-create-unavailable'})
       if (!consecutive) {
         continuousReceipts = false
         freshLeaf = false
@@ -476,6 +515,7 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
       uploadedBytes += entry.size
       check(); progress('syncing', completed.size)
     }
+    phase('pre-publish-verify')
     await confirmOrdinaryWrites()
     state.phase = 'verifying'
     progress('checking', completed.size)
@@ -486,6 +526,7 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
       // The firmware checks this exact revision and the no-clobber rename
       // under the same writer lock. Any intervening mutation rejects publication.
       if (!proof || !continuousReceipts || !ordered.every(path => coveredPaths.has(path))) {
+        freshLeaf = false // This audit establishes a new anchor only for the staged subtree.
         proof = (await audit(state.stagePath, false)).revision
         acknowledgedOnly.clear()
       }
@@ -497,33 +538,46 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
     }
     check()
     state.phase = 'publishing'
+    phase('directory-publish')
     let publishedRevision
     try {
       if (candidate) publishedRevision = await publishSmallFolder(state.stagePath, targetPath, proof)
       else await rename(state.stagePath, targetPath)
+      observation.end(observedPhase); observedPhase = null
       check()
     } catch (error) {
+      observation.end(observedPhase, signal?.aborted ? 'cancelled' : 'failed'); observedPhase = null
       check()
       if (candidate && error.cmd === 0x23 && error.status === 1) {
         state.phase = 'verifying'
         throw error
       }
+      phase('post-publish-verify')
       if (!await published(await ownerListing())) throw error
       acknowledgedOnly.clear()
-      return finish()
+      return finish('target-reconciled')
     }
     // Rename itself advances the revision. An interleaved mutation invalidates
     // every receipt, including changes of the same byte length.
+    let revisionReceipt
+    let receipt = 'target-receipt'
     if (candidate && (!validRevision(publishedRevision) || !consecutiveCommits(proof, publishedRevision))) {
+      phase('post-publish-verify')
       await audit(targetPath, false)
       acknowledgedOnly.clear()
-    } else if (parentSample && freshLeaf) {
-      parentSample.parent = parent
-      parentSample.revision = publishedRevision
-      parentSample.entries = [...initial, {name:targetName, type:1, size:0, meta:decodeRawMetadata(emptyMetadata)}]
+      receipt = 'target-reconciled'
+    } else if (freshLeaf && continuousReceipts) {
+      // Every commit from the empty stage through its exclusive publication was accounted for.
+      revisionReceipt = {before:candidate, after:publishedRevision}
+      if (parentSample) {
+        parentSample.parent = parent
+        parentSample.revision = publishedRevision
+        parentSample.entries = [...initial, {name:targetName, type:1, size:0, meta:decodeRawMetadata(emptyMetadata)}]
+      }
     }
-    return finish()
+    return {...finish(receipt), revisionReceipt}
   } catch (error) {
+    observation.end(observedPhase, signal?.aborted ? 'cancelled' : 'failed'); observedPhase = null
     job.state = signal?.aborted ? 'paused' : 'failed'
     error.syncJob = job
     throw error

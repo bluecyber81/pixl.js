@@ -7,8 +7,41 @@ const PROFILE_COUNTERS = ['flashWaitTicks', 'flashTransferTicks', 'crcTicks', 'i
 const MOUNT_COUNTERS = ['physicalReadAttempts', 'physicalReadBytes', 'cacheHits', 'cacheMisses', 'bypassReads', 'physicalReadErrors'];
 // Release versions, preparation builds and numbered test builds share this diagnostic format.
 const isStartupFirmware = value => typeof value === 'string' && value.length <= 64 &&
-  /^\d+\.\d+\.\d+-DE\d+\.\d+(?:-PREP|(?:-OLED)?t[1-9]\d*)?$/.test(value);
+  /^\d+\.\d+\.\d+-DE\d+\.\d+(?:-PREP|(?:-OLED)?t[1-9]\d*|-[bot][1-9]\d*)?$/.test(value);
 const uint32 = n => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
+// PXSP is separate from cached startup markers: cumulative successful write
+// observations since application start. Firmware uses wrapping uint32 counters.
+export const supportsWriteProfileDiagnostics = version => ['2.22.0-DE4.4-t7','2.22.0-DE4.4-t8','2.22.0-DE4.4-t9','2.22.0-DE4.4-t10','2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5'].includes(version);
+export function normalizeWriteProfileDiagnostics(value) {
+  if (!value || value.schemaVersion !== 1 || value.scope !== 'instrumented-storage-writes-since-application-start' ||
+      !uint32(value.ticksPerSecond) || value.ticksPerSecond === 0) return null;
+  const rows = {};
+  for (const [kind, units] of [['guardedGroups','files'],['fileCloses','bytes']]) {
+    const row = value[kind];
+    const keys = ['successfulCount','units','totalTicks','phase01Ticks','phase12Ticks','phase23Ticks','shardSyncTicks','manifestSyncTicks'];
+    if (!row || row.unit !== units || keys.some(k => !uint32(row[k]))) return null;
+    rows[kind] = {unit:units, ...Object.fromEntries(keys.map(k => [k,row[k]]))};
+  }
+  return {schemaVersion:1,scope:value.scope,ticksPerSecond:value.ticksPerSecond,
+    counterWrapPossible:true,failedWritesIncluded:false,stagedGroupsIncluded:false,smallCreateIncluded:false,completeUploadCounter:false,...rows};
+}
+export function parseWriteProfileDiagnostics(buffer) {
+  const bytes = buffer instanceof ArrayBuffer ? new Uint8Array(buffer) : buffer;
+  if (!(bytes instanceof Uint8Array) || bytes.length !== 76 ||
+      ![80,88,83,80,1,76,0,0].every((v,i) => bytes[i] === v))
+    throw new Error('Invalid storage write profile response.');
+  const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const read = offset => view.getUint32(offset,true), value = {
+    schemaVersion:1,scope:'instrumented-storage-writes-since-application-start',ticksPerSecond:read(8)};
+  for (const [kind, unit, start, sync] of [['guardedGroups','files',12,60],['fileCloses','bytes',36,68]]) {
+    const keys = ['successfulCount','units','totalTicks','phase01Ticks','phase12Ticks','phase23Ticks'];
+    value[kind] = {unit,...Object.fromEntries(keys.map((k,i) => [k,read(start+4*i)])),
+      shardSyncTicks:read(sync),manifestSyncTicks:read(sync+4)};
+  }
+  const clean = normalizeWriteProfileDiagnostics(value);
+  if (!clean) throw new Error('Invalid storage write profile frequency.');
+  return clean;
+}
 // Last actual mount, not the time of this read and not necessarily a cold boot.
 export function normalizeMountDiagnostics(value, schemaVersion = 3) {
   if (!value || value.scope !== 'last-packedfs-mount' || !Number.isInteger(value.flags) ||

@@ -218,6 +218,14 @@ bool vfs_packed_import_identity(uint8_t out[32]) {
 bool vfs_packed_handles_idle(void) {
   return pfs_idle(store) && !vfs_persist_active(&vfs_driver_fs);
 }
+#ifdef BOARD_LCD
+int32_t vfs_packed_compact_once(void) {
+  if (vfs_packed_recovery_required()) return VFS_ERR_READONLY;
+  if (!vfs_packed_handles_idle()) return VFS_COMPACT_BUSY;
+  int r = pfs_compact_once(store);
+  return r == PFS_COMPACT_NO_CHANGE ? VFS_COMPACT_NO_PAIR : map_error(r);
+}
+#endif
 int32_t vfs_packed_bind_import(const uint8_t digest[32]) {
   if (vfs_packed_read_only()) return VFS_ERR_READONLY;
   return !vfs_packed_handles_idle() ? VFS_ERR_FAIL
@@ -311,6 +319,9 @@ int32_t vfs_packed_guarded_create(uint64_t expected, const pfs_small_item_t *ite
 }
 int32_t vfs_packed_create_group(uint64_t expected, const pfs_small_item_t *items,
                                unsigned count, uint64_t *after) {
+#ifdef PIXL_SAVE_PHASES
+  runtime_diag_save_mark(0);
+#endif
   if (!items || !count || count > PFS_BULK_LIMIT || !expected || !after ||
       !pfs_mounted(store) || vfs_packed_import_pending() || !vfs_packed_handles_idle() ||
       vfs_packed_revision() != expected) return VFS_ERR_FAIL;
@@ -329,10 +340,16 @@ int32_t vfs_packed_create_group(uint64_t expected, const pfs_small_item_t *items
       vfs_packed_revision() != expected) {
     result = VFS_ERR_FAIL;
   } else {
+#ifdef PIXL_SAVE_PHASES
+    runtime_diag_save_mark(1);
+#endif
     result = map_error(pfs_create_small_group(store, (uint32_t)expected, items, count));
     if (result == VFS_OK) *after = vfs_packed_revision();
   }
   vfs_persist_writer_end(&vfs_driver_fs);
+#ifdef PIXL_SAVE_PHASES
+  if (result == VFS_OK) runtime_diag_staged_finish(count);
+#endif
   return result;
 }
 #endif
@@ -348,7 +365,7 @@ int32_t vfs_packed_publish_small(char *stage, const char *target, uint64_t expec
     if (vfs_packed_revision() != expected || !writable_directory(stage) || !writable_parents(stage))
       result = VFS_ERR_FAIL;
     else
-      result = map_error(pfs_rename(store, stage, target));
+      result = map_error(pfs_publish_directory(store, stage, target));
   }
   vfs_persist_writer_end(&vfs_driver_fs);
   return result;

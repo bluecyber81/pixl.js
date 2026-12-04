@@ -2,16 +2,20 @@ import { createDiagnostics, normalizeDrives, normalizeRuntimeDiagnostics } from 
 import { diagnosticBuildIdentity } from './firmware-build-reference.js';
 import { normalizeBootDiagnostics } from './boot-diagnostics.js';
 import { normalizePowerDiagnostics } from './power-diagnostics.js';
+import { derivePowerProvenance } from './power-provenance.js';
 import { normalizeBuildDiagnostics } from './lcd-build-diagnostics.js';
 import { normalizeFlashDiagnostics } from './flash-diagnostics.js';
-import { normalizeStartupDiagnostics } from './startup-diagnostics.js';
+import { normalizeStagedGroupProfile } from './staged-group-profile.js';
+import { normalizeGroupCopyProfile } from './group-copy-profile.js';
+import { normalizeStartupDiagnostics, normalizeWriteProfileDiagnostics } from './startup-diagnostics.js';
 import { normalizeMenuDiagnostics, normalizeMtuDiagnostics, normalizeUiDiagnostics, normalizeStorageGcDiagnostics } from './device-extra-diagnostics.js';
+import { normalizeStorageRecoveryDiagnostics } from './storage-recovery.js';
 
 export const DIAGNOSTIC_SECTION_KEYS = Object.freeze(['runtime', 'boot', 'power', 'startup', 'drives', 'storage', 'mtu', 'ui']);
 const menuSectionKeys = Object.freeze([...DIAGNOSTIC_SECTION_KEYS, 'menu']);
-export function diagnosticSectionKeys(hasMenu, hasFlash = false, hasBuild = false) {
+export function diagnosticSectionKeys(hasMenu, hasFlash = false, hasBuild = false, hasWriteProfile = false, hasStagedGroupProfile = false, hasGroupCopyProfile = false) {
   const keys = hasMenu ? menuSectionKeys : DIAGNOSTIC_SECTION_KEYS;
-  return [...keys, ...(hasFlash ? ['flash'] : []), ...(hasBuild ? ['build'] : [])];
+  return [...keys, ...(hasFlash ? ['flash'] : []), ...(hasBuild ? ['build'] : []), ...(hasWriteProfile ? ['writeProfile'] : []), ...(hasStagedGroupProfile ? ['stagedGroupProfile'] : []), ...(hasGroupCopyProfile ? ['groupCopyProfile'] : [])];
 }
 const fatalCodes = new Set(['DISCONNECTED', 'CONNECT_FAILED', 'CONNECT_TIMEOUT', 'TX_FAILED', 'TIMEOUT', 'RX_INVALID']);
 const errorCodes = new Set([...fatalCodes, 'RESPONSE_INVALID', 'DEVICE_STATUS', 'REQUEST_INVALID', 'DIAGNOSTIC_INVALID_DATA', 'DIAGNOSTIC_FAILED']);
@@ -32,6 +36,12 @@ export function normalizeStorageDiagnostics(value) {
   const cleanInfo = { schema: 1, drive: 'E', backend: info.backend, mounted: info.mounted,
     flags: info.flags, metaLen: 128, pathMax: 64, nameMax: 48 };
   const extra = {};
+  if (Object.hasOwn(value, 'recovery')) {
+    const recovery=value.recovery===null ? null : normalizeStorageRecoveryDiagnostics(value.recovery);
+    if (info.backend!==3 || (value.recovery!==null&&!recovery) ||
+        (recovery?.active && ((info.flags&10)!==0 || info.mounted!==recovery.mounted))) return null;
+    extra.recovery=recovery;
+  }
   if (Object.hasOwn(value, 'cleanup')) {
     const cleanup = value.cleanup === null ? null : normalizeStorageGcDiagnostics(value.cleanup);
     if (info.backend !== 3 || value.cleanup !== null && !cleanup) return null;
@@ -62,6 +72,9 @@ export function normalizeDiagnosticSectionData(key, value) {
       case 'boot': return normalizeBootDiagnostics(value);
       case 'power': return normalizePowerDiagnostics(value);
       case 'startup': return normalizeStartupDiagnostics(value);
+      case 'stagedGroupProfile': return normalizeStagedGroupProfile(value);
+      case 'groupCopyProfile': return normalizeGroupCopyProfile(value);
+      case 'writeProfile': return normalizeWriteProfileDiagnostics(value);
       case 'storage': return normalizeStorageDiagnostics(value);
       case 'mtu': return normalizeMtuDiagnostics(value);
       case 'ui': return normalizeUiDiagnostics(value);
@@ -92,7 +105,7 @@ export async function collectDiagnosticSnapshot({ readers = {}, isCurrent = () =
   const time = () => { const value = now(); if (!timestamp(value)) throw fault('DIAGNOSTIC_INVALID_TIME'); return value; };
   check();
   const startedAt = time(), sections = {};
-  const keys = diagnosticSectionKeys(typeof readers.menu === 'function', typeof readers.flash === 'function', typeof readers.build === 'function');
+  const keys = diagnosticSectionKeys(typeof readers.menu === 'function', typeof readers.flash === 'function', typeof readers.build === 'function', typeof readers.writeProfile === 'function', typeof readers.stagedGroupProfile === 'function', typeof readers.groupCopyProfile === 'function');
   for (const [index, key] of keys.entries()) {
     check();
     let section;
@@ -133,7 +146,7 @@ export function normalizeDiagnosticSnapshot(value) {
   if (!value || value.schemaVersion !== 1 || !timestamp(value.startedAt) || !timestamp(value.completedAt) ||
       !value.sections || typeof value.sections !== 'object') return null;
   const sections = {};
-  for (const key of diagnosticSectionKeys(Object.hasOwn(value.sections, 'menu'), Object.hasOwn(value.sections, 'flash'), Object.hasOwn(value.sections, 'build'))) {
+  for (const key of diagnosticSectionKeys(Object.hasOwn(value.sections, 'menu'), Object.hasOwn(value.sections, 'flash'), Object.hasOwn(value.sections, 'build'), Object.hasOwn(value.sections, 'writeProfile'), Object.hasOwn(value.sections, 'stagedGroupProfile'), Object.hasOwn(value.sections, 'groupCopyProfile'))) {
     const section = value.sections[key];
     if (!section || !['available', 'unavailable', 'failed'].includes(section.state) ||
         (section.observedAt !== null && !timestamp(section.observedAt)) ||
@@ -160,12 +173,16 @@ export function createCombinedDiagnosticReport({ baseReport = {}, snapshot = nul
   // object properties, and failed fresh sections must not reuse cached values.
   const report = createDiagnostics({ firmwareVersion: baseReport.firmwareVersion, connected: baseReport.connected,
     browser: baseReport.browser, transport: baseReport.transport,
+    uploadSelection:baseReport.uploadSelection,uploadGroupPolicy:baseReport.uploadGroupPolicy,
     drives: normalized ? sectionData('drives') || [] : Array.isArray(baseReport.drives) ? baseReport.drives.filter(item => item && typeof item === 'object') : [],
+    comparisons: Array.isArray(baseReport.recentComparisons) ? baseReport.recentComparisons : undefined,
     history: Array.isArray(baseReport.recentTransfers) ? baseReport.recentTransfers.filter(item => item && typeof item === 'object') : [],
     runtime: normalized ? sectionData('runtime') : baseReport.runtime,
     boot: normalized ? sectionData('boot') : baseReport.boot,
     power: normalized ? sectionData('power') : baseReport.power });
-  return { ...report, buildIdentity: diagnosticBuildIdentity({firmwareVersion: report.firmwareVersion, boot: report.boot, build:sectionData('build')}), startup: sectionData('startup'), diagnosticSnapshot: normalized,
+  return { ...report, ...(report.power ? {powerProvenance:derivePowerProvenance(report.power,
+      {firmwareVersion:report.firmwareVersion,boot:report.boot,build:sectionData('build'),recovery:sectionData('storage')?.recovery})} : {}),
+    buildIdentity: diagnosticBuildIdentity({firmwareVersion: report.firmwareVersion, boot: report.boot, build:sectionData('build')}), startup: sectionData('startup'), diagnosticSnapshot: normalized,
     limitations: [...report.limitations,
       ...(sectionData('mtu')?.effectiveAttMtu != null
         ? ['The firmware reported the effective ATT MTU for its connection in diagnosticSnapshot.sections.mtu.']
@@ -173,8 +190,14 @@ export function createCombinedDiagnosticReport({ baseReport = {}, snapshot = nul
       ...(sectionData('mtu')?.schemaVersion >= 2 ? ['MTUD link values come from firmware GAP events. Connection interval units are 1.25 ms and supervision timeout units are 10 ms. PHY 1/2 means 1M/2M; it does not measure file throughput or establish DLE. A successful PHY request is not proof that 2M was negotiated.'] : []),
       ...(sectionData('mtu')?.schemaVersion === 3 ? ['MTUD v3 experiment describes the configured global SoftDevice event-length-extension option, not negotiated or measured airtime. It persists across reconnection and resets OFF at stack initialization/device restart.'] : []),
       ...(sectionData('storage')?.cleanup ? ['PXGC reads only cached PackedFS state. obsoletePinHandles counts handles retaining one or more obsolete groups; it does not measure unique groups or reclaimable bytes. The last completed collection result may predate this read.'] : []),
+      ...(sectionData('storage')?.recovery ? ['PXRO reports the already selected application recovery mode. It is not a flash-write counter. Retained RAM preserves the mode across supported soft resets and sleep, not guaranteed power loss.'] : []),
+      ...(report.power ? ['powerProvenance is a source-derived interpretation bound to an observed firmware identity, not an additional firmware field or ADC query. Effective runtime settings do not prove the contents of the saved settings file.'] : []),
+      ...(sectionData('groupCopyProfile') ? ['PXOC records old entries and logical payload bytes copied by the latest two successful staged groups, not physical flash traffic. The active mode is eligibility, not proof of an early shard change. Sequential PXOC and PXSG reads belong together only when their sequences and sample serials agree. Neither ring is a complete upload measurement.'] : []),
+      ...(sectionData('stagedGroupProfile') ? ['PXSG records the two most recent successful staged VFS commits since startup. Durations start at the VFS adapter and include storage work. Failed calls, BLE transfer, packet verification and reply delivery are outside this interval. Shard and manifest sync are nested measurements.'] : []),
+      ...(sectionData('writeProfile') ? ['PXSP contains cumulative successful instrumented guarded-create and file-CLOSE counters since application start; failed writes are excluded and uint32 totals may wrap. Staging groups and small-create are not fully covered: this is not a complete upload counter. Guarded-group units are files; file-CLOSE units are bytes. Phase and nested shard/manifest sync ticks are parts of the total and must not be added to it. This is not a per-file RTT or an isolated group profile.'] : []),
       ...(sectionData('startup')?.schemaVersion === 5 ? ['Test mount profile ticks use ticksPerSecond. Flash transfer time excludes the preceding busy wait. The index pass includes nested flash/CRC work; timings must not be summed. Instrumentation adds overhead and these are not CPU times.'] : []),
       ...(sectionData('build') ? ['PXBI reports the current firmware’s compiled SourceID and board. A prior fault carries no build identity of its own. It can survive one application restart in retained RAM. Power loss can clear it.'] : []),
+      ...(sectionData('runtime')?.vfsOperation ? ['PXVO binds an instrumented negative VFS error only when its saved request context is valid. Its session and operation numbers are scoped to this application start, not a physical device identity or a universal explanation of generic errors. An earlier session error remains historical; unbound cleanup errors and saturated counters must not be assigned to a later request.'] : []),
       'Sections were read sequentially; this is not an atomic device snapshot.',
       'Read timestamps describe browser receipt, not the age of cached firmware samples.',
       'Startup markers exclude bootloader and early SDK startup.',
@@ -187,5 +210,5 @@ export function createCombinedDiagnosticReport({ baseReport = {}, snapshot = nul
       sectionData('startup')?.schemaVersion >= 4 ?
         'storage.layout.cacheSize configures LittleFS. startup.mount records the separate temporary cache pages allocated and filled at the end of the last PackedFS mount.' :
         'Storage cache sizes are configuration values, not measured cache usage.',
-      'SourceID and application BIN SHA-256 in buildIdentity.packageReference describe the referenced signed application package, not a hash measured on the device. Version/counter matches do not establish byte identity. No unique physical device ID is exported.'] };
+      'SourceID and application BIN SHA-256 in buildIdentity.packageReference describe the referenced application build, not a hash measured on the device. Version/counter matches do not establish byte identity. No unique physical device ID is exported.'] };
 }

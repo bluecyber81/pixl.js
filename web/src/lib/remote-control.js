@@ -18,20 +18,26 @@ function connectionErrorCode(failure, beforeSelection) {
 }
 const statusErrors={1:'REMOTE_BUSY',2:'REMOTE_PROTOCOL',3:'REMOTE_DISABLED',4:'REMOTE_UNSUPPORTED',5:'REMOTE_UNSAFE',6:'REMOTE_QUEUE',7:'REMOTE_PROTOCOL'};
 export function remoteAvailability(environment=globalThis){return environment.isSecureContext===false||typeof environment.navigator?.bluetooth?.requestDevice!=='function'?'REMOTE_UNAVAILABLE':'';}
-export function encodeRemoteRequest(opcode,sequence,arg=0){
-  if(!Number.isInteger(sequence)||sequence<1||sequence>65535||![0,1,2,3,4,lcdOpcode].includes(opcode)||!Number.isInteger(arg))throw error('REMOTE_PROTOCOL');
-  const maxArg=opcode===2?2:opcode===lcdOpcode?127:0;
+export function encodeRemoteRequest(opcode,sequence,arg=0,token=0){
+  if(!Number.isInteger(sequence)||sequence<1||sequence>65535||!Number.isInteger(opcode)||opcode<0||opcode>10||!Number.isInteger(arg))throw error('REMOTE_PROTOCOL');
+  if (!Number.isInteger(token) || (opcode >= 7 ? token < 1 || token > 254 : token !== 0)) throw error('REMOTE_PROTOCOL');
+  const maxArg=[2,7,8].includes(opcode)?2:opcode===lcdOpcode?127:0;
   if(arg<0||arg>maxArg)throw error('REMOTE_PROTOCOL');
-  return Uint8Array.of(0x50,0x58,1,opcode,sequence&255,sequence>>>8,arg,0);
+  return Uint8Array.of(0x50,0x58,1,opcode,sequence&255,sequence>>>8,arg,token);
 }
 export function parseRemoteReply(value){
   const bytes=value instanceof DataView?new Uint8Array(value.buffer,value.byteOffset,value.byteLength):value;
-  if(!(bytes instanceof Uint8Array)||bytes.length<12||bytes[0]!==0x50||bytes[1]!==0x58||bytes[2]!==1||![0x80,0x81,0x82,0x83,0x84,0x85].includes(bytes[3])||bytes[6]>8||bytes[7]>4)throw error('REMOTE_PROTOCOL');
+  if(!(bytes instanceof Uint8Array)||bytes.length<12||bytes[0]!==0x50||bytes[1]!==0x58||bytes[2]!==1||bytes[3]<0x80||bytes[3]>0x8a||bytes[6]>8||bytes[7]>4)throw error('REMOTE_PROTOCOL');
   const reply={opcode:bytes[3]&0x7f,sequence:bytes[4]|bytes[5]<<8,status:bytes[6],state:bytes[7],capabilities:bytes[8]|bytes[9]<<8};
   if(reply.opcode===lcdOpcode && reply.status===0){
     const index=bytes[10],length=bytes[11];
     if(index>127 || length<8 || length>128 || length%8 || index*8+length>lcdBytes || bytes.length!==12+length)throw error('REMOTE_PROTOCOL');
     return {...reply,index,pixels:bytes.slice(12)};
+  }
+  if(reply.opcode===6 && reply.status===0){
+    if(bytes.length!==12 || bytes[11] || bytes[10]===255 || !(reply.capabilities & 64) ||
+       (bytes[10] && !(reply.capabilities & 128)))throw error('REMOTE_PROTOCOL');
+    return {...reply,gameToken:bytes[10]};
   }
   if(bytes.length!==12||bytes[10]!==0||bytes[11]!==0)throw error('REMOTE_PROTOCOL');
   return reply;
@@ -59,7 +65,7 @@ export function createRemoteClient(options={}){
   function failPending(code){
     if(!pending)return false;
     const item=pending;pending=null;clearTimeout(item.timer);
-    const commandUnconfirmed=item.submitted && !item.reply && item.opcode>=1 && item.opcode<=4;
+    const commandUnconfirmed=item.submitted && !item.reply && ((item.opcode>=1 && item.opcode<=4) || item.opcode>=7);
     item.reject(Object.assign(error(code),{commandUnconfirmed}));
     return commandUnconfirmed;
   }
@@ -94,11 +100,11 @@ export function createRemoteClient(options={}){
     }
     pending.reply=reply;finishPending();
   }
-  function request(opcode,arg){
+  function request(opcode,arg,token=0){
     if(pending) return Promise.reject(error('REMOTE_BUSY'));
     if(!device?.gatt?.connected||!tx){terminate('REMOTE_DISCONNECTED');return Promise.reject(error('REMOTE_DISCONNECTED'));}
     const sequence=seq;seq=seq===65535?1:seq+1;
-    const payload=encodeRemoteRequest(opcode,sequence,arg);
+    const payload=encodeRemoteRequest(opcode,sequence,arg,token);
     return new Promise((resolve,reject)=>{
       const item={sequence,opcode,resolve,reject,submitted:false,writeDone:false,reply:null,timer:null};pending=item;
       item.timer=setTimeout(()=>terminate(opcode===lcdOpcode?'REMOTE_PHOTO_TIMEOUT':'REMOTE_TIMEOUT'),commandMs);
@@ -116,6 +122,7 @@ export function createRemoteClient(options={}){
     if((reply.capabilities&0x0d)!==0x0d)throw error('REMOTE_UNSUPPORTED');
     if(reply.state!==(opcode===1?2:opcode===4?3:1)||reply.status!==(opcode===1?8:0))throw error('REMOTE_PROTOCOL');
     if(opcode===4&&!(reply.capabilities&0x10))throw error('REMOTE_PROTOCOL');
+    if(opcode>=6 && !(reply.capabilities & 64))throw error('REMOTE_PROTOCOL');
     return reply;
   }
   async function connect(){
@@ -196,6 +203,23 @@ export function createRemoteClient(options={}){
       throw failure;
     }finally{clearTimeout(deadline);if(current===generation)state('ready');}
   }
+  async function gameCommand(action,key=0,token=0){
+    const opcodes={status:6,press:7,release:8,exit:9,pause:10};
+    if (!Object.hasOwn(opcodes,action) || !(caps & 64)) throw error('REMOTE_UNSUPPORTED');
+    if (phase !== 'ready') throw error('REMOTE_BUSY');
+    const current=generation, opcode=opcodes[action];
+    state('command');
+    try {
+      const reply=accept(await request(opcode,key,token),opcode);
+      if(current!==generation) throw error('REMOTE_DISCONNECTED');
+      caps=reply.capabilities;
+      return reply;
+    } catch(failure) {
+      if(current===generation && ['REMOTE_PROTOCOL','REMOTE_DISABLED','REMOTE_UNSUPPORTED'].includes(failure.code))
+        terminate(failure.code);
+      throw failure;
+    } finally { if(current===generation) state('ready'); }
+  }
   // Synchronous ownership transfer: the new owner attaches its listeners before
   // any queued browser event can run. Keep notifications and GATT alive. The
   // receiver returns true only after taking ownership; failures close this link.
@@ -219,5 +243,5 @@ export function createRemoteClient(options={}){
       Promise.resolve().then(()=>{if(ownsGatt(old.device,old.owner))return old.rx?.stopNotifications?.();}).then(finish,finish);
     });closing=task;return task;
   }
-  return Object.freeze({connect,command,disconnect,releaseFileConnection,captureDisplay,snapshot:()=>({phase,capabilities:caps})});
+  return Object.freeze({connect,command,gameCommand,disconnect,releaseFileConnection,captureDisplay,snapshot:()=>({phase,capabilities:caps})});
 }

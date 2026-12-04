@@ -1,0 +1,60 @@
+<template>
+  <section class="version-downloads" aria-labelledby="versions-downloads-title">
+    <h3 id="versions-downloads-title" tabindex="-1">{{ de ? 'Versionen & Downloads' : 'Versions & downloads' }}</h3>
+    <dl><dt>{{ de ? 'Webversion' : 'Web version' }}</dt><dd>{{ delivery.version }} · {{ publicBuild ? (de ? 'öffentliche Ausgabe' : 'public release') : (de ? 'private Entwicklung' : 'private development') }}</dd>
+      <dt>{{ de ? 'Vom Gerät gelesene Firmware' : 'Firmware read from device' }}</dt><dd>{{ connected && version || (de ? 'Keine aktuelle Geräteverbindung' : 'No current device connection') }}</dd></dl>
+    <p><a :href="delivery.portable" download>{{ de ? 'Windows-Portable (ZIP)' : 'Windows portable (ZIP)' }}</a> · {{ delivery.portableVersion }}<template v-if="!publicBuild"> · {{ de ? 'öffentliche Basis' : 'public base' }}</template>
+      <template v-if="publicBuild"><br><a :href="delivery.source" download>{{ de ? 'Webquellen (ZIP)' : 'Web source (ZIP)' }}</a> · <a :href="publicDownloadPage">{{ de ? 'Alle Pakete und Prüfsummen' : 'All packages and checksums' }}</a></template></p>
+    <p><a href="https://bluecyber81.github.io/pixl.js/">{{ de ? 'Android · im Browser öffnen' : 'Android · open in browser' }}</a><br>
+      {{ publicBuild ? (de ? 'Auf der öffentlichen Hauptseite kannst du die Webversion nach dem ersten Online-Aufruf offline bereitstellen. Die Windows-Portable-Ausgabe startet über ihren lokalen Starter.' : 'On the public home page you can save the web version for offline use after the first online visit. The Windows portable edition runs through its local launcher.') : (de ? 'Der Link öffnet die öffentliche Website. Private Handy-Starter werden separat bereitgestellt.' : 'This link opens the public website. Private phone launchers are distributed separately.') }}</p>
+    <article v-for="row in firmware" :key="row.entry.counter">
+      <strong>{{ row.entry.counter === 717 ? (de ? 'Stabile LCD-Ausgabe' : 'Stable LCD release') : row.entry.counter === 707 ? (de ? 'Frühere stabile Ausgabe' : 'Earlier stable release') : (de ? 'Experimentelle LCD-Testausgabe' : 'Experimental LCD test release') }} · App{{ row.entry.counter }}</strong>
+      <p>{{ row.entry.version }} · {{ row.entry.bytes.toLocaleString(de ? 'de-DE' : 'en-US') }} {{ de ? 'Byte' : 'bytes' }}</p>
+      <p v-if="row.newer">{{ de ? 'Die verbundene Firmware ist neuer.' : 'The connected firmware is newer.' }}</p>
+      <p v-else-if="row.profileMismatch">{{ de ? 'Das gelesene Geräteprofil passt zu einem anderen Paket.' : 'The device profile calls for a different package.' }}</p>
+      <p v-else><a :href="row.downloadUrl" :download="row.entry.file">{{ de ? 'Firmware-ZIP herunterladen' : 'Download firmware ZIP' }}</a>
+        · <a :href="row.dfuUrl">{{ de ? 'Paket im Updater ansehen' : 'View package in updater' }}</a></p>
+      <details><summary>SHA-256</summary><code>{{ row.entry.sha256 }}</code> <button type="button" @click="copyDigest(row.entry.sha256)">{{ de ? 'Prüfsumme kopieren' : 'Copy checksum' }}</button></details>
+    </article>
+    <p v-if="copyStatus" role="status">{{ copyStatus }}</p>
+    <p><a :href="archiveUrl">{{ de ? 'Archiv / Wiederherstellung im Updater' : 'Archive / recovery in updater' }}</a></p>
+    <PublicOffline :locale="locale" :blocked="offlineBlocked" />
+  </section>
+</template>
+<script setup>
+import PublicOffline from "./PublicOffline.vue";
+import { computed, ref } from 'vue';
+import releases from '../data/firmware-releases.json';
+import { packagePresentation } from '../lib/release-packages.js';
+import { deploymentPath } from '../lib/deployment-path.js';
+import { lcdApp717, lcdApp717Package } from '../../public/dfu/lcd-app717-reference.mjs';
+import { lcdTest716, lcdTest716Package } from '../../public/dfu/lcd-app716-reference.mjs';
+const props = defineProps({ offlineBlocked: Boolean, delivery: Object, connected: Boolean, version: String, reference: String, boot: Object, locale: String });
+const de = computed(() => props.locale?.startsWith('de'));
+const publicBuild = computed(() => props.delivery.distribution === 'public-stable');
+const publicDownloadPage = computed(() => publicBuild.value && props.delivery.source ? new URL(de.value ? 'index.html' : 'en.html', props.delivery.source).href : null);
+const archiveUrl = computed(() => deploymentPath('dfu/web.html') + '?archive=1' + (props.connected ? props.reference || '' : ''));
+const firmware = computed(() => [717, 707, 716].map(counter => {
+  const listed = releases.packages.find(entry => entry.board === 'LCD' && entry.counter === counter);
+  if (!listed && ![716,717].includes(counter)) return null;
+  const entry = listed || (counter === 717 ? { ...lcdApp717Package, version:lcdApp717.firmwareVersion, id:'de4.5-lcd-app' } : { ...lcdTest716Package, version:lcdTest716.firmwareVersion, id:'de4.4-t22-lcd-app-test' });
+  const session = { connected:props.connected, firmwareVersion:props.version, dfuReference:props.connected ? props.reference : '' };
+  return { entry, ...packagePresentation(entry, session, props.boot) };
+}).filter(Boolean));
+const copyStatus = ref('');
+async function copyDigest(digest) {
+  try {
+    await navigator.clipboard.writeText(digest);
+    copyStatus.value = de.value ? 'Prüfsumme kopiert.' : 'Checksum copied.';
+  } catch {
+    copyStatus.value = de.value ? 'Bitte die angezeigte Prüfsumme markieren und kopieren.' : 'Select and copy the displayed checksum.';
+  }
+}
+</script>
+<style scoped>
+.version-downloads { margin-block:1.5rem; overflow-wrap:anywhere; }
+dl { display:grid; grid-template-columns:auto 1fr; gap:.3rem 1rem; }
+dd { margin:0; } article { padding-block:.7rem; border-block-start:1px solid currentColor; }
+p { margin:.4rem 0 .65rem; } summary,button { cursor:pointer; }
+code { user-select:all; } a { text-underline-offset:.16em; }
+</style>

@@ -23,6 +23,7 @@ struct mui_msg_box_s {
     string_t btn_right_text;
     uint8_t focus;
     bool awaiting_frame;
+    bool detail_header;
     mui_msg_box_event_cb_t event_cb;
     void *user_data;
 };
@@ -36,6 +37,8 @@ void* mui_msg_box_get_user_data(mui_msg_box_t *p_view);
 //// view functions //
 void mui_msg_box_set_event_cb(mui_msg_box_t *p_view, mui_msg_box_event_cb_t event_cb);
 void mui_msg_box_set_header(mui_msg_box_t *p_view, const char* header);
+/* For a read-only detail with a single center action. Both labels share the top row. */
+void mui_msg_box_set_detail_header(mui_msg_box_t *box, const char *header);
 void mui_msg_box_set_message(mui_msg_box_t *p_view, const char* message);
 void mui_msg_box_set_btn_text(mui_msg_box_t *p_view, const char* left, const char* center, const char* right);
 void mui_msg_box_set_btn_focus(mui_msg_box_t *p_view, uint8_t focus);

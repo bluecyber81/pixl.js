@@ -258,16 +258,30 @@ export function adopt_remote_connection(session) {
 }
 
 
-export function tx_data(buff, fileProtocolAcknowledges = false) {
+export function can_write_without_response() {
+    return !!(connected && bluetoothDevice?.gatt.connected && nus_char_tx?.properties?.writeWithoutResponse &&
+        typeof nus_char_tx.writeValueWithoutResponse === 'function');
+}
+
+function noteWriteRequest(observer) {
+    // Synchronous passive mark at the selected browser API invocation,
+    // after local connection guards. Never let telemetry own the write.
+    try { if (typeof observer === 'function') observer(); } catch { /* Observation only. */ }
+}
+
+export function tx_data(buff, fileProtocolAcknowledges = false, onWriteRequested = null) {
     if (!connected || !nus_char_tx || !bluetoothDevice || !bluetoothDevice.gatt.connected) {
         return Promise.reject(new Error('Bluetooth is not connected'));
     }
     if (fileProtocolAcknowledges && nus_char_tx.properties.writeWithoutResponse && typeof nus_char_tx.writeValueWithoutResponse === 'function') {
+        noteWriteRequest(onWriteRequested);
         return nus_char_tx.writeValueWithoutResponse(buff);
     }
     if (nus_char_tx.properties.write && typeof nus_char_tx.writeValueWithResponse === 'function') {
+        noteWriteRequest(onWriteRequested);
         return nus_char_tx.writeValueWithResponse(buff);
     }
+    if (typeof nus_char_tx.writeValue === 'function') noteWriteRequest(onWriteRequested);
     return nus_char_tx.writeValue(buff);
 }
 

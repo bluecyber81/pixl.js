@@ -77,7 +77,7 @@ extern "C" {
 void JOY_OLED_write_page(uint8_t page, uint8_t *pixels, uint8_t count);
 
 // Delays
-#define JOY_DLY_ms    nrf_delay_ms
+void JOY_DLY_ms(uint32_t duration);
 #define JOY_DLY_us    nrf_dely_us
 #define DLY_ms nrf_delay_ms
 

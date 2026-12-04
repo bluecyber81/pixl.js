@@ -95,7 +95,12 @@ async function scan(o){
 async function rawAt(o,path){checkpoint(o);const value=rawMetadataHex(await o.readRawMetadata(path));checkpoint(o);return value}
 async function hashAt(o,path,size){checkpoint(o);const bytes=asBytes(await o.readFile(path,{maxBytes:size,exactBytes:size}));checkpoint(o);need(bytes.length===size,'MIGRATION_CHANGED','A file changed size during verification.');const hash=await sha256Bytes(bytes);checkpoint(o);return hash}
 export async function createMigrationBackup(o){
-  checkedStorage(o.storageInfo);checkpoint(o)
+  const storage=checkedStorage(o.storageInfo);checkpoint(o)
+  // The optional raw128 batch path never changes the backend or existing
+  // listing/metadata checks. Legacy and unsupported clients stay serial.
+  const batch=storage.backend===3&&(storage.flags&8)&&typeof o.readStorageRevision==='function'&&typeof o.readFilesBatch==='function'
+  let revision=null, observed=false
+  const guardedRevision=batch?async()=>{checkpoint(o);const value=await o.readStorageRevision();checkpoint(o);if(!observed){revision=value;observed=true;}return value}:undefined
   // createBackup already reads and rechecks every directory. Record its first
   // real listing instead of adding a redundant full scan before that pass.
   const snapshots=new Map()
@@ -103,10 +108,14 @@ export async function createMigrationBackup(o){
   const result=await createBackup({...o,rootPath:root,preserveLegacyNames:true,checkpointState:undefined,
     readDirectory:async path=>{const entries=await listing(o,path);if(!snapshots.has(path))snapshots.set(path,listingKey(entries));return entries},
     readFile:async(path,options)=>{checkpoint(o);const bytes=await o.readFile(path,options);checkpoint(o);return bytes},
-    readRawMetadata:path=>rawAt(o,path)})
+    readRawMetadata:path=>rawAt(o,path),readStorageRevision:guardedRevision,readFilesBatch:batch?o.readFilesBatch:undefined})
   checkpoint(o)
   const after=await scan({...o,allowPending:true})
   need(snapshots.size===after.snapshots.size&&[...snapshots].every(([path,key])=>after.snapshots.get(path)===key),'MIGRATION_CHANGED','The source tree changed during export.')
+  if(batch&&observed&&revision!==null) {
+    need(await guardedRevision()===revision,'MIGRATION_CHANGED','The PackedFS revision changed after backup verification.')
+    checkpoint(o)
+  }
   return result
 }
 /** Always fresh device reads; no upload, format, delete, DFU, or cached data. */

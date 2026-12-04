@@ -30,12 +30,15 @@ import FigureUsage from './FigureUsage.vue';
 import {computed,ref,watch} from 'vue';
 import catalogueBaseline from '../data/catalogue.json';
 import {figureId,publicFigureImage} from '../lib/figure-info.js';
+import {useFigureImages} from '../lib/use-figure-images.js';
 const props=defineProps({selection:Object,locale:{type:String,default:'de_DE'},blocked:Boolean,catalogue:Object});
 defineEmits(['download','properties']);
 const de=computed(()=>props.locale.startsWith('de'));
 const catalogueData=computed(()=>Array.isArray(props.catalogue?.entries)?props.catalogue:catalogueBaseline);
 const entry=computed(()=>{const id=figureId(props.selection?.id);return id?catalogueData.value.entries.find(item=>item?.id===id):null;});
-const imageUrl=computed(()=>entry.value?publicFigureImage(entry.value.id,catalogueData.value.commit):null);
+const sourceUrl=computed(()=>entry.value?publicFigureImage(entry.value.id,catalogueData.value.commit):null);
+const displayImage=useFigureImages(()=>sourceUrl.value?[sourceUrl.value]:[]);
+const imageUrl=computed(()=>displayImage(sourceUrl.value));
 const failed=ref(false);
 watch([()=>props.selection,imageUrl],()=>{failed.value=false;},{flush:'sync'});
 function imageError(event){if(event.target?.getAttribute?.('src')===imageUrl.value)failed.value=true;}

@@ -69,6 +69,20 @@ static const lcd_operating_profile_t lcd_operating_profiles[] = {
     {10, 60,  0xd4, false}, /* economy: dim 5 s */
     {20, 180, 0xd4, true},  /* transfer: existing active-use sleep protection */
 };
+const char *settings_active_profile_label(void) {
+    const settings_data_t *s = settings_get_data();
+    bool de = s->language == LANGUAGE_DE_DE;
+    for (unsigned i = 0; i < sizeof(lcd_operating_profiles)/sizeof(lcd_operating_profiles[0]); ++i) {
+        const lcd_operating_profile_t *p = &lcd_operating_profiles[i];
+        if (s->lcd_backlight == p->brightness && s->sleep_timeout_sec == p->sleep_seconds &&
+            s->backlight == p->dim_tag && !!s->no_sleep_mode == p->keep_active) {
+            if (i == 0) return "Normal";
+            if (i == 1) return de ? "Sparen" : "Eco";
+            return "Transfer";
+        }
+    }
+    return de ? "Individuell" : "Custom";
+}
 static bool apply_lcd_operating_profile(app_settings_t *app, unsigned choice) {
     if (choice >= sizeof(lcd_operating_profiles)/sizeof(lcd_operating_profiles[0])) return false;
     if (settings_load_state() == SETTINGS_LOAD_PENDING) return false;
