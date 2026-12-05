@@ -1,7 +1,7 @@
 <template>
   <span v-if="publicId" class="figure-id-copy">
     <code>{{ source && result !== 'failed' ? publicId.slice(0, 12) + '…' : publicId }}</code>
-    <button type="button" @click="copyId">{{ source ? (de ? 'SourceID kopieren' : 'Copy SourceID') : (de ? 'ID kopieren' : 'Copy ID') }}</button>
+    <button type="button" @click="copyId">{{ buttonText }}</button>
     <span role="status">{{ message }}</span>
   </span>
 </template>
@@ -10,10 +10,17 @@
 import { computed, ref, watch } from 'vue';
 import { figureId } from '../lib/figure-info.js';
 
-const props = defineProps({ id: String, de: Boolean, source: Boolean });
-const publicId = computed(() => props.source ? (/^[a-f0-9]{64}$/.test(props.id) ? props.id : null) : figureId(props.id));
+const props = defineProps({ id: String, de: Boolean, source: Boolean, checksum: Boolean });
+const publicId = computed(() => props.source || props.checksum ? (/^[a-f0-9]{64}$/.test(props.id) ? props.id : null) : figureId(props.id));
+const buttonText = computed(() => {
+  if (props.checksum) return props.de ? 'Prüfsumme kopieren' : 'Copy checksum';
+  if (props.source) return props.de ? 'SourceID kopieren' : 'Copy SourceID';
+  return props.de ? 'ID kopieren' : 'Copy ID';
+});
 const result = ref('');
 const message = computed(() => {
+  if (props.checksum && result.value === 'copied') return props.de ? 'Prüfsumme kopiert.' : 'Checksum copied.';
+  if (props.checksum && result.value === 'failed') return props.de ? 'Bitte die angezeigte Prüfsumme markieren und kopieren.' : 'Select and copy the displayed checksum.';
   if (result.value === 'copied') return props.de ? 'ID kopiert.' : 'ID copied.';
   if (result.value === 'failed') return props.de
     ? 'Kopieren fehlgeschlagen. Markiere die ID und kopiere sie selbst.'

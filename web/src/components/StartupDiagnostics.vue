@@ -8,6 +8,13 @@
     </div>
     <p role="status">{{ text[!connected ? 'disconnected' : state] }} <span v-if="info && info.phaseMask !== 63">{{ text.partial }}</span></p>
     <p v-if="observedAt" class="observed">{{ text.observed }}: <time :datetime="observedAt">{{ observedAt }}</time></p>
+    <dl v-if="overview" class="startup-overview">
+      <div v-if="overview.mountScanMilliseconds !== null"><dt>{{ de ? 'Speicher beim letzten Einbinden gescannt' : 'Storage scan during the last mount' }}</dt><dd>{{ numberFormat.format(overview.mountScanMilliseconds) }} ms</dd></div>
+      <div v-if="overview.readBytes !== null"><dt>{{ de ? 'Dabei physisch gelesen' : 'Physical bytes read during mount' }}</dt><dd>{{ numberFormat.format(overview.readBytes) }} B · {{ numberFormat.format(overview.readAttempts) }} {{ de ? 'Leseversuche' : 'read attempts' }}</dd></div>
+      <div v-if="overview.firstDispatchMilliseconds !== null"><dt>{{ de ? 'Vom fertigen Menü bis zur ersten Ereignisverarbeitung' : 'Menu ready to first event dispatch' }}</dt><dd>{{ numberFormat.format(overview.firstDispatchMilliseconds) }} ms</dd></div>
+      <div v-if="overview.occupancy"><dt>{{ de ? 'Speicher E belegt (spätere Abfrage)' : 'Storage E used (separate later query)' }}</dt><dd>{{ numberFormat.format(overview.occupancy.usedBytes) }} / {{ numberFormat.format(overview.occupancy.totalBytes) }} B · {{ overview.occupancy.percent }} %</dd></div>
+    </dl>
+    <p v-if="overview?.occupancy" class="limits">{{ de ? 'Die spätere Speicherbelegung ist kein Schnappschuss zum Startzeitpunkt.' : 'The later storage reading is not a snapshot of storage at startup.' }}</p>
     <div v-if="summary" class="timing-summary">
       <div><span>{{ text.measuredTotal }}</span><strong>{{ summary.total }} {{ text.ms }}</strong></div>
       <div><span>{{ text.longestInterval }}</span><strong>{{ text.phases[summary.longest.id] }}</strong><small>{{ summary.longest.sincePreviousMilliseconds }} {{ text.ms }}</small></div>
@@ -86,8 +93,9 @@
 </template>
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import {startupOverview} from '../lib/startup-overview.js';
 import { startupSeriesSample, summarizeStartupSamples, startupSeriesComparison, compareStartup, createStartupDiagnosticReport, normalizeStartupDiagnostics, startupDiagnosticRows, startupDiagnosticsText, startupStorageIntervals, startupMountPresentation } from '../lib/startup-diagnostics.js';
-const props = defineProps({ firmwareVersion: String, connected: Boolean, blocked: Boolean, generation: { type: Number, default: 0 },
+const props = defineProps({ packedSpace:Object, firmwareVersion: String, connected: Boolean, blocked: Boolean, generation: { type: Number, default: 0 },
   locale: { type: String, default: 'de_DE' }, readDiagnostics: { type: Function, default: null } });
 const emit = defineEmits(['busy', 'export']);
 const state = ref('unknown'), info = ref(null), observedAt = ref(null);
@@ -148,6 +156,7 @@ const loading = computed(() => state.value === 'loading');
 const rows = computed(() => startupDiagnosticRows(info.value));
 const storageIntervals = computed(() => startupStorageIntervals(info.value));
 const mount = computed(() => startupMountPresentation(info.value, props.locale));
+const overview = computed(() => startupOverview(info.value,props.packedSpace));
 // Compare only a complete series. A partial recording cannot identify the
 // slowest interval of the whole measured application start.
 const summary = computed(() => {
@@ -208,6 +217,8 @@ function exportReport() {
 }
 </script>
 <style scoped>
+.startup-overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:8px 20px; }
+.startup-overview dt { font-weight:600; } .startup-overview dd { margin:2px 0 0; font-variant-numeric:tabular-nums; }
 .startup-diagnostics { margin:16px 0; padding:16px; border:1px solid #c6d8e6; border-radius:12px; background:#f7fafc; color:#20364b; }
 .startup-diagnostics input[type="file"] { min-width:0; max-width:100%; }
 .series-input { margin:10px 0; font-size:.85rem; }

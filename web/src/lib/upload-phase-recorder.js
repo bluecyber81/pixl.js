@@ -1,3 +1,6 @@
+import {createUploadPhaseTotals, normalizeUploadPhaseTotals} from './upload-phase-totals.js';
+import {normalizeStagedGroupDelta} from './staged-group-totals.js';
+
 // Passive, bounded observations from one browser upload attempt. This module
 // never performs I/O, schedules work, changes a transfer or stores user paths.
 export const UPLOAD_PHASES = Object.freeze([
@@ -33,11 +36,12 @@ let nextAttemptId = 0;
  * Marks are browser observations, never physical flash or display measurements.
  * Phase intervals can overlap and must not be added together.
  */
-export function createUploadPhaseRecorder({ generation, attemptId, now = defaultNow, maxRecords = 512 } = {}) {
+export function createUploadPhaseRecorder({ generation, attemptId, now = defaultNow, maxRecords = 512, includeTotals = false } = {}) {
   if (attemptId === undefined) attemptId = nextAttemptId = nextAttemptId < UINT_MAX ? nextAttemptId + 1 : 1;
   const validContext = uint(generation) && uint(attemptId) && attemptId > 0;
   const limit = uint(maxRecords, 4096) && maxRecords > 0 ? maxRecords : 512;
   const tokens = new WeakMap(), records = [], phases = [], operations = [], checkpoints = [];
+  const totals = includeTotals && validContext ? createUploadPhaseTotals(UPLOAD_PHASES, UPLOAD_CHECKPOINTS) : null;
   let state = validContext ? 'active' : 'unavailable', end = null, cancel = null;
   let lastClock = null, epoch = 0, clockFaults = 0, lastClockFault = null;
   let rejectedEvents = 0, droppedRecords = 0, saturated = false, boundary = null, nextUnit = 0;
@@ -74,9 +78,14 @@ export function createUploadPhaseRecorder({ generation, attemptId, now = default
     return record;
   };
   const allocate = record => {
-    if (records.length >= limit) { saturated = true; droppedRecords = inc(droppedRecords); return null; }
-    record.id = records.length + 1;
-    records.push(record);
+    if (records.length >= limit) {
+      saturated = true; droppedRecords = inc(droppedRecords);
+      if (!totals || record.type === 'checkpoint') return null;
+      record.detailDropped = true;
+    } else {
+      record.id = records.length + 1;
+      records.push(record);
+    }
     const token = Object.freeze({});
     tokens.set(token, record);
     return token;
@@ -101,14 +110,15 @@ export function createUploadPhaseRecorder({ generation, attemptId, now = default
     beginPhase(kind, { unitId = 0 } = {}) {
       if (state !== 'active' || !UPLOAD_PHASES.includes(kind) || !validUnit(unitId)) { reject(); return null; }
       const record = { type: 'phase', kind, unitId, started: stamp(), ended: null, outcome: null, invalid: null };
-      const token = allocate(record); if (token) phases.push(record); return token;
+      totals?.phaseStarted(kind);
+      const token = allocate(record); if (token && !record.detailDropped) phases.push(record); return token;
     },
     endPhase(token, outcome = 'complete') {
       const record = get(token, 'phase');
       if (!record) return false;
       if (!PHASE_OUTCOMES.includes(outcome)) return reject();
       if (!mark(record, 'ended', ['started'])) return false;
-      record.outcome = outcome; return true;
+      record.outcome = outcome; totals?.phaseEnded(record.kind,interval(record.started,record.ended,record.invalid)); return true;
     },
     beginOperation(kind = 'command', { unitId = 0, opcode = null } = {}) {
       if (state !== 'active' || !UPLOAD_OPERATION_KINDS.includes(kind) || !validUnit(unitId) ||
@@ -117,7 +127,7 @@ export function createUploadPhaseRecorder({ generation, attemptId, now = default
         firstWrite: null, lastWrite: null, finalReply: null, writesSettled: null, settled: null,
         requestedWrites: 0, settledWrites: 0, rejectedWrites: 0, truncatedWrites: false,
         receipt: null, outcome: null, invalid: null };
-      const token = allocate(record); if (token) operations.push(record); return token;
+      const token = allocate(record); if (token && !record.detailDropped) operations.push(record); return token;
     },
     operationQueued(token) {
       const record = get(token, 'operation'); return record ? mark(record, 'queued', [], ['dispatched', 'settled']) : false;
@@ -134,7 +144,7 @@ export function createUploadPhaseRecorder({ generation, attemptId, now = default
       record.lastWrite = time; record.writesSettled = null;
       record.requestedWrites = inc(record.requestedWrites);
       const write = allocate({ type: 'write', operation: record, started: time, ended: null, outcome: null });
-      if (!write) record.truncatedWrites = true;
+      if (!write || tokens.get(write)?.detailDropped) record.truncatedWrites = true;
       return write;
     },
     writeSettled(token, outcome = 'fulfilled') {
@@ -146,7 +156,7 @@ export function createUploadPhaseRecorder({ generation, attemptId, now = default
       write.ended = stamp(); write.outcome = outcome;
       record.settledWrites = inc(record.settledWrites);
       if (outcome === 'rejected') record.rejectedWrites = inc(record.rejectedWrites);
-      if (!record.truncatedWrites && record.settledWrites === record.requestedWrites) record.writesSettled = write.ended;
+      if ((!record.truncatedWrites || totals) && record.settledWrites === record.requestedWrites) record.writesSettled = write.ended;
       return true;
     },
     operationReply(token, receipt = 'accepted') {
@@ -163,13 +173,15 @@ export function createUploadPhaseRecorder({ generation, attemptId, now = default
       if (!mark(record, 'settled')) return false;
       record.outcome = outcome;
       if (outcome === 'success' && (!record.finalReply || record.receipt !== 'accepted' ||
-          !record.truncatedWrites && (record.requestedWrites !== record.settledWrites || record.rejectedWrites)))
+          (!record.truncatedWrites || totals) && (record.requestedWrites !== record.settledWrites || record.rejectedWrites)))
         record.invalid = 'inconsistent-marks';
+      if (outcome === 'success' && !record.invalid) totals?.acceptedOperation(record.kind,interval(record.queued,record.settled));
       return true;
     },
     checkpoint(kind, { unitId = 0, files = 0 } = {}) {
       if (state !== 'active' || !UPLOAD_CHECKPOINTS.includes(kind) || !validUnit(unitId) || !uint(files, 4096)) return reject();
       const record = { type: 'checkpoint', kind, unitId, files, at: stamp() };
+      totals?.checkpoint(kind,files);
       const token = allocate(record); if (token) checkpoints.push(record); return !!token;
     },
     cancelRequested() {
@@ -193,6 +205,7 @@ export function createUploadPhaseRecorder({ generation, attemptId, now = default
         capacity: { limit, recorded: records.length, saturated, droppedRecords, rejectedEvents },
         duration: interval(start, end, boundary || (!validContext ? 'invalid-context' : null)),
         cancelToFinish: interval(cancel, end, boundary),
+        ...(totals ? {totals:totals.snapshot()} : {}),
         phases: phases.map(record => ({ id: record.id, kind: record.kind, unitId: record.unitId,
           outcome: record.outcome ?? 'unfinished', started: offset(record.started), ended: offset(record.ended),
           duration: interval(record.started, record.ended, record.invalid || (!record.ended && boundary)) })),
@@ -301,7 +314,10 @@ export function normalizeUploadPhaseObservation(value) {
       physicalFlashMeasured: false, physicalDisplayMeasured: false, receiptProvesReadback: false,
       byteThroughputMeasured: false, replyMarkIsValidation: true, publicPathsIncluded: false };
     check(Object.entries(expectedLimitations).every(([key, expected]) => value.limitations?.[key] === expected));
-    return { schemaVersion: 1, scope: value.scope, attemptId: value.attemptId, generation: value.generation,
+    const totals = normalizeUploadPhaseTotals(value.totals,UPLOAD_PHASES,UPLOAD_CHECKPOINTS);
+    const logicalCopies = value.sameConnection ? normalizeStagedGroupDelta(value.logicalCopies) : null;
+    return { schemaVersion: 1, scope: value.scope,
+      ...(totals ? {totals} : {}), ...(logicalCopies ? {logicalCopies} : {}), attemptId: value.attemptId, generation: value.generation,
       state: value.state, sameConnection: value.sameConnection, timeUnit: value.timeUnit,
       clock: { source: clock.source, discontinuities: clock.discontinuities, lastFailure: clock.lastFailure },
       capacity: { limit: capacity.limit, recorded: capacity.recorded, saturated: capacity.saturated,

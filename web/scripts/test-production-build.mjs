@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const builds = { root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
+const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.1/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
 const { nrfDfuLink } = await import('../public/dfu/nrf-dfu-link.mjs')
 const { lcdApp717Package, lcdApp717 } = await import('../public/dfu/lcd-app717-reference.mjs')
 const { lcdTest716Package } = await import('../public/dfu/lcd-app716-reference.mjs')
@@ -19,7 +19,7 @@ const digest = data => createHash('sha256').update(data).digest('hex')
 const manifest = JSON.parse(read('release.json'))
 const identity = JSON.parse(read('web-build-identity.json'))
 assert.ok(identity.status === 'compiled' && identity.basePath === base && manifest.base === base)
-assert.ok(manifest.sourceDistribution === 'public-stable' && manifest.channel === 'stable' && identity.buildLabel === 'Color Studio · Öffentliche Ausgabe')
+assert.ok(manifest.sourceDistribution === 'public-beta' && manifest.channel === 'prerelease' && identity.buildLabel === 'Color Studio · Öffentliche Beta')
 assert.deepEqual(manifest.webBuildIdentity, identity)
 assert.ok(!Object.keys(manifest).some(key => key.startsWith('private')))
 assert.equal(manifest.firmware.counter, 717)
@@ -55,6 +55,8 @@ assert.equal(manifest.testLcdFirmware.counter, 716)
 assert.equal(manifest.testLcdFirmware.sha256, 'a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22')
 assert.ok(manifest.testLcdFirmware.sourceUrl.endsWith('/Allmiibo_LCD_App716_Quellcode.zip'))
 assert.ok(manifest.optionalLcdFirmware.some(item=>item.counter===708))
+for (const name of ['firmware/Allmiibo_LCD_DE4_6_t1_App718_NUR_APP_TEST.zip', 'dfu/lcd-app718-reference.mjs', 'sources/LCD_DE4_6_t1_App718_Simulatorquellen.zip', 'lfs-capacity-app718.wasm']) assert.equal(existsSync(path.join(output,name)), false)
+assert.ok(!catalog.packages.some(item => item.counter === 718))
 const firmware = [manifest.firmware, ...manifest.optionalLcdFirmware]
 for (const item of firmware) {
   assert.ok((item.counter <= 708 || [716,717].includes(item.counter)) && item.path.startsWith('firmware/'))

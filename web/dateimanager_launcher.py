@@ -68,12 +68,22 @@ def listening(port):
     # Used only by stop: an ambiguous result must retain the saved state.
     try:
         if os.name == 'nt':
-            return windows_loopback_listener(port)
-        with socket.create_connection(('127.0.0.1', port), timeout=2.0):
-            return True
+            try:
+                return windows_loopback_listener(port)
+            except PermissionError as exc:
+                if getattr(exc, 'winerror', None) != 5:
+                    raise
+                # Windows can restrict the system-wide table while allowing the
+                # owner to contact its own loopback server. Only probe this port.
+        try:
+            # Windows may take just over two seconds to report an explicit refusal.
+            with socket.create_connection(('127.0.0.1', port), timeout=4.0 if os.name == 'nt' else 2.0):
+                return True
+        except OSError as exc:
+            if exc.errno == errno.ECONNREFUSED or getattr(exc, 'winerror', None) == 10061:
+                return False
+            raise
     except OSError as exc:
-        if os.name != 'nt' and (exc.errno == errno.ECONNREFUSED or getattr(exc, 'winerror', None) == 10061):
-            return False
         raise LauncherError('Der Zustand von Port {} konnte nicht sicher bestimmt werden. Status bleibt erhalten. {} Fehlerprotokoll (falls angelegt): {}'.format(
             port, exception_detail(exc), error_log_path(port))) from None
 

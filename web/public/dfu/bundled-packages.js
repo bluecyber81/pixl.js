@@ -86,6 +86,13 @@
             privatePreview: reference.artifactStatus !== 'stable-signed-application'}
             : catalog.packages.find(item => item.sha256 === candidate.archiveSha256 && item.bytes === candidate.archiveBytes);
         const targetCounter = candidate.image?.target?.counter;
+        if (targetCounter === 718) {
+            need(reference?.board === 'LCD' && reference.applicationCounter === 718 &&
+                reference.firmwareVersion === '2.22.0-DE4.6-t1' && reference.softwareQualification === 'passed' &&
+                reference.artifactStatus === 'experimental-signed-application' && candidate.image.target.softDevices?.length === 1,
+                'App718 erfordert das geprüfte, signierte LCD-Prüfpaket.',
+                'App718 requires the qualified, signed LCD test package.');
+        }
         if (board === 'LCD' && [679,680,683,684,685,688,690,707,708,709,710,711,712,713,714,715,716,717].includes(targetCounter)) {
             const required = {679:'2.22.0-DE4.2-b1',680:'2.22.0-DE4.2-b2',683:'2.22.0-DE4.3-b2',684:'2.22.0-DE4.3-b3',685:'2.22.0-DE4.3-b4',688:'2.22.0-DE4.3-b7',690:'2.22.0-DE4.3-o5',707:'2.22.0-DE4.4-t13',708:'2.22.0-DE4.4-t14',709:'2.22.0-DE4.4-t15',710:'2.22.0-DE4.4-t16',711:'2.22.0-DE4.4-t17',712:'2.22.0-DE4.4-t18',713:'2.22.0-DE4.4-t19',714:'2.22.0-DE4.4-t20',715:'2.22.0-DE4.4-t21',716:'2.22.0-DE4.4-t22',717:'2.22.0-DE4.5'}[targetCounter];
             need(entry?.version === required && Array.isArray(candidate.image.target.softDevices) && candidate.image.target.softDevices.length === 1,

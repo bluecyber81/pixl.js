@@ -10,6 +10,7 @@ import { parsePowerDiagnostics } from "./power-diagnostics.js"
 import { buildDiagnosticBoard, parseBuildDiagnostics } from "./lcd-build-diagnostics.js"
 import { parseVfsOperation } from './vfs-operation-diagnostics.js'
 import { lacksOledSystemDiagnostics, hasOledSystemDiagnostics, requiresBoundStorageIdentity, matchesPrivateStorageIdentity, LCD_Z21_COUNTERS, supportsLegacyLcdFeature } from "./hardware-profile.js"
+import { parseStagedGroupTotals, supportsStagedGroupTotals } from "./staged-group-totals.js";
 import { parseStagedGroupProfile, supportsStagedGroupProfile } from "./staged-group-profile.js";
 import { parseStartupDiagnostics, parseWriteProfileDiagnostics, supportsWriteProfileDiagnostics } from "./startup-diagnostics.js"
 import { parseMenuDiagnostics, parseMtuDiagnostics, parseUiDiagnostics, parseStorageGcDiagnostics, supportsMenuDiagnostics, supportsBleTestDiagnostics, supportsLinkDiagnostics, supportsStorageGcDiagnostics } from "./device-extra-diagnostics.js"
@@ -48,7 +49,7 @@ var group_create_probe = null
 var window_create_probe = null
 var stage_window_create_probe = null
 const WINDOW_FIRMWARE_VERSION = '2.22.0-DE4.3-o5'
-function stageWindowFirmware(version) { return (version === '2.22.0-DE4.3-o6' && LCD_Z21_COUNTERS[version] === 691) || (version === '2.22.0-DE4.3-o8' && LCD_Z21_COUNTERS[version] === 693) || (version === '2.22.0-DE4.4-t1' && LCD_Z21_COUNTERS[version] === 695) || (version === '2.22.0-DE4.4-t2' && LCD_Z21_COUNTERS[version] === 696) || (version === '2.22.0-DE4.4-t3' && LCD_Z21_COUNTERS[version] === 697) || (version === '2.22.0-DE4.4-t6' && LCD_Z21_COUNTERS[version] === 700) || (version === '2.22.0-DE4.4-t7' && LCD_Z21_COUNTERS[version] === 701) || (version === '2.22.0-DE4.4-t8' && LCD_Z21_COUNTERS[version] === 702) || (version === '2.22.0-DE4.4-t9' && LCD_Z21_COUNTERS[version] === 703) || (version === '2.22.0-DE4.4-t10' && LCD_Z21_COUNTERS[version] === 704) || (version === '2.22.0-DE4.4-t11' && LCD_Z21_COUNTERS[version] === 705) || (version === '2.22.0-DE4.4-t12' && LCD_Z21_COUNTERS[version] === 706) || (version === '2.22.0-DE4.4-t13' && LCD_Z21_COUNTERS[version] === 707) || (version === '2.22.0-DE4.4-t14' && LCD_Z21_COUNTERS[version] === 708) || (version === '2.22.0-DE4.4-t15' && LCD_Z21_COUNTERS[version] === 709) || (version === '2.22.0-DE4.4-t16' && LCD_Z21_COUNTERS[version] === 710) || (version === '2.22.0-DE4.4-t17' && LCD_Z21_COUNTERS[version] === 711) || (version === '2.22.0-DE4.4-t18' && LCD_Z21_COUNTERS[version] === 712) || (version === '2.22.0-DE4.4-t19' && LCD_Z21_COUNTERS[version] === 713) || (version === '2.22.0-DE4.4-t20' && LCD_Z21_COUNTERS[version] === 714) || (version === '2.22.0-DE4.4-t21' && LCD_Z21_COUNTERS[version] === 715) || (version === '2.22.0-DE4.4-t22' && LCD_Z21_COUNTERS[version] === 716) || (version === '2.22.0-DE4.5' && LCD_Z21_COUNTERS[version] === 717); }
+function stageWindowFirmware(version) { return (version === '2.22.0-DE4.3-o6' && LCD_Z21_COUNTERS[version] === 691) || (version === '2.22.0-DE4.3-o8' && LCD_Z21_COUNTERS[version] === 693) || (version === '2.22.0-DE4.4-t1' && LCD_Z21_COUNTERS[version] === 695) || (version === '2.22.0-DE4.4-t2' && LCD_Z21_COUNTERS[version] === 696) || (version === '2.22.0-DE4.4-t3' && LCD_Z21_COUNTERS[version] === 697) || (version === '2.22.0-DE4.4-t6' && LCD_Z21_COUNTERS[version] === 700) || (version === '2.22.0-DE4.4-t7' && LCD_Z21_COUNTERS[version] === 701) || (version === '2.22.0-DE4.4-t8' && LCD_Z21_COUNTERS[version] === 702) || (version === '2.22.0-DE4.4-t9' && LCD_Z21_COUNTERS[version] === 703) || (version === '2.22.0-DE4.4-t10' && LCD_Z21_COUNTERS[version] === 704) || (version === '2.22.0-DE4.4-t11' && LCD_Z21_COUNTERS[version] === 705) || (version === '2.22.0-DE4.4-t12' && LCD_Z21_COUNTERS[version] === 706) || (version === '2.22.0-DE4.4-t13' && LCD_Z21_COUNTERS[version] === 707) || (version === '2.22.0-DE4.4-t14' && LCD_Z21_COUNTERS[version] === 708) || (version === '2.22.0-DE4.4-t15' && LCD_Z21_COUNTERS[version] === 709) || (version === '2.22.0-DE4.4-t16' && LCD_Z21_COUNTERS[version] === 710) || (version === '2.22.0-DE4.4-t17' && LCD_Z21_COUNTERS[version] === 711) || (version === '2.22.0-DE4.4-t18' && LCD_Z21_COUNTERS[version] === 712) || (version === '2.22.0-DE4.4-t19' && LCD_Z21_COUNTERS[version] === 713) || (version === '2.22.0-DE4.4-t20' && LCD_Z21_COUNTERS[version] === 714) || (version === '2.22.0-DE4.4-t21' && LCD_Z21_COUNTERS[version] === 715) || (version === '2.22.0-DE4.4-t22' && LCD_Z21_COUNTERS[version] === 716) || (version === '2.22.0-DE4.5' && LCD_Z21_COUNTERS[version] === 717) || (version === '2.22.0-DE4.6-t1' && LCD_Z21_COUNTERS[version] === 718); }
 function windowFirmware(version) { return (version === WINDOW_FIRMWARE_VERSION && LCD_Z21_COUNTERS[version] === 690) || stageWindowFirmware(version); }
 const groupFramesOption = Symbol('grouped file create')
 const groupWindowOption = Symbol('credit-controlled grouped create')
@@ -636,7 +637,7 @@ export function get_lcd_build_diagnostics(firmwareVersion) {
     const board = buildDiagnosticBoard(firmwareVersion);
     if (!board) return Promise.resolve(null);
     const generation = transport_generation;
-    const extended=['2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5'].includes(firmwareVersion);
+    const extended=['2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1'].includes(firmwareVersion);
     return op_queue_push(0x0c, b => {if(extended)b.writeUint8(1);}, b => {
         const report=parseBuildDiagnostics(b.readBytes(b.remaining()).toArrayBuffer(), board);
         if(report.schemaVersion!==(extended?2:1))throw Object.assign(Error('Unexpected PXBI version'),{code:'RESPONSE_INVALID'});
@@ -683,7 +684,7 @@ export function get_runtime_diagnostics(firmwareVersion) {
         .then(async response => {
             if (generation !== transport_generation) throw new Error('Bluetooth session changed');
             const runtime=response.status === 255 ? null : checked_response(response);
-            if(!runtime||!['2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5'].includes(firmwareVersion))return runtime;
+            if(!runtime||!['2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1'].includes(firmwareVersion))return runtime;
             const operation=await op_queue_push(0x06,b=>b.writeUint8(1),b=>parseVfsOperation(b.readBytes(b.remaining()).toArrayBuffer()),{max_bytes:32,optional_probe:true});
             if(generation!==transport_generation)throw Object.assign(Error('Bluetooth session changed'),{code:'DISCONNECTED'});
             return {...runtime,vfsOperation:[1,255].includes(operation.status)?null:checked_response(operation)};
@@ -706,7 +707,7 @@ export function get_power_diagnostics(firmwareVersion) {
     if (lacksOledSystemDiagnostics(firmwareVersion)) return Promise.resolve(null);
     const generation = transport_generation;
     const extended = (firmwareVersion === '2.22.0-DE4.4-t1' && LCD_Z21_COUNTERS[firmwareVersion] === 695) || (firmwareVersion === '2.22.0-DE4.4-t2' && LCD_Z21_COUNTERS[firmwareVersion] === 696) || (firmwareVersion === '2.22.0-DE4.4-t3' && LCD_Z21_COUNTERS[firmwareVersion] === 697) || (firmwareVersion === '2.22.0-DE4.4-t6' && LCD_Z21_COUNTERS[firmwareVersion] === 700) || (firmwareVersion === '2.22.0-DE4.4-t7' && LCD_Z21_COUNTERS[firmwareVersion] === 701) || (firmwareVersion === '2.22.0-DE4.4-t8' && LCD_Z21_COUNTERS[firmwareVersion] === 702) || (firmwareVersion === '2.22.0-DE4.4-t9' && LCD_Z21_COUNTERS[firmwareVersion] === 703) || (firmwareVersion === '2.22.0-DE4.4-t10' && LCD_Z21_COUNTERS[firmwareVersion] === 704) || (firmwareVersion === '2.22.0-DE4.4-t11' && LCD_Z21_COUNTERS[firmwareVersion] === 705) || (firmwareVersion === '2.22.0-DE4.4-t12' && LCD_Z21_COUNTERS[firmwareVersion] === 706) || (firmwareVersion === '2.22.0-DE4.4-t13' && LCD_Z21_COUNTERS[firmwareVersion] === 707) || (firmwareVersion === '2.22.0-DE4.4-t14' && LCD_Z21_COUNTERS[firmwareVersion] === 708) || (firmwareVersion === '2.22.0-DE4.4-t15' && LCD_Z21_COUNTERS[firmwareVersion] === 709) || (firmwareVersion === '2.22.0-DE4.4-t16' && LCD_Z21_COUNTERS[firmwareVersion] === 710) || (firmwareVersion === '2.22.0-DE4.4-t17' && LCD_Z21_COUNTERS[firmwareVersion] === 711) || (firmwareVersion === '2.22.0-DE4.4-t18' && LCD_Z21_COUNTERS[firmwareVersion] === 712) || (firmwareVersion === '2.22.0-DE4.4-t19' && LCD_Z21_COUNTERS[firmwareVersion] === 713) || (firmwareVersion === '2.22.0-DE4.4-t20' && LCD_Z21_COUNTERS[firmwareVersion] === 714);
-    const withAge = (firmwareVersion === '2.22.0-DE4.4-t21' && LCD_Z21_COUNTERS[firmwareVersion] === 715) || (firmwareVersion === '2.22.0-DE4.4-t22' && LCD_Z21_COUNTERS[firmwareVersion] === 716) || (firmwareVersion === '2.22.0-DE4.5' && LCD_Z21_COUNTERS[firmwareVersion] === 717);
+    const withAge = (firmwareVersion === '2.22.0-DE4.4-t21' && LCD_Z21_COUNTERS[firmwareVersion] === 715) || (firmwareVersion === '2.22.0-DE4.4-t22' && LCD_Z21_COUNTERS[firmwareVersion] === 716) || (firmwareVersion === '2.22.0-DE4.5' && LCD_Z21_COUNTERS[firmwareVersion] === 717) || (firmwareVersion === '2.22.0-DE4.6-t1' && LCD_Z21_COUNTERS[firmwareVersion] === 718);
     const schema = withAge ? 3 : extended ? 2 : 1;
     return op_queue_push(0x08, b => { if (schema > 1) b.writeUint8(schema - 1); }, b => {
         const report = parsePowerDiagnostics(b.readBytes(b.remaining()).toArrayBuffer());
@@ -742,7 +743,7 @@ export function get_startup_diagnostics(firmwareVersion) {
     // Only the exact source/board/boot/engine identity enables selector 4.
     if ((known === '2.22.0-DE4.4-t6' && LCD_Z21_COUNTERS[known] === 700) ||
         (known === '2.22.0-DE4.4-t7' && LCD_Z21_COUNTERS[known] === 701) ||
-        (known === '2.22.0-DE4.4-t8' && LCD_Z21_COUNTERS[known] === 702) || (known === '2.22.0-DE4.4-t9' && LCD_Z21_COUNTERS[known] === 703) || (known === '2.22.0-DE4.4-t10' && LCD_Z21_COUNTERS[known] === 704) || (known === '2.22.0-DE4.4-t11' && LCD_Z21_COUNTERS[known] === 705) || (known === '2.22.0-DE4.4-t12' && LCD_Z21_COUNTERS[known] === 706) || (known === '2.22.0-DE4.4-t13' && LCD_Z21_COUNTERS[known] === 707) || (known === '2.22.0-DE4.4-t14' && LCD_Z21_COUNTERS[known] === 708) || (known === '2.22.0-DE4.4-t15' && LCD_Z21_COUNTERS[known] === 709) || (known === '2.22.0-DE4.4-t16' && LCD_Z21_COUNTERS[known] === 710) || (known === '2.22.0-DE4.4-t17' && LCD_Z21_COUNTERS[known] === 711) || (known === '2.22.0-DE4.4-t18' && LCD_Z21_COUNTERS[known] === 712) || (known === '2.22.0-DE4.4-t19' && LCD_Z21_COUNTERS[known] === 713) || (known === '2.22.0-DE4.4-t20' && LCD_Z21_COUNTERS[known] === 714) || (known === '2.22.0-DE4.4-t21' && LCD_Z21_COUNTERS[known] === 715) || (known === '2.22.0-DE4.4-t22' && LCD_Z21_COUNTERS[known] === 716) || (known === '2.22.0-DE4.5' && LCD_Z21_COUNTERS[known] === 717)) {
+        (known === '2.22.0-DE4.4-t8' && LCD_Z21_COUNTERS[known] === 702) || (known === '2.22.0-DE4.4-t9' && LCD_Z21_COUNTERS[known] === 703) || (known === '2.22.0-DE4.4-t10' && LCD_Z21_COUNTERS[known] === 704) || (known === '2.22.0-DE4.4-t11' && LCD_Z21_COUNTERS[known] === 705) || (known === '2.22.0-DE4.4-t12' && LCD_Z21_COUNTERS[known] === 706) || (known === '2.22.0-DE4.4-t13' && LCD_Z21_COUNTERS[known] === 707) || (known === '2.22.0-DE4.4-t14' && LCD_Z21_COUNTERS[known] === 708) || (known === '2.22.0-DE4.4-t15' && LCD_Z21_COUNTERS[known] === 709) || (known === '2.22.0-DE4.4-t16' && LCD_Z21_COUNTERS[known] === 710) || (known === '2.22.0-DE4.4-t17' && LCD_Z21_COUNTERS[known] === 711) || (known === '2.22.0-DE4.4-t18' && LCD_Z21_COUNTERS[known] === 712) || (known === '2.22.0-DE4.4-t19' && LCD_Z21_COUNTERS[known] === 713) || (known === '2.22.0-DE4.4-t20' && LCD_Z21_COUNTERS[known] === 714) || (known === '2.22.0-DE4.4-t21' && LCD_Z21_COUNTERS[known] === 715) || (known === '2.22.0-DE4.4-t22' && LCD_Z21_COUNTERS[known] === 716) || (known === '2.22.0-DE4.5' && LCD_Z21_COUNTERS[known] === 717) || (known === '2.22.0-DE4.6-t1' && LCD_Z21_COUNTERS[known] === 718)) {
         return trusted_storage_session(known).then(trusted => {
             if (generation !== transport_generation) throw new Error('Bluetooth session changed');
             return read(trusted ? 4 : 3);
@@ -876,6 +877,15 @@ export async function get_staged_group_profile(firmwareVersion) {
         parseStagedGroupProfile(b.readBytes(b.remaining()).toArrayBuffer()),{max_bytes:80,optional_probe:true});
     if (generation !== transport_generation) throw new Error('Bluetooth session changed');
     return [1,255].includes(response.status) ? null : checked_response(response);
+}
+
+export async function get_staged_group_totals(firmwareVersion) {
+    if (!supportsStagedGroupTotals(firmwareVersion)) return null;
+    const generation=transport_generation;
+    if (!await trusted_storage_session(firmwareVersion) || generation!==transport_generation) return null;
+    const response=await op_queue_push(0x09,b=>b.writeUint8(7), b=>
+        parseStagedGroupTotals(b.readBytes(b.remaining()).toArrayBuffer()), {max_bytes:68,optional_probe:true});
+    return generation!==transport_generation || [1,255].includes(response.status) ? null : checked_response(response);
 }
 
 // An omitted mode reads only. The optional selector is volatile and is reset

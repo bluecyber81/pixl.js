@@ -1,0 +1,15 @@
+Allmiibo Color Studio 3.70.0-beta.1 · öffentliche Web-Beta / public web beta
+
+Deutsch
+Die Sprachauswahl lässt sich mit einem Tabstopp erreichen. Eingabe öffnet das Menü. Escape schließt es und gibt den Fokus zurück.
+Dateivorschau, Übertragung, Sicherung und Diagnose verwenden im hellen und dunklen Design besser lesbare Textfarben.
+Unter Extras → Versionen & Downloads und im Updater kannst du die vollständige SHA-256 der angebotenen signierten Firmware kopieren. Bei gesperrter Zwischenablage kannst du die Prüfsumme markieren.
+Der Handy-Starter unterscheidet gleichnamige Webpakete anhand ihrer tatsächlichen Version und Build-Kennung. Bereits geöffnete Tabs behalten beim Import ihren Stand. Der Windows-Starter kann seine eigene laufende Instanz auch bei eingeschränkter TCP-Portauskunft erkennen und beenden.
+Ein bereits installiertes LCD mit DE4.6-t1 / App718 unterstützt Startdiagnose und die Übertragungszähler für Zwischenspeicher und endgültiges Ziel (PXGT). Die öffentliche Firmware für LCD bleibt DE4.5 / App717. DE4.4-t22 / App716 ist weiterhin als experimentelle Firmware verfügbar.
+
+English
+The language menu has one tab stop. Enter opens it and Escape closes it and restores focus.
+File previews, transfer, backup and diagnostics use readable text colors in light and dark themes.
+In Extras → Versions & downloads and in the updater, copy the full SHA-256 of the offered signed firmware. If the clipboard is blocked, select the checksum manually.
+The phone launcher identifies distinct builds with the same version. Open tabs retain their current build during import. The Windows launcher can identify and stop its own instance when system-wide TCP information is restricted.
+An LCD already running DE4.6-t1 / App718 supports startup diagnostics and staged and final upload counters (PXGT). DE4.5 / App717 remains the public stable LCD firmware. DE4.4-t22 / App716 remains available as an experimental release.

@@ -469,7 +469,7 @@ export async function executeNewFolderUpload({ plan, job, files, selectedPaths, 
           }
           delete state.inFlightGroup
           observation.checkpoint('staged-receipt', members.length, unitId)
-          uploadPath({method:'grouped',files:members.length})
+          uploadPath({method:'grouped',groupKind:'staged',files:members.length})
           check(); progress('syncing', completed.size)
           continue
         }

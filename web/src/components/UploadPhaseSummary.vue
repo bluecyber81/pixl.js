@@ -7,21 +7,24 @@
       <div v-if="destination.existing"><dt>{{ pick('Bereits passend vorgefunden','Already matched') }}</dt><dd>{{ destination.existing }}</dd></div>
       <div v-if="destination.longestPublishMs != null"><dt>{{ pick('Längste Ordnerfreigabe','Longest folder publication') }}</dt><dd>{{ time(destination.longestPublishMs) }}</dd></div>
       <div v-if="destination.longestCloseMs != null"><dt>{{ pick('Längster Dateiabschluss (Browser)','Longest file close (browser)') }}</dt><dd>{{ time(destination.longestCloseMs) }}</dd></div>
+      <div v-if="destination.closeSumMs != null"><dt>{{ pick('Summe bestätigter Dateiabschlüsse','Sum of confirmed file closes') }}</dt><dd>{{ time(destination.closeSumMs) }} · {{ destination.closeMeasured }} / {{ destination.closeCount }}</dd></div>
+      <div v-if="value?.logicalCopies"><dt>{{ pick('Logische Altdaten beim Staging','Logical old data copied during staging') }}</dt><dd>{{ value.logicalCopies.counters.oldBytes.toLocaleString(pick('de-DE','en-GB')) }} B · {{ value.logicalCopies.counters.groups }} {{ pick('Gruppen','groups') }}</dd></div>
     </dl>
+    <p v-if="value?.logicalCopies">{{ pick('Logische Nutzdaten, keine gemessenen Flash-Schreibbytes.','Logical payload, not measured physical flash writes.') }}</p>
   </section>
   <details v-if="value" class="upload-phase-summary">
     <summary>{{ pick('Zeitabschnitte des Uploads','Upload timing details') }}</summary>
     <p>{{ pick('Versuch','Attempt') }} {{ value.attemptId ?? '—' }} · {{ stateText }}
       <span v-if="value.duration.state==='available'"> · {{ time(value.duration.milliseconds) }}</span>
     </p>
-    <p v-if="value.capacity.saturated" class="phase-incomplete" role="status">{{ pick('Aufzeichnungsgrenze erreicht. Die Liste enthält nur den aufgezeichneten Teil.','Recording limit reached. The list includes only the recorded part.') }}</p>
+    <p v-if="value.capacity.saturated" class="phase-incomplete" role="status">{{ pick(value.totals ? 'Detailliste gekürzt. Die Summen zählen auch danach weiter.' : 'Aufzeichnungsgrenze erreicht. Die Liste enthält nur den aufgezeichneten Teil.',value.totals ? 'Details truncated. Totals continue beyond the recording limit.' : 'Recording limit reached. The list includes only the recorded part.') }}</p>
     <p v-if="!value.sameConnection || value.clock.discontinuities" class="phase-incomplete">{{ pick('Verbindung oder Zeitbasis änderte sich. Nicht belastbare Zeitabstände bleiben offen.','Connection or clock changed. Unreliable intervals remain unavailable.') }}</p>
     <div class="phase-table" role="region" tabindex="0" :aria-label="pick('Uploadzeiten, horizontal scrollbar','Upload times, horizontally scrollable')"><table>
-      <thead><tr><th scope="col">{{ pick('Abschnitt','Phase') }}</th><th scope="col">{{ pick('Erfasst','Recorded') }}</th><th scope="col">{{ pick('Längste Zeit','Longest interval') }}</th></tr></thead>
-      <tbody><tr v-for="row in rows" :key="row.kind"><td>{{ uploadPhaseLabel(row.kind,locale) }}</td><td>{{ row.measured }} / {{ row.count }}</td><td>{{ time(row.longestMs) }}</td></tr></tbody>
+      <thead><tr><th scope="col">{{ pick('Abschnitt','Phase') }}</th><th scope="col">{{ pick('Erfasst','Recorded') }}</th><th scope="col">{{ pick('Längste Zeit','Longest interval') }}</th><th v-if="value.totals" scope="col">{{ pick('Summe je Abschnitt','Sum by phase') }}</th></tr></thead>
+      <tbody><tr v-for="row in rows" :key="row.kind"><td>{{ uploadPhaseLabel(row.kind,locale) }}</td><td>{{ row.measured }} / {{ row.count }}</td><td>{{ time(row.longestMs) }}</td><td v-if="value.totals">{{ time(row.sumMs) }}</td></tr></tbody>
     </table></div>
     <p v-if="value.cancelToFinish.state==='available'">{{ pick('Abbruch angefordert bis Ablauf beendet','Cancel request to attempt end') }}: {{ time(value.cancelToFinish.milliseconds) }}</p>
-    <p>{{ pick('Abschnitte können sich überschneiden. Die Zeiten werden deshalb nicht addiert. Die Anzeigeaktualisierung endet beim Setzen des Fortschritts, nicht bei der Darstellung auf dem Bildschirm.','Intervals may overlap and are not added together. UI timing ends at progress state assignment, not at screen rendering.') }}</p>
+    <p>{{ pick('Abschnitte können sich überschneiden. Summen verschiedener Abschnitte nicht addieren. Die Anzeigeaktualisierung endet beim Setzen des Fortschritts, nicht bei der Darstellung auf dem Bildschirm.','Intervals may overlap. Do not add sums across different phases. UI timing ends at progress state assignment, not at screen rendering.') }}</p>
     <p>{{ pick('Die Exporte enthalten Zeitmarken und Zähler ohne Dateinamen oder Inhalte. Eine Geräteantwort und der Abschluss des Browser-Schreibvorgangs sind getrennt erfasst; sie messen keinen physischen Flashabschluss.','Exports contain timestamps and counters without file names or contents. Device replies and browser write completion are recorded separately; they do not measure physical flash completion.') }}</p>
     <div class="phase-actions">
       <button type="button" @click="save('csv')">{{ pick('Zeitabschnitte als CSV speichern','Save timing details as CSV') }}</button>

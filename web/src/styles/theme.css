@@ -96,6 +96,11 @@ html.dark body, html.dark .filemanager {
   background: var(--studio-paper);
   color: var(--studio-ink);
 }
+html.dark .filemanager > .notice {
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  border-color: var(--studio-rule);
+}
 html.dark .filemanager :is(#file-workspace,[aria-controls="file-workspace"]) { --studio-zone: #a4c4ff; --studio-wash: #253c61; }
 html.dark .filemanager :is(#transfer-workspace,[aria-controls="transfer-workspace"]) { --studio-zone: #8ce0bb; --studio-wash: #193b34; }
 html.dark .filemanager :is(#remote-workspace,[aria-controls="remote-workspace"]) { --studio-zone: #cfb7ff; --studio-wash: #382e53; }

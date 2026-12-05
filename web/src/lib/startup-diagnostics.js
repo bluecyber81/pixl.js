@@ -11,7 +11,7 @@ const isStartupFirmware = value => typeof value === 'string' && value.length <= 
 const uint32 = n => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
 // PXSP is separate from cached startup markers: cumulative successful write
 // observations since application start. Firmware uses wrapping uint32 counters.
-export const supportsWriteProfileDiagnostics = version => ['2.22.0-DE4.4-t7','2.22.0-DE4.4-t8','2.22.0-DE4.4-t9','2.22.0-DE4.4-t10','2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5'].includes(version);
+export const supportsWriteProfileDiagnostics = version => ['2.22.0-DE4.4-t7','2.22.0-DE4.4-t8','2.22.0-DE4.4-t9','2.22.0-DE4.4-t10','2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1'].includes(version);
 export function normalizeWriteProfileDiagnostics(value) {
   if (!value || value.schemaVersion !== 1 || value.scope !== 'instrumented-storage-writes-since-application-start' ||
       !uint32(value.ticksPerSecond) || value.ticksPerSecond === 0) return null;

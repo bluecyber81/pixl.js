@@ -9,10 +9,8 @@
       <div class="header-tools">
       <ThemeSwitcher />
       <div class="header-language">
-      <el-dropdown trigger="click" class="international" popper-class="language-menu-popup" @command="handle_set_language">
-        <div>
-          <el-button size="small" type="primary" >{{ $t('lang.choose') }}</el-button>
-        </div>
+      <el-dropdown ref="languageMenu" trigger="click" class="international" popper-class="language-menu-popup" @command="handle_set_language">
+        <el-button size="small" type="primary" @keydown.esc="$refs.languageMenu.handleClose()">{{ $t('lang.choose') }}</el-button>
         <template #dropdown><el-dropdown-menu>
           <el-dropdown-item :disabled="languageMode === 'auto'" command="auto">
             {{ $t('lang.auto') }}
@@ -377,6 +375,7 @@
       <p v-if="connected && deviceNickname" class="device-nickname-context"><strong>{{ $t('info.nicknameDevice', {name:deviceNickname}) }}</strong> {{ $t('info.nicknameDfu') }}</p>
       <FirmwareBoardChoice v-if="visitedWorkspaces.has('update')" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language">
       <template #lcd>
+      <ConnectedLcd718 :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
       <CurrentLcdDownloads :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
       <p><a href="?workspace=extras#versions-downloads" @click.prevent="open_versions_downloads">{{ language.startsWith('de') ? 'Versionen & Downloads' : 'Versions & downloads' }}</a></p>
         <p><a :href="'dfu/web.html?package=de4.5-lcd-app' + (connected ? currentDfuReference : '')">{{ language.startsWith('de') ? 'DE4.5 / App717 im Updater öffnen' : 'Open DE4.5 / App717 in the updater' }}</a> · <a :href="language.startsWith('de') ? 'guide/index.html#app717' : 'guide/en.html#app717'">{{ language.startsWith('de') ? 'Änderungen und Anleitung' : 'Changes and instructions' }}</a></p>
@@ -451,7 +450,7 @@
       <CardSlotInspection v-if="activeWorkspace === 'device'" :locale="language" :blocked="busy || upload_diag_visible" />
       <BatteryVoltageHistory v-if="visitedWorkspaces.has('device')" :key="sessionGeneration" :locale="language"
         :connected="connected" :blocked="batteryHistoryBlocked" :blocked-reason="!devicePanelOpen || activeWorkspace !== 'device' ? 'view' : 'busy'" :read-power="read_battery_history" />
-      <StartupDiagnostics v-if="visitedWorkspaces.has('device')" :firmware-version="firmwareVersion" :connected="connected" :blocked="busy && !startupBusy || upload_diag_visible" :generation="sessionGeneration" :locale="language" :read-diagnostics="read_startup_diagnostics" @busy="startupBusy = $event" @export="open_startup_report" />
+      <StartupDiagnostics v-if="visitedWorkspaces.has('device')" :firmware-version="firmwareVersion" :connected="connected" :blocked="busy && !startupBusy || upload_diag_visible" :generation="sessionGeneration" :locale="language" :read-diagnostics="read_startup_diagnostics" :packed-space="startupPackedSpace" @busy="startupBusy = $event" @export="open_startup_report" />
       <dl class="device-info-grid">
         <div><dt>{{ $t('info.application') }}</dt><dd>{{ browserVersionLabel }}</dd></div>
         <div><dt>{{ $t('info.firmware') }}</dt><dd>{{ firmwareVersion || $t('info.unknown') }}</dd></div>
@@ -779,6 +778,7 @@ import { instrumentComparison, normalizeComparisonObservation } from "./lib/comp
 import { captureTransferLink, createBackupTransferObservation, normalizeTransferObservation, createSyncTransferObservation, normalizeSyncTransferObservation, createUploadSelection, syncTransferObservationCsv } from "./lib/transfer-observation.js"
 import { createUploadPhaseRecorder, normalizeUploadPhaseObservation, uploadPhaseObserver } from './lib/upload-phase-recorder.js'
 import { createTransferMeter } from "./lib/transfer-meter.js"
+import { diffStagedGroupTotals, supportsStagedGroupTotals } from './lib/staged-group-totals.js'
 import { supportsStagedGroupProfile } from './lib/staged-group-profile.js'
 import { supportsGroupCopyProfile } from './lib/group-copy-profile.js'
 import { supportsWriteProfileDiagnostics } from './lib/startup-diagnostics.js'
@@ -807,6 +807,7 @@ export default {
     BleImageSender: defineAsyncComponent(() => import('./components/BleImageSender.vue')),
     LcdTestPanel: defineAsyncComponent(() => import('./components/LcdTestPanel.vue')),
     VersionsDownloads: defineAsyncComponent(() => import('./components/VersionsDownloads.vue')),
+    ConnectedLcd718: defineAsyncComponent(() => import('./components/ConnectedLcd718.vue')),
     CurrentLcdDownloads: defineAsyncComponent(() => import('./components/CurrentLcdDownloads.vue')),
     FirmwareBoardChoice: defineAsyncComponent(() => import('./components/FirmwareBoardChoice.vue')),
     BatteryVoltageHistory: defineAsyncComponent(() => import('./components/BatteryVoltageHistory.vue')),
@@ -1036,6 +1037,9 @@ export default {
     availableBackupDrives() { return this.driveInfo.filter(drive => drive.status === 0); },
     selectedDriveInfo() { return this.connected ? this.driveInfo.find(d => d.label === this.current_dir[0] && d.status === 0) || null : null; },
     quickFreeSpace() { const info = storageUsage(this.statusDriveInfo); return info ? storageAmount(info.free, this.language) : null; },
+    startupPackedSpace() {
+      return this.connected ? storageUsage(this.driveInfo.find(d=>d.label==='E' && d.status===0)) : null;
+    },
     statusDriveInfo() {
       if (this.current_dir) return this.selectedDriveInfo;
       return this.connected ? this.driveInfo.find(d => d.label === 'E' && d.status === 0) || null : null;
@@ -1316,8 +1320,8 @@ export default {
       if (!this.connected || this.connecting || this.disconnecting || this.busy || this.upload_diag_visible ||
           this.diagnosticsBusy || this.diagnosticsDialog || this.syncDialog || this.zipDialog || this.meta_diag_visible ||
           this.remoteActive || this.streamActive) throw Object.assign(new Error('File connection is busy.'),{code:'CENSUS_BUSY'});
-      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5'].includes(this.firmwareVersion))
-        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716 or App717.'),{code:'IDENTITY'});
+      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1'].includes(this.firmwareVersion))
+        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716, App717 or App718.'),{code:'IDENTITY'});
       const transport=proto.get_transport_diagnostics();
       if (transport.connectionState!=='connected' || transport.activeCommand!==null || transport.queuedCommands!==0 ||
           transport.fileTransferActive!==false || transport.queuedFileTransfers!==0)
@@ -2022,7 +2026,8 @@ export default {
     async execute_folder_upload(request, generation) {
       let {job, plan, selectedPaths, files, binding, history} = request;
       if(this.unsavedUploadOutcome){this.show_transfer_error(new Error(this.language.startsWith('de')?'Zuerst den ausstehenden Auftragsbeleg lokal sichern.':'Save the pending job evidence locally first.'));return;}
-      let evidence=null,jobError=null,jobMeasurement=null,phaseReceipt=null;
+      let evidence=null,jobError=null,jobMeasurement=null,phaseReceipt=null,logicalCopies=null;
+      let stagedBefore=null, confirmedGroups=0, confirmedGroupFiles=0;
       let interruptedReplacement = request.interruptedReplacement;
       this.syncResume = null;
       this._activeFolderUpload = request; this._syncCompletedGeneration=null;
@@ -2030,9 +2035,13 @@ export default {
       const controller = new AbortController(); this.workflowCancelling=false; this._syncController = controller; this.syncing = true;
       // One bounded, path-free recording per explicit attempt, including resume.
       // Missing transport identity leaves observations unavailable; it never grants access.
-      const readPhaseGeneration=()=>{try{return proto.get_transport_diagnostics?.()?.observationGeneration;}catch{return null;}};
+      const readTransportDiagnostics=()=>{
+        try { return proto.get_transport_diagnostics?.() ?? null; }
+        catch { return null; }
+      };
+      const readPhaseGeneration=()=>readTransportDiagnostics()?.observationGeneration;
       let phaseRecorder=null;
-      try {phaseRecorder=createUploadPhaseRecorder({generation:readPhaseGeneration(),maxRecords:4096});} catch { /* passive observation only */ }
+      try {phaseRecorder=createUploadPhaseRecorder({generation:readPhaseGeneration(),maxRecords:4096,includeTotals:true});} catch { /* passive observation only */ }
       const observePhase=(method,...args)=>{try{return phaseRecorder?.[method]?.(...args)??null;}catch{return null;}};
       const phase=uploadPhaseObserver(phaseRecorder);
       let preparePhase=phase.begin('local-prepare'), capabilityPhase=null, stopPhaseTransport=null;
@@ -2074,8 +2083,19 @@ export default {
           phaseReceipt=this.remember_transfer('sync','cancelled',0,false);
           return;
         }
+        const identityGeneration=supportsStagedGroupTotals(this.firmwareVersion) ? readPhaseGeneration() : null;
+        const readGroupTotals=async()=>{
+          if(!this.session_current(generation) || controller.signal.aborted ||
+              !Number.isSafeInteger(identityGeneration) || readPhaseGeneration()!==identityGeneration) return null;
+          try {
+            const result=await proto.get_staged_group_totals?.(this.firmwareVersion);
+            return this.session_current(generation) && readPhaseGeneration()===identityGeneration ? result : null;
+          } catch { return null; }
+        };
+        stagedBefore=await readGroupTotals();
+        this.assert_session(generation);
         const measuredStartedAt=new Date().toISOString(), measuredStart=performance.now();
-        const transportBefore=proto.get_transport_diagnostics?.();
+        const transportBefore=readTransportDiagnostics();
         // The protocol attaches this observer only to newly queued commands in
         // the existing exclusive upload window. This does not start any I/O.
         try {
@@ -2095,6 +2115,9 @@ export default {
           phaseObserver:phaseRecorder,
           ...adapters, signal:controller.signal, quickPacked:packedWriter, writeNewPackedFile:packedWriter ? adapters.writeFile : undefined,
           onUploadPath:event=>{
+            if(event.method==='grouped' && event.groupKind==='staged' && Number.isInteger(event.files) && event.files>0){
+              confirmedGroups++; confirmedGroupFiles+=event.files;
+            }
             uploadSelection.record(event);
             if(generation===this.sessionGeneration)this.lastUploadSelection=uploadSelection.snapshot();
           },
@@ -2132,12 +2155,15 @@ export default {
           result.skipped ? this.$t('info.syncContinued', result) : this.$t('info.syncDone');
         phase.checkpoint('ui-assigned',result.completed+result.skipped); phase.end(finalUiPhase);
         const measuredEnd=performance.now(), measuredCompletedAt=new Date().toISOString();
-        const transportAfter=proto.get_transport_diagnostics?.();
+        const transportAfter=readTransportDiagnostics();
         uploadComplete=true;
         this.lastUploadSelection=uploadSelection.snapshot(true);
         this._syncCompletedGeneration=generation;
         const receipt=this.remember_transfer('sync','success',result.uploadedBytes,!storedOnly);
         phaseReceipt=receipt;
+        if(stagedBefore && confirmedGroups>0) {
+          logicalCopies=diffStagedGroupTotals(stagedBefore,await readGroupTotals(),confirmedGroups,confirmedGroupFiles);
+        }
         // A diagnostic failure must not turn a confirmed upload into a failed one.
         try {
           const after=await captureTransferLink({read:linkReader,isCurrent:()=>this.session_current(generation)});
@@ -2196,7 +2222,7 @@ export default {
         else observePhase('observeGeneration',readPhaseGeneration());
         if(observePhase('snapshot')?.state==='active')observePhase('finish',uploadComplete?'complete':controller.signal.aborted?'cancelled':'failed');
         let phaseObservation=null;
-        try {phaseObservation=normalizeUploadPhaseObservation(observePhase('snapshot'));} catch { /* preserve the actual transfer outcome */ }
+        try {phaseObservation=normalizeUploadPhaseObservation({...observePhase('snapshot'),logicalCopies});} catch { /* preserve the actual transfer outcome */ }
         if(phaseObservation?.state==='active')phaseObservation=null;
         // A disconnected attempt still keeps its private local evidence. Never
         // attach it to a later job's unrelated transfer history row.
@@ -4052,7 +4078,7 @@ body { box-sizing:border-box; margin:0; padding:28px 20px; background:#eef3f3; c
 .workspace-panel[open]>summary { border-bottom:1px solid #e1e9ea; }
 .workspace-content { padding:16px; }
 .workspace-description { margin:0 0 12px; color:#5a737c; font-size:13px; line-height:1.6; max-width:85ch; }
-.workspace-location { font-size:12px; color:#627b82; overflow-wrap:anywhere; }
+.workspace-location { font-size:12px; color:var(--studio-muted); overflow-wrap:anywhere; }
 .workspace-location strong { color:#2b555e; }
 .workspace-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .workspace-actions .el-button { margin:0; min-height:40px; }
@@ -4087,7 +4113,7 @@ body { box-sizing:border-box; margin:0; padding:28px 20px; background:#eef3f3; c
 .device-panel>summary { font-size:13px; color:#466670; }
 .device-panel>p,.device-panel .backup-hint { font-size:12px; }
 .device-info-grid { gap:18px; margin:20px 0; }
-.device-info-grid dt { font-size:11px; color:#6a8189; }
+.device-info-grid dt { font-size:11px; color:var(--studio-muted); }
 .device-info-grid dd { font-size:13px; color:#31535d; }
 .extra-tools { margin:22px 0 0; padding:20px 0 0; border-top:1px solid #e0e9ea; }
 .filemanager .extra-tools h2 { margin:0 0 7px; font-size:15px; color:#355760; }

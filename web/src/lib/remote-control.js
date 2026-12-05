@@ -117,10 +117,14 @@ export function createRemoteClient(options={}){
       Promise.resolve(write).then(()=>{if(pending===item){item.writeDone=true;finishPending();}},()=>{if(pending===item)terminate('REMOTE_DISCONNECTED');});
     });
   }
-  function accept(reply,opcode){
+  function accept(reply,opcode,arg){
     if(reply.status!==0&&!(opcode===1&&reply.status===8))throw error(statusErrors[reply.status]||'REMOTE_PROTOCOL');
     if((reply.capabilities&0x0d)!==0x0d)throw error('REMOTE_UNSUPPORTED');
-    if(reply.state!==(opcode===1?2:opcode===4?3:1)||reply.status!==(opcode===1?8:0))throw error('REMOTE_PROTOCOL');
+    const expectedState=opcode===1?2:opcode===4?3:1;
+    // The center tap can start a BLE app while dispatching the menu event.
+    // Its receipt reports the state after dispatch, before the radio switches.
+    const centerTransition=opcode===2 && arg===1 && reply.state===2;
+    if((reply.state!==expectedState && !centerTransition) || reply.status!==(opcode===1?8:0))throw error('REMOTE_PROTOCOL');
     if(opcode===4&&!(reply.capabilities&0x10))throw error('REMOTE_PROTOCOL');
     if(opcode>=6 && !(reply.capabilities & 64))throw error('REMOTE_PROTOCOL');
     return reply;
@@ -175,7 +179,17 @@ export function createRemoteClient(options={}){
     if(!Object.hasOwn(commands,name)||(name==='back'&&!(caps&2)))throw error('REMOTE_UNSUPPORTED');
     const current=generation,[legacyOpcode,arg]=commands[name];
     const opcode=name==='files'&&options.sameLink!==false&&(caps&0x10)?4:legacyOpcode;let handoff=false;state('command');
-    try{const reply=accept(await request(opcode,arg),opcode);if(current!==generation)throw error('REMOTE_DISCONNECTED');handoff=opcode===1||opcode===4;if(handoff)handoffMode=opcode===4?'same-link':'reconnect';return reply;}
+    try{
+      const reply=accept(await request(opcode,arg),opcode,arg);
+      if(current!==generation)throw error('REMOTE_DISCONNECTED');
+      if(opcode===2 && reply.state===2){
+        terminate('');
+        return reply;
+      }
+      handoff=opcode===1||opcode===4;
+      if(handoff)handoffMode=opcode===4?'same-link':'reconnect';
+      return reply;
+    }
     catch(failure){if(current===generation&&['REMOTE_PROTOCOL','REMOTE_DISABLED','REMOTE_UNSUPPORTED'].includes(failure.code))terminate(failure.code);throw failure;}
     finally{if(current===generation)state(handoff?'handoff':'ready');}
   }

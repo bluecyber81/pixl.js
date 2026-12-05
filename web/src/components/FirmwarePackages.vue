@@ -21,7 +21,7 @@
       </details>
       <p v-if="packages.some(item => item.androidUrl && !item.newer && !item.profileMismatch)" class="hint">{{ text.androidHint }}</p>
       <p class="hint">{{ text.limits }}</p>
-      <p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.69.2/Allmiibo_LCD_App717_Quellcode.zip" target="_blank" rel="noopener noreferrer">{{ text.source }}</a></p>
+      <p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.1/Allmiibo_LCD_App717_Quellcode.zip" target="_blank" rel="noopener noreferrer">{{ text.source }}</a></p>
     </template>
     <p class="hint">{{ text.local }}</p>
   </section>

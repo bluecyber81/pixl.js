@@ -20,7 +20,16 @@ export const uploadPhaseLabel = (kind, locale='de') => labels[kind]?.[String(loc
 
 export function uploadDestinationSummary(input) {
   const observation = normalizeUploadPhaseObservation(input);
-  if (!observation || !observation.sameConnection || observation.capacity.saturated) return null;
+  if (!observation || !observation.sameConnection) return null;
+  if (observation.totals) {
+    const {checkpoints:c,operations:o,phases:p}=observation.totals;
+    const staged=c['staged-receipt'], target=c['target-receipt']+c['target-reconciled'], existing=c['preexisting-match'];
+    if (!staged && !target && !existing && !o['file-close'].count && !o['directory-publish'].count) return null;
+    return {staged,target,existing,longestPublishMs:p['directory-publish'].longestMs??o['directory-publish'].longestMs,
+      longestCloseMs:o['file-close'].longestMs, closeSumMs:o['file-close'].measured?o['file-close'].sumMs:null,
+      closeMeasured:o['file-close'].measured, closeCount:o['file-close'].count};
+  }
+  if (observation.capacity.saturated) return null;
   // Staging receipts and final acknowledgements are separate events for the same files.
   const checkpoints = observation.checkpoints;
   const count = kind => checkpoints.filter(row => row.kind === kind).reduce((sum, row) => sum + row.files, 0);
@@ -46,6 +55,11 @@ export function uploadDestinationSummary(input) {
 export function uploadPhaseSummary(value) {
   const observation=normalizeUploadPhaseObservation(value);
   if(!observation)return null;
+  if(observation.totals)return UPLOAD_PHASES.flatMap(kind=>{
+    const row=observation.totals.phases[kind];
+    return row.count?[{kind,count:row.count,measured:row.measured,longestMs:row.longestMs,
+      unfinished:row.count-row.closed,sumMs:row.measured?row.sumMs:null}]:[];
+  });
   return UPLOAD_PHASES.flatMap(kind=>{
     const records=observation.phases.filter(row=>row.kind===kind);
     if(!records.length)return [];
@@ -72,6 +86,15 @@ export function uploadPhaseObservationCsv(value,{locale='de'}={}) {
   for(const key of ['duration','cancelToFinish'])timing('attempt','','','','',key,observation[key]);
   for(const [key,value]of Object.entries(observation.capacity))row('capacity','','','','',key,value);
   for(const [key,value]of Object.entries(observation.clock))row('clock','','','','',key,value);
+  if(observation.totals)for(const section of ['phases','operations','checkpoints']){
+    for(const [kind,value] of Object.entries(observation.totals[section])){
+      if(typeof value==='number')row('total-'+section,'','',kind,'','files',value,'files');
+      else for(const [metric,n] of Object.entries(value))row('total-'+section,'','',kind,'',metric,n,metric.endsWith('Ms')?'ms':'');
+    }
+  }
+  if(observation.logicalCopies)for(const [key,value] of Object.entries(observation.logicalCopies.counters))
+    row('logical-copies','','','','',key,value,key==='oldBytes'?'B':key==='oldEntries'||key==='oldFiles'||key==='files'||key==='groups'?'':'ticks');
+  if(observation.logicalCopies)row('logical-copies','','','','','timerHz',observation.logicalCopies.timerHz,'Hz');
   for(const phase of observation.phases)for(const key of ['started','ended','duration'])
     timing('phase',phase.id,phase.unitId,phase.kind,phase.outcome,key,phase[key]);
   for(const op of observation.operations) {

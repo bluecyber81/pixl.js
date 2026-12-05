@@ -334,6 +334,8 @@ export default {
             await this._remoteClient.disconnect();
             if(this._remoteMounted&&generation===this._remoteUiGeneration)this.notice='filesReady';
           }
+        }else if(command==='center' && reply.state===2){
+          this.notice='modeChanging';
         }else{
           this.notice=command;
           if(['left','center','right','back'].includes(command))this._autoDisplayPhoto.request();

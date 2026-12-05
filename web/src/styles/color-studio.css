@@ -151,7 +151,7 @@
   .filemanager .app-layout{display:block;min-height:0}
   .filemanager .studio-extra-nav{display:none}
   .filemanager .workspace-nav{
-    min-height:0;max-height:none;overflow:visible;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    min-height:0;max-height:none;overflow:visible;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr) minmax(0,.75fr);
     background:#fff;border:0;border-bottom:1px solid var(--studio-rule);gap:4px;padding:6px 8px;
   }
   .filemanager .workspace-nav>button{
