@@ -18,7 +18,7 @@
     <a lang="de" hreflang="de" href="index.html">Deutsch</a>
   </nav></header>
   <main>
-    <div class="intro"><h1>Use and update your Allmiibo</h1><p>The <a href="#bedienung">File Manager 3.70.0-beta.2 quick guide</a> covers the first connection through viewing a figure picture. The device guides below cover the firmware versions named in each section.</p></div>
+    <div class="intro"><h1>Use and update your Allmiibo</h1><p>The <a href="#bedienung">File Manager 3.70.0-beta.3 quick guide</a> covers the first connection through viewing a figure picture. The device guides below cover the firmware versions named in each section.</p></div>
     <nav class="choices" aria-labelledby="choose"><h2 id="choose">What would you like to do?</h2>
       <ul><li><a href="#app717"><b>Update the LCD app</b><span>Normal LCD release DE4.5 / App717.</span></a></li>
         <li><a href="#oled"><b>Install the OLED preview</b><span>DE3.87-OLEDt6 for SH1106 and S112 7.2.0.</span></a></li>
@@ -47,7 +47,7 @@
       </nav>
       <div class="chapters">
         <section id="bedienung">
-          <h2>Using File Manager 3.70.0-beta.2</h2>
+          <h2>Using File Manager 3.70.0-beta.3</h2>
           <ol class="steps">
             <li><h3>Start and connect</h3><p>Open the <a href="../">file manager</a>. On an LCD running DE4.5 / App717, open <b>BLE file transfer</b> on the device. Choose <b>Connect</b> in the browser and select your Allmiibo. The device overview shows its reported firmware. You can update the web app independently of the device.</p></li>
             <li><h3>Try it without a device</h3><p>Open the device-free preview under <b>Files</b>. Search for “Demo-Mario” and choose the file name. The <b>Selection</b> panel shows the public example figure. On a connected device, select one of your own figure files. A message explains an unknown ID or an unusual file structure.</p></li>
@@ -57,7 +57,7 @@
           </ol>
           <h3 id="app717">LCD DE4.5 / App717</h3>
           <p>Settings are organized into four groups. The settings icon shows how to open the quick menu. <b>Orientation</b> changes display rotation and button order together. Separate, differing values appear as <b>Custom</b>. New BLE and NFC messages identify the failed operation.</p>
-          <p>This signed application update is for LCD/ST7567 with PFS1, bootloader Z21 and S112 7.3.0. Open device information in the file manager, back up your files and settings, then open the <a href="../dfu/web.html?package=de4.5-lcd-app#board=LCD">App717 updater</a>. <a href="../firmware/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip" download>Signed App717 ZIP</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.2/Allmiibo_LCD_App717_Quellcode.zip" download>App717 source</a>. Software qualification passed. Testing on a physical LCD is pending.</p>
+          <p>This signed application update is for LCD/ST7567 with PFS1, bootloader Z21 and S112 7.3.0. Open device information in the file manager, back up your files and settings, then open the <a href="../dfu/web.html?package=de4.5-lcd-app#board=LCD">App717 updater</a>. <a href="../firmware/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip" download>Signed App717 ZIP</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.3/Allmiibo_LCD_App717_Quellcode.zip" download>App717 source</a>. Software qualification passed. Testing on a physical LCD is pending.</p>
           <h3 id="app716">Optional LCD test update DE4.4-t22 / App716</h3>
           <p>If diagnostics already shows an LCD with compatible Packed LittleFS (PFS1), S112 7.3.0 and bootloader Z21, back up your drive and settings first. The <a href="../dfu/web.html?package=de4.4-t22-lcd-app-test#board=LCD">App716 LCD updater</a> and the <a href="../firmware/Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip" download>signed application-only test ZIP</a> update the LCD application. This update preserves the SoftDevice, bootloader and storage layout. After restart, reopen file transfer and verify DE4.4-t22, application counter 716, your settings and drive contents. The stable LCD App717 is listed in the <a href="#app717">normal update section</a>. <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.69.1/Allmiibo_LCD_App716_Quellcode.zip">Public LCD App716 source code</a>.</p>
           <p>For SPIFFS, an older filesystem or an uncertain device state, start with the <a href="#littlefs">one-time storage migration guide</a>. Back up the old drive including Raw128, compare the backup with the source and verify the target profile and capacity. Then choose the intermediate firmware or full package appropriate to that device state. Restore from the same ZIP and finish by verifying all files, folders and raw attributes.</p>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allmiibo · Versionen &amp; Downloads</title><style>
+:root{color-scheme:light dark} body{font:1.05rem/1.6 system-ui,sans-serif;max-width:48rem;margin:3rem auto;padding:0 1.2rem}
+h1{line-height:1.18} li{margin:.85rem 0} small{display:block} a{text-underline-offset:.16em}
+code{overflow-wrap:anywhere;user-select:all} button,summary{cursor:pointer}
+</style></head><body><main>
+<nav><a href="../../?workspace=extras#versions-downloads">Zum Dateimanager</a> · <a href="en.html" lang="en">English</a></nav>
+<h1>Versionen &amp; Downloads</h1><p>Color Studio 3.70.0-beta.3 · Windows-Portable, Handy-Pakete und Webquellen</p>
+<section id="mobile-offline"><h2>Offline auf Android mit Chrome</h2><p>Das Vollpaket enthält das öffentliche Firmwarearchiv. Das Kompaktpaket enthält App717 (stabil) und App716 (Test) für das LCD. Für weitere Firmware öffne das Vollpaket oder lade sie online.</p><p><a href="mobile/index.html">Handy-Starter öffnen</a></p><p>Lade eines der beiden Handy-Pakete herunter, wähle es im Starter aus und öffne den Dateimanager. Speichere die geöffnete Anwendung als Lesezeichen für den Offlinebetrieb in diesem Browserprofil.</p></section>
+<section id="android-dfu"><h2>LCD-Firmware mit Android installieren</h2>
+<p><a href="../../?workspace=extras#versions-downloads">App717 mit Geräteprüfung in nRF DFU öffnen</a></p>
+<p>Verbinde dein LCD im Dateimanager und öffne bei App717 „Paket im Updater ansehen“. Bei passender Geräteinfo erscheint „In nRF DFU öffnen (Android)“. In der Nordic-App wählst du dein LCD aus und startest das Update.</p>
+<p>ZIP schon heruntergeladen? Öffne nRF Device Firmware Update und wähle die ungeöffnete Firmware-ZIP unter Downloads.</p></section>
+<ul><li><a href="Allmiibo_Dateimanager_3_70_0-beta_3_Public_Portable.zip" download>Dateimanager für Windows · Portable</a> <small>ZIP · 18,004,726 Byte</small><details><summary>SHA-256</summary><code>1c9baeacdaafdce28d28088cfbc1e7ab07818bdf4a9366a17fc82fe8a42745ce</code> <button type="button">Kopieren</button></details></li><li><a href="Allmiibo_Dateimanager_3_70_0-beta_3_Quellcode.zip" download>Quellcode des Dateimanagers</a> <small>ZIP · 19,727,341 Byte</small><details><summary>SHA-256</summary><code>3ae1d0e74dd07274f392ccee5aa45a9e8845374d8a07113a3544d03051c10733</code> <button type="button">Kopieren</button></details></li><li><a href="Allmiibo_LCD_App717_Quellcode.zip" download>Quellcode der LCD-Firmware DE4.5 / App717</a> <small>ZIP · 13,785,079 Byte</small><details><summary>SHA-256</summary><code>15bc71fd0c2c239c69349c01ea9900a216bd4c6f26496023787a3b5af87fac30</code> <button type="button">Kopieren</button></details></li><li><a href="Allmiibo_Dateimanager_3_70_0-beta_3_Handy_Public.allmiibo.gz" download>Handy-Vollpaket</a> <small>GZIP · 19,083,222 Byte</small><details><summary>SHA-256</summary><code>af8b9a92716a2ff8758a585553d1d3a713bfd4684f77f4707a74737c8e786591</code> <button type="button">Kopieren</button></details></li><li><a href="Allmiibo_Dateimanager_3_70_0-beta_3_Handy_Kompakt_Public.allmiibo.gz" download>Handy-Kompaktpaket</a> <small>GZIP · 5,813,717 Byte</small><details><summary>SHA-256</summary><code>355c230a13e42992f94b8d6f5649b0ec66f093053c206ebb3b022abc9a0a446f</code> <button type="button">Kopieren</button></details></li><li><a href="../../firmware/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip" download>Signierte LCD-Firmware DE4.5 / App717 · Nur Anwendung</a> <small>ZIP · 265,813 Byte</small><details><summary>SHA-256</summary><code>80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53</code> <button type="button">Kopieren</button></details></li></ul><p role="status" id="copy-status"></p><a href="SHA256SUMS.txt">Alle SHA-256-Prüfsummen</a>
+<h2>Eigene Handydatei öffnen</h2>
+<p>Wähle den Importer für deine vorhandene Datei. Die Auswahl erfolgt lokal auf deinem Gerät.</p>
+<ul><li><a href="../../test/mobile-local/importer.html">Private Handydatei lokal auswählen</a></li>
+<li><a href="../../test/app708-mobile/importer.html">Private App708-Handydatei lokal auswählen</a></li></ul>
+<h2>LCD · DE4.5 / App717</h2><p>Diese signierte Ausgabe aktualisiert die LCD-Anwendung auf Geräten mit Packed LittleFS, Bootloader Z21 und S112 7.3.0. Die Softwareprüfungen sind abgeschlossen. Die Geräteabnahme für App717 steht aus.</p>
+<p><a href="../../dfu/web.html?package=de4.5-lcd-app">App717 im Updater ansehen</a> · <a href="../../dfu/web.html?archive=1">Archiv und Wiederherstellung</a></p>
+<p>Mit „Haltung“ lassen sich Anzeige und Tasten gemeinsam drehen. Die Einstellungen sind in vier Gruppen gegliedert. NFC meldet einen noch nicht bereiten Tag. Der BLE-Bildempfang zeigt bei einem Verbindungsfehler die Möglichkeit zum erneuten Verbinden.</p>
+<p>Für die Fernbedienung verbindet sich der Browser mit Pixl.Remote. Um ein Bild ans LCD zu senden, am Gerät BLE-Bildempfang öffnen und im Bildsender Pixl.js wählen.</p>
+<p><a href="../../guide/index.html#app717">Bedienung</a> · <a href="../../guide/index.html#littlefs">Umstellung auf Packed LittleFS</a></p>
+</main><script>document.addEventListener('click', async event => {
+if (event.target.tagName !== 'BUTTON') return;
+const digest = event.target.previousElementSibling.textContent;
+const result = document.getElementById('copy-status');
+try { await navigator.clipboard.writeText(digest); result.textContent = 'Prüfsumme kopiert.'; }
+catch { result.textContent = 'Prüfsumme zum Kopieren markieren.'; }
+});</script></body></html>

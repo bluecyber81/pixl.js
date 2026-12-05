@@ -1,4 +1,4 @@
-Allmiibo Color Studio 3.70.0-beta.2 · öffentliche Web-Beta / public web beta
+Allmiibo Color Studio 3.70.0-beta.3 · öffentliche Web-Beta / public web beta
 
 Deutsch
 Unter Übertragen kannst du zwei lokal gespeicherte Messläufe vergleichen. Wähle je Lauf die Uploadquittung und, soweit vorhanden, Phasen- und Fortschrittsberichte. Abweichende Dateisätze und fehlende Werte werden gekennzeichnet.
@@ -17,3 +17,7 @@ File previews, transfer, backup and diagnostics use readable text colors in ligh
 In Extras → Versions & downloads and in the updater, copy the full SHA-256 of the offered signed firmware. If the clipboard is blocked, select the checksum manually.
 The phone launcher identifies distinct builds with the same version. Open tabs retain their current build during import. The Windows launcher can identify and stop its own instance when system-wide TCP information is restricted.
 An LCD already running DE4.6-t1 / App718 supports startup diagnostics and staged and final upload counters (PXGT). DE4.5 / App717 remains the public stable LCD firmware. DE4.4-t22 / App716 remains available as an experimental release.
+
+DE4.6-t2 / App719 · Die öffentliche Web-App erkennt das bereits installierte LCD. Uploadgruppen, Ordnerfreigabe und Übertragungsdiagnose verwenden die geprüfte Gerätekennung. Die exakte lokale Kapazitätssimulation für App719 ist im privaten Dateimanager verfügbar.
+
+DE4.6-t2 / App719 · The public web app recognizes an LCD already running App719. Grouped uploads, folder publication and transfer diagnostics use the verified device identity. Exact local capacity simulation for App719 is available in the private file manager.
