@@ -1,10 +1,17 @@
 export const supportedPaths = ['/pixl.js/'];
 export const manifestName = 'offline-manifest.json';
 const sha = /^[a-f0-9]{64}$/;
+const migrationFiles = new Set([
+  'firmware/Allmiibo_LCD_SPIFFS_DE3_30_PREP_600.zip',
+  'firmware/Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip',
+  'firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip',
+  'firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip',
+]);
+export const offlineFirmware = file => migrationFiles.has(file);
 export function publicAsset(file) {
   if(typeof file!=='string' || /[?#%:\\\u0000-\u001f]/.test(file) ||
     !file.split('/').every(part=>/^[A-Za-z0-9_@.+ -]+$/.test(part) && !part.startsWith('.')))return false;
-  return file.startsWith('licenses/') || /^firmware\/releases\.(?:js|json)$/.test(file) ||
+  return offlineFirmware(file) || file.startsWith('licenses/') || /^firmware\/releases\.(?:js|json)$/.test(file) ||
     /^(assets|guide|dfu)\/.+\.(?:js|mjs|css|html|json|wasm|svg|png|jpe?g|webp|gif|woff2?|ttf|txt|md)$/i.test(file) ||
     /^(?:index\.html|app-icon\.svg|(?:language|theme)-preference\.js|(?:release|web-build-identity|remote-[a-z0-9-]+)\.json|lfs-capacity[-.a-z0-9]*\.wasm|offline-core\.mjs)$/.test(file);
 }
