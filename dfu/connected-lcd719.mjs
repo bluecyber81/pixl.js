@@ -12,7 +12,7 @@ export const connectedLcd719 = Object.freeze({
   "hardwareAcceptance": "installed-settings-and-upload-readback-on-one-lcd",
   "artifactStatus": "stable-signed-application",
   "firmwareChannel": "normal",
-  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/Allmiibo_LCD_App719_Quellcode.zip",
+  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8/Allmiibo_LCD_App719_Quellcode.zip",
   "groupCreateMembers": 8,
   "guardedWindowCredits": 2,
   "stagedWindowCredits": 2,

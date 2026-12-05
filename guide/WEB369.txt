@@ -1,4 +1,7 @@
-Allmiibo Color Studio 3.70.0-beta.5 · öffentliche Web-Beta / public web beta
+Allmiibo Color Studio 3.70.0-beta.8 · Öffentliche Web-Beta / Public web beta
+
+Häkchen bleiben beim Blättern erhalten. Markierte Dateien lassen sich als eigene ZIP sichern. Die Figurenansicht prüft die Gerätekennung vor der Freigabe des Formatpfads.
+File selections survive page changes. Selected files can be backed up in their own ZIP. The figure view checks the device identity before confirming format support.
 
 Deutsch
 Unter Übertragen kannst du zwei lokal gespeicherte Messläufe vergleichen. Wähle je Lauf die Uploadquittung und, soweit vorhanden, Phasen- und Fortschrittsberichte. Abweichende Dateisätze und fehlende Werte werden gekennzeichnet.
