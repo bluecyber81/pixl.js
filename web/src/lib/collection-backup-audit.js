@@ -40,6 +40,7 @@ export async function inspectCollectionBackup(file, { scope, catalogue, signal, 
   }
   const report = await auditCollection({
     rootPath, catalogue, mode: 'full', signal, onProgress,
+    selectedRootEntries: archive.scope === 'selection' && rootPath === root,
     assertSession() {}, // The validated archive is immutable for this scan.
     readDirectory: path => folders.get(path),
     readFile: path => readBackupArchiveFile(archive, path),

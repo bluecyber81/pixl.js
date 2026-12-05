@@ -1,7 +1,15 @@
 import { figureId } from './figure-info.js'
-const lcdSourceVersions=new Set(['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14'])
-export function figureCompatibility({id,entry,inspection,firmwareVersion}={}) {
-  const resolved=figureId(id),v3=resolved?.endsWith('03')===true,bound=lcdSourceVersions.has(firmwareVersion)
+import { LCD_Z21_COUNTERS, requiresBoundStorageIdentity } from './hardware-profile.js'
+
+// Only LCD builds with reviewed figure generation and loading code qualify here.
+const figureSourceCounters = new Set([705, 706, 707, 708, 717, 718, 719, 720])
+export function hasFigureReference(version) {
+  return requiresBoundStorageIdentity(version) && figureSourceCounters.has(LCD_Z21_COUNTERS[version])
+}
+
+export function figureCompatibility({id,entry,inspection,firmwareVersion,identityConfirmed}={}) {
+  const resolved=figureId(id),v3=resolved?.endsWith('03')===true
+  const bound = identityConfirmed === true && hasFigureReference(firmwareVersion)
   const local=inspection?.id===resolved&&inspection?.supportedLength===true
   return {catalogue:resolved&&entry?.id===resolved?'listed':'unknown',v3,firmwareBound:bound,
     generation:!resolved?'unknown':v3?'full-dump-required':bound?'classic-generator-available':'target-unbound',

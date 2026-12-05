@@ -1,3 +1,4 @@
+import { connectedLcd720 } from '../../public/dfu/connected-lcd720.mjs';
 import { connectedLcd719 as lcdTest719 } from '../../public/dfu/connected-lcd719.mjs';
 import { connectedLcd718 as lcdTest718 } from '../../public/dfu/connected-lcd718.mjs';
 import { lcdTest709 } from '../../public/dfu/lcd-app709-reference.mjs';
@@ -23,7 +24,7 @@ const APP707 = Object.freeze({firmwareVersion:'2.22.0-DE4.4-t13', applicationCou
   sourceId:'a2fbaa28109ab49980e8ba1d44163ea397a50204c5ea3cd58472b56df8557799'});
 const APP708 = Object.freeze({firmwareVersion:lcdTest708.firmwareVersion, applicationCounter:lcdTest708.applicationCounter,
   board:lcdTest708.board, sourceId:lcdTest708.sourceId});
-const powerReferences = Object.freeze([APP705, APP706, APP707, APP708, lcdTest709, lcdTest710, lcdTest711, lcdTest712, lcdTest713, lcdTest714, lcdTest715, lcdTest716, lcdApp717, lcdTest718, lcdTest719]);
+const powerReferences = Object.freeze([APP705, APP706, APP707, APP708, lcdTest709, lcdTest710, lcdTest711, lcdTest712, lcdTest713, lcdTest714, lcdTest715, lcdTest716, lcdApp717, lcdTest718, lcdTest719, connectedLcd720]);
 const scope = 'source-derived-runtime-power-context';
 const sources = ['unknown','vdd','lipo-ain0'];
 const origins = ['unknown','effective-ram','recovery-ram-defaults','recovery-context-conflict'];

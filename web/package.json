@@ -1,6 +1,6 @@
 {
   "name": "allmiibo-web",
-  "version": "3.70.0-beta.5",
+  "version": "3.70.0-beta.8",
   "description": "Allmiibo Bluetooth-Dateimanager mit ZIP-Sicherung und Übertragungsprüfung",
   "private": true,
   "type": "module",
@@ -13,23 +13,23 @@
     "build:pages": "vite build --base=/pixl.js/test/app716/ --outDir=dist-beta-pages",
     "postbuild:pages": "node scripts/write-build-manifest.mjs pages && node scripts/copy-license-notices.mjs pages && node scripts/test-production-build.mjs pages",
     "package:portable": "python -B scripts/package-portable.py",
-    "build:public-mobile": "vite build --base=/pixl.js/downloads/web3.70.0-beta.5/mobile/app/ --outDir=dist-public-mobile",
+    "build:public-mobile": "vite build --base=/pixl.js/downloads/web3.70.0-beta.8/mobile/app/ --outDir=dist-public-mobile",
     "postbuild:public-mobile": "node scripts/write-build-manifest.mjs public-mobile && node scripts/copy-license-notices.mjs public-mobile && node scripts/test-production-build.mjs public-mobile"
   },
   "dependencies": {
     "@element-plus/icons-vue": "2.3.2",
     "bytebuffer": "5.0.1",
-    "element-plus": "2.14.8",
-    "vue": "3.5.46",
-    "vue-i18n": "11.4.24"
+    "element-plus": "2.14.9",
+    "vue": "3.5.47",
+    "vue-i18n": "11.4.25"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "6.0.11",
-    "fake-indexeddb": "6.2.8",
-    "vite": "8.4.0"
+    "@vitejs/plugin-vue": "6.1.1",
+    "fake-indexeddb": "6.2.9",
+    "vite": "8.4.1"
   },
   "engines": {
     "node": ">=22.12.0"
   },
-  "packageManager": "npm@11.19.1"
+  "packageManager": "npm@11.21.3"
 }

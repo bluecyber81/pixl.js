@@ -3,7 +3,7 @@ const fields = ['members', 'totalTicks', 'preflightTicks', 'validationAndPlanTic
   'rebuildTicks', 'manifestPublishTicks', 'shardSyncTicks', 'manifestSyncTicks'];
 const scope = 'latest-successful-staged-vfs-commits';
 const uint32 = n => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
-export const supportsStagedGroupProfile = version => ['2.22.0-DE4.4-t16', '2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2'].includes(version);
+export const supportsStagedGroupProfile = version => ['2.22.0-DE4.4-t16', '2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2','2.22.0-DE4.6-t3'].includes(version);
 
 export function normalizeStagedGroupProfile(value) {
   if (value?.schemaVersion !== 1 || value.scope !== scope || !uint32(value.ticksPerSecond) ||

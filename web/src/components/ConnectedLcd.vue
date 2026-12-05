@@ -9,10 +9,11 @@
 <script setup>
 import { computed } from 'vue';
 import IdentifierCopy from './IdentifierCopy.vue';
+import { connectedLcd720 } from '../../public/dfu/connected-lcd720.mjs';
 import { connectedLcd718 } from '../../public/dfu/connected-lcd718.mjs';
 import { connectedLcd719 } from '../../public/dfu/connected-lcd719.mjs';
 const props = defineProps({connected:Boolean, version:String, boot:Object, locale:String});
-const reference = computed(() => [connectedLcd718, connectedLcd719].find(item =>
+const reference = computed(() => [connectedLcd718, connectedLcd719, connectedLcd720].find(item =>
   item.firmwareVersion === props.version && item.applicationCounter === props.boot?.applicationCounter));
 const de = computed(() => props.locale?.startsWith('de'));
 </script>

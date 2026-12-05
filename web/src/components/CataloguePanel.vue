@@ -124,9 +124,9 @@
     <FigureAnnouncements v-if="announcements.length" :groups="announcements" :de="de" :expanded="Boolean(query.trim() || series || gameId)" />
     <div v-if="selectedId" ref="detailAnchor" tabindex="-1" class="selected-detail">
       <div class="selection-toolbar"><span>{{ de ? 'Ausgewählte Figur' : 'Selected figure' }}</span><button type="button" @click="closeDetails">{{ de ? 'Details schließen' : 'Close details' }}</button></div>
-      <FigureDetails :key="selectedId" :id="selectedId" :catalogue-entry="data.entries.find(entry=>entry.id===selectedId)" :image-commit="data.commit" />
+      <FigureDetails :key="selectedId" :id="selectedId" :catalogue-entry="data.entries.find(entry=>entry.id===selectedId)" :image-commit="data.commit" :firmware-version="firmwareVersion" :identity-confirmed="identityConfirmed" />
     </div>
-    <LocalTagInspector :catalogue="data" />
+    <LocalTagInspector :catalogue="data" :firmware-version="firmwareVersion" :identity-confirmed="identityConfirmed" />
     <FigureLinkSettings :de="de" />
     <div ref="resultAnchor" tabindex="-1" class="result-bar"><p aria-live="polite"><strong>{{ result.total }}</strong> {{ announcements.length && !result.total ? (de ? 'Treffer mit Katalog-ID' : 'results with a catalogue ID') : (de ? 'Treffer' : 'results') }} <span v-if="result.total">· {{ de ? 'Seite' : 'Page' }} {{ result.page }}/{{ result.pages }}</span></p></div>
     <p v-if="!result.total" class="empty-result">{{ announcements.length
@@ -179,7 +179,7 @@ import FigureAnnouncements from './FigureAnnouncements.vue';
 import FigureDetails from './FigureDetails.vue';
 import FigureIdCopy from './IdentifierCopy.vue';
 import LocalTagInspector from './LocalTagInspector.vue';
-const props = defineProps({ catalogue: Object, blocked: Boolean, openImport: Function, collectionReport: Object, collectionStale: Boolean, collectionHistorical: Boolean, collectionObservedAt: String });
+const props = defineProps({ catalogue: Object, firmwareVersion: String, identityConfirmed: Boolean, blocked: Boolean, openImport: Function, collectionReport: Object, collectionStale: Boolean, collectionHistorical: Boolean, collectionObservedAt: String });
 const emit = defineEmits(['select-entry']);
 const data = computed(() => props.catalogue || baseline);
 const { locale } = useI18n();

@@ -96,7 +96,7 @@ import { figureId, metadataFigureId, publicFigureImage, publicFigureLink } from 
 import { useFigureImages } from '../lib/use-figure-images.js';
 import { publicFigureQr } from '../lib/figure-qr.js';
 import { figureCompatibility,figureCompatibilityRows } from '../lib/figure-compatibility.js';
-const props = defineProps({ id: { type: String, default: null }, metadata: { type: Object, default: null }, inspection: { type: Object, default: null }, source: { type: String, default: 'catalogue' }, catalogueEntry: Object, imageCommit: String, catalogue: Object,firmwareVersion:String });
+const props = defineProps({ id: { type: String, default: null }, metadata: { type: Object, default: null }, inspection: { type: Object, default: null }, source: { type: String, default: 'catalogue' }, catalogueEntry: Object, imageCommit: String, catalogue: Object,firmwareVersion:String, identityConfirmed:Boolean });
 const { locale } = useI18n();
 const de = computed(() => locale.value.startsWith('de'));
 const resolvedId = computed(() => figureId(props.id) || metadataFigureId(props.metadata));
@@ -107,7 +107,7 @@ const matchingGames = computed(() => gameGuides.filter(game => game.ids.includes
 const vehicles = computed(() => props.inspection?.id === resolvedId.value ? props.inspection?.vehicleCandidates : undefined);
 const catalogueData = computed(() => Array.isArray(props.catalogue?.entries) ? props.catalogue : data);
 const entry = computed(() => resolvedId.value ? (props.catalogueEntry?.id === resolvedId.value ? props.catalogueEntry : catalogueData.value.entries.find(item => item?.id === resolvedId.value)) : null);
-const compatibilityRows=computed(()=>figureCompatibilityRows(figureCompatibility({id:resolvedId.value,entry:entry.value,inspection:props.inspection,firmwareVersion:props.firmwareVersion}),locale.value));
+const compatibilityRows=computed(()=>figureCompatibilityRows(figureCompatibility({id:resolvedId.value,entry:entry.value,inspection:props.inspection,firmwareVersion:props.firmwareVersion,identityConfirmed:props.identityConfirmed}),locale.value));
 const ocarinaFigure = computed(() => ocarinaFigureById.get(resolvedId.value));
 const sourceUrl = computed(() => entry.value ? publicFigureImage(resolvedId.value, props.imageCommit ?? catalogueData.value.commit) : null);
 const regions = computed(() => [{ id: 'eu', label: de.value ? 'Europa' : 'Europe' }, { id: 'na', label: de.value ? 'Nordamerika' : 'North America' }, { id: 'jp', label: 'Japan' }, { id: 'au', label: de.value ? 'Australien' : 'Australia' }]);

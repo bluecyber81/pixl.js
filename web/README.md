@@ -1,4 +1,7 @@
-Allmiibo Color Studio · Öffentliche Beta 3.70.0-beta.5
+Allmiibo Color Studio 3.70.0-beta.8 · Öffentliche Web-Beta / Public web beta
+
+Häkchen bleiben beim Blättern erhalten. Markierte Dateien lassen sich als eigene ZIP sichern. Die Figurenansicht prüft die Gerätekennung vor der Freigabe des Formatpfads.
+File selections survive page changes. Selected files can be backed up in their own ZIP. The figure view checks the device identity before confirming format support.
 
 Node.js und npm mit Paket-Lockdatei. `npm ci`, dann `npm run build:pages` für /pixl.js/test/app716/ (dist-beta-pages/), `npm run build:main` für /pixl.js/ (dist-main/) und `npm run build` für die lokale Ausgabe (dist/).
 

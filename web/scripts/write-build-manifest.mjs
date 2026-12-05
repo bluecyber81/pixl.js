@@ -18,7 +18,7 @@ import {lcdTest679, lcdTest679Package} from '../public/dfu/lcd-app679-reference.
 import {lcdFinal680, lcdFinal680Package} from '../public/dfu/lcd-app680-reference.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
-const targets = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.5/mobile/app/'], root:['dist','/'], main:['dist-main','/pixl.js/'], pages:['dist-beta-pages','/pixl.js/test/app716/'], 'test-app670':['dist-test-app670','/pixl.js/test/app670/'], mobile:['dist-mobile','/pixl.js/test/app708-mobile/app/'], 'mobile-local':['dist-mobile-local','/pixl.js/test/mobile-local/app/']};
+const targets = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8/mobile/app/'], root:['dist','/'], main:['dist-main','/pixl.js/'], pages:['dist-beta-pages','/pixl.js/test/app716/'], 'test-app670':['dist-test-app670','/pixl.js/test/app670/'], mobile:['dist-mobile','/pixl.js/test/app708-mobile/app/'], 'mobile-local':['dist-mobile-local','/pixl.js/test/mobile-local/app/']};
 const mode = process.argv[2];
 if (!Object.hasOwn(targets, mode) || process.argv.length !== 3) throw new Error('Expected root, pages, test-app670, mobile or mobile-local');
 const [folder, base] = targets[mode], output = path.join(web, folder);
@@ -38,7 +38,7 @@ const firmware = fs.readFileSync(path.join(output, firmwarePath));
 if (firmware.length !== lcdReleasePackage.bytes || digest(firmware) !== lcdReleasePackage.sha256 ||
     lcdReleasePackage.sha256 !== lcdRelease.otaSha256) throw new Error('Built firmware package differs from its exact release binding');
 const manifest = {schema:1, application:'allmiibo-dateimanager', version:release.version, webBuildIdentity,
-  base, sourceTag:null, sourceDistribution:'public-beta', sourceBaseTag:'web3.70.0-beta.4', channel:'prerelease',
+  base, sourceTag:null, sourceDistribution:'public-beta', sourceBaseTag:'web3.70.0-beta.5', channel:'prerelease',
   packageManifestSha256:digest(packageBytes), firmware:{id:lcdReleasePackage.id,
     version:lcdReleasePackage.version, counter:lcdReleasePackage.counter,
     sourceId:lcdRelease.sourceId, applicationOnly:true, applicationBinSha256:lcdRelease.applicationBinSha256,

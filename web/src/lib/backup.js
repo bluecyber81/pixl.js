@@ -144,9 +144,15 @@ function checkedMetadata(meta) {
   }
 }
 
-function checkedListing(list, path, preserveLegacyNames = false, rawMode = false) {
+function checkedListing(list, path, preserveLegacyNames = false, rawMode = false, selection = null) {
   if (!Array.isArray(list) || list.length > BACKUP_LIMITS.maxEntries) {
     fail('BACKUP_LIMIT', 'The directory response exceeds the backup entry limit.')
+  }
+  if (selection) {
+    list = list.filter(entry => selection.has(entry?.name))
+    if (list.length !== selection.size || list.some(entry => entry.type !== selection.get(entry.name))) {
+      fail('BACKUP_CHANGED', 'A selected entry disappeared or changed type. Refresh the folder and select it again.')
+    }
   }
   const names = new Set()
   const entries = list.map(entry => {
@@ -281,11 +287,24 @@ async function packZip(entries, date, checkpoint, signal, compression, makeContr
  * complete success, or null when unsupported. Errors must reject, never null.
  */
 export async function createBackup({ rootPath, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, readStorageRecovery, onProgress, signal,
-  firmwareVersion = '', preserveLegacyNames = false, deviceKey, checkpointState, storedBackup, previousArchive,
+  firmwareVersion = '', preserveLegacyNames = false, deviceKey, checkpointState, storedBackup, previousArchive, selectedEntries,
   compression = 'store', exporterVersion, readTransportStats, progressIntervalMs = 0, verifyContents = false }) {
   if (typeof verifyContents !== 'boolean') fail('BACKUP_API', 'Invalid content verification option.')
   if (typeof preserveLegacyNames !== 'boolean') fail('BACKUP_API', 'Invalid name preservation option.')
   const root = checkedRoot(rootPath, preserveLegacyNames)
+  let selection = null
+  if (selectedEntries !== undefined) {
+    if (!Array.isArray(selectedEntries) || !selectedEntries.length || selectedEntries.length > BACKUP_LIMITS.maxEntries ||
+        readRawMetadata != null || readStorageRecovery != null || checkpointState != null || storedBackup != null) {
+      fail('BACKUP_API', 'Choose entries for a fresh file selection backup.')
+    }
+    selection = new Map()
+    for (const entry of selectedEntries) {
+      const name = checkedExistingName(entry?.name)
+      if (![0, 1].includes(entry.type) || selection.has(name)) fail('BACKUP_API', 'Invalid or duplicate selected entry.')
+      selection.set(name, entry.type)
+    }
+  }
   if (typeof readDirectory !== 'function' || typeof readFile !== 'function') {
     fail('BACKUP_API', 'Directory and file readers are required.')
   }
@@ -324,7 +343,7 @@ export async function createBackup({ rootPath, readDirectory, readFile, readFile
     resume.busy = true
   }
   try {
-    const result = await buildBackup({ root, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, readStorageRecovery, recoveryBefore, onProgress, signal, firmwareVersion, preserveLegacyNames, resume, storedBackup,
+    const result = await buildBackup({ root, selection, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, readStorageRecovery, recoveryBefore, onProgress, signal, firmwareVersion, preserveLegacyNames, resume, storedBackup,
       previousFiles, readPrevious, compression, exporterVersion, readTransportStats, progressIntervalMs, verifyContents })
     // A returned Blob owns its bytes. Keep no second resumable copy after success.
     if (resume) { resume.entries.clear(); resume.bytes = 0 }
@@ -334,7 +353,7 @@ export async function createBackup({ rootPath, readDirectory, readFile, readFile
   }
 }
 
-async function buildBackup({ root, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, readStorageRecovery, recoveryBefore, onProgress, signal, firmwareVersion, preserveLegacyNames, resume, storedBackup,
+async function buildBackup({ root, selection, readDirectory, readFile, readFileDigest, readFilesBatch, readFileDigestsBatch, readRawMetadata, readStorageRevision, readStorageRecovery, recoveryBefore, onProgress, signal, firmwareVersion, preserveLegacyNames, resume, storedBackup,
   previousFiles, readPrevious, compression, exporterVersion, readTransportStats, progressIntervalMs, verifyContents }) {
   const started = new Date()
   const snapshots = [], records = [], zipEntries = [], checksums = []
@@ -383,7 +402,7 @@ async function buildBackup({ root, readDirectory, readFile, readFileDigest, read
     if (depth > BACKUP_LIMITS.maxDepth) fail('BACKUP_LIMIT', 'The folder tree is too deep for this backup.')
     progress('listing', path); checkpoint()
     ++operations.listingCalls
-    const list = checkedListing(await readDirectory(path), path, preserveLegacyNames, !!readRawMetadata)
+    const list = checkedListing(await readDirectory(path), path, preserveLegacyNames, !!readRawMetadata, path === root ? selection : null)
     checkpoint()
     snapshots.push({ path, entries: list })
     for (const entry of list) {
@@ -653,7 +672,7 @@ async function buildBackup({ root, readDirectory, readFile, readFileDigest, read
     for (const snapshot of snapshots) {
       checkpoint(); progress('verifying', snapshot.path); checkpoint()
       ++operations.verificationListingCalls
-      const current = checkedListing(await readDirectory(snapshot.path), snapshot.path, preserveLegacyNames, !!readRawMetadata)
+      const current = checkedListing(await readDirectory(snapshot.path), snapshot.path, preserveLegacyNames, !!readRawMetadata, snapshot.path === root ? selection : null)
       checkpoint()
       if (JSON.stringify(current) !== JSON.stringify(snapshot.entries)) {
         fail('BACKUP_CHANGED', 'Directory contents, sizes or metadata changed during the backup.')
@@ -694,6 +713,7 @@ async function buildBackup({ root, readDirectory, readFile, readFileDigest, read
     format: 'allmiibo-folder-backup', version: readRawMetadata ? 2 : 1, completed: true,
     createdAt: started.toISOString(), finishedAt: new Date().toISOString(),
     rootPath: root, firmwareVersion,
+    ...(selection ? {scope: 'selection'} : {}),
     ...(recoveryBefore ? {sourceRecovery:{...recoveryBefore,observedBeforeAndAfter:true,filesReadFresh:true,flashWriteCountMeasured:false}} : {}),
     ...(exporterVersion ? { exporter: { name: 'Allmiibo Dateimanager', version: exporterVersion } } : {}),
     performance: { schema: 1, phasesMs, operations, transport, compressionRequested: compression },
@@ -726,7 +746,7 @@ async function buildBackup({ root, readDirectory, readFile, readFileDigest, read
     compressionFallback: packed.compressionFallback, compressedFiles: packed.compressedFiles }
   const label = root.length === 3 ? root[0] : root.split('/').at(-1)
   const safeLabel = label.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40) || 'folder'
-  const filename = `allmiibo-backup-${safeLabel}-${started.toISOString().replace(/[:.]/g, '-')}.zip`
+  const filename = `allmiibo-backup-${selection ? 'selection-' : ''}${safeLabel}-${started.toISOString().replace(/[:.]/g, '-')}.zip`
   progress('complete', root); checkpoint()
   return { blob: packed.blob, filename, manifest, profile }
 }

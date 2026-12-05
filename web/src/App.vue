@@ -112,7 +112,7 @@
           <button type="button" @click="show_workspace('catalogue')" :aria-current="activeWorkspace === 'catalogue' ? 'page' : undefined" aria-controls="catalogue-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg></span><span><strong>{{ studio.catalogue }}</strong><small>{{ studio.catalogueBrief }}</small></span></button>
           <button type="button" @click="show_figure_import" aria-controls="catalogue-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg></span><strong>{{ $t('workflow.startFigure') }}</strong></button>
       </div>
-      <div id="versions-downloads" ref="downloadsEntry" tabindex="-1"><VersionsDownloads :offline-blocked="publicOfflineBusy" v-if="visitedWorkspaces.has('extras')" :delivery="archiveLinks" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :reference="currentDfuReference" :locale="language" /></div>
+      <div id="versions-downloads" ref="downloadsEntry" tabindex="-1"><VersionsDownloads :packed="fullDiagnosticSnapshot?.sections.storage?.data?.layout?.mounted === true && fullDiagnosticSnapshot.sections.storage.data.layout.magic === 827541072" :offline-blocked="publicOfflineBusy" v-if="visitedWorkspaces.has('extras')" :delivery="archiveLinks" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :reference="currentDfuReference" :locale="language" /></div>
     </section>
     <ScreenAwake :active="screenAwakeActive" :locale="language" />
     <p v-if="collectionBusy" class="background-work" role="status">{{ language === 'de_DE' ? 'Sammlungsprüfung oder Figurenübertragung läuft …' : 'Collection check or figure transfer running …' }} <button type="button" @click="show_workspace('catalogue')">{{ language === 'de_DE' ? 'Vorgang anzeigen' : 'Show operation' }}</button></p>
@@ -223,10 +223,16 @@
       <div class="section-heading"><div><p class="section-eyebrow">{{ $t('workflow.collection') }}</p><h2>{{ $t('workflow.filesTitle') }}</h2></div><div v-show="connected || demoMode" class="file-navigation"><el-button size="small" @click="on_btn_up" :disabled="btn_disabled()">{{ $t('menu.up')  }}</el-button><el-button size="small" @click="on_btn_refresh" :disabled="!connected || busy">{{ $t('menu.refresh') }}</el-button></div></div>
       <div v-if="!connected && !demoMode" class="connection-guide"><TransferStart :locale="language" :connected="connected" :connecting="connecting" :unsupported="!!browserIssue" :busy="busy || remoteActive || streamActive || disconnecting" :read-only="connected && deviceWriteBlocked" :directory="current_dir" @connect="on_btn_ble_connect" @folder="show_workspace('files')" @files="on_btn_upload" @demo="show_transfer_demo" @catalogue="show_workspace('catalogue')" /></div>
       <div v-if="demoMode" class="preview-controls"><button type="button" @click="toggle_preview">{{ $t('tools.previewClose') }}</button><p role="status">{{ $t('tools.previewNotice') }}</p></div>
-      <div v-show="connected || demoMode" class="file-toolbar"><el-button-group><el-button size="small" type="primary" @click="on_btn_upload"
+      <div v-show="connected || demoMode" class="file-toolbar"><el-button v-if="table_selection.length" size="small" @click="on_backup('selection')"
+          :disabled="btn_disabled() || deviceWriteBlocked || upload_diag_visible || backupReferenceLoading">{{ $t('tools.backupSelection') }}</el-button><el-button-group><el-button size="small" type="primary" @click="on_btn_upload"
               :disabled="write_disabled()">{{ $t('menu.upload')  }}</el-button><el-button size="small" @click="on_btn_new_folder"
               :disabled="write_disabled()">{{ $t('menu.newfolder')  }}</el-button></el-button-group><el-button-group><el-button size="small" type="danger" @click="on_btn_remove"
-              :disabled="write_disabled() || !table_selection.length">{{ $t('menu.del')  }}</el-button></el-button-group><span v-if="table_selection.length" class="selection-counter">{{ $t('workflow.selectedCount',{count:table_selection.length}) }}</span></div>
+              :disabled="write_disabled() || !table_selection.length">{{ $t('menu.del')  }}</el-button></el-button-group>
+        <template v-if="table_selection.length">
+          <span class="selection-counter">{{ $t('workflow.selectedCount',{count:table_selection.length}) }}</span>
+          <el-button size="small" :disabled="busy" @click="table_selection = []">{{ $t('workflow.clearSelection') }}</el-button>
+        </template>
+      </div>
     <el-row>
       <el-col :span="24">
         <div class="folder-path">
@@ -270,9 +276,9 @@
         <table class="directory-list" :aria-label="$t('workflow.filesTitle')">
           <thead><tr>
             <th scope="col" class="file-list-check"><label class="file-select-target"><input type="checkbox" :aria-label="$t('fileList.selectPage')"
-              :checked="!!selectablePageRows.length && selectablePageRows.every(row => selectedRows.has(row))"
-              :indeterminate="table_selection.length > 0 && table_selection.length < selectablePageRows.length"
-              :disabled="!connected || busy || !selectablePageRows.length" @change="table_selection = $event.target.checked ? selectablePageRows.slice() : []"></label></th>
+              :checked="selectedPageCount > 0 && selectedPageCount === selectablePageRows.length"
+              :indeterminate="selectedPageCount > 0 && selectedPageCount < selectablePageRows.length"
+              :disabled="!connected || busy || !selectablePageRows.length" @change="select_file_page($event.target.checked)"></label></th>
             <th v-for="column in fileListColumns" :key="column.key" scope="col" :class="'file-list-' + column.key" :aria-sort="sortKey === column.key ? sortOrder : undefined">
               <button type="button" class="file-sort" @click="toggle_file_sort(column.key)">{{ $t(column.label) }}<span v-if="sortKey === column.key" aria-hidden="true">{{ sortOrder === 'ascending' ? '↑' : '↓' }}</span></button>
             </th>
@@ -377,7 +383,7 @@
       <FirmwareBoardChoice v-if="visitedWorkspaces.has('update')" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language">
       <template #lcd>
       <ConnectedLcd :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
-      <CurrentLcdDownloads :reference="currentDfuReference" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
+      <CurrentLcdDownloads :packed="fullDiagnosticSnapshot?.sections.storage?.data?.layout?.mounted === true && fullDiagnosticSnapshot.sections.storage.data.layout.magic === 827541072" :reference="currentDfuReference" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
       <p><a href="?workspace=extras#versions-downloads" @click.prevent="open_versions_downloads">{{ language.startsWith('de') ? 'Versionen & Downloads' : 'Versions & downloads' }}</a></p>
       <p><a :href="language.startsWith('de') ? 'guide/index.html#app719' : 'guide/en.html#app719'">{{ language.startsWith('de') ? 'App719 · Gerätekennung und Anleitung' : 'App719 · device version and guide' }}</a></p>
       <details class="tool-section"><summary>{{ language.startsWith('de') ? 'Archiv / Wiederherstellung' : 'Archive / recovery' }}</summary>
@@ -558,7 +564,7 @@
         :supported="lcdGameFolderSupported" :blocked="busy || upload_diag_visible || syncDialog || zipDialog || meta_diag_visible || remoteActive"
         :generation="sessionGeneration" :with-session="with_game_folder_session" />
     </details>
-    <div id="figure-catalogue"><CataloguePanel v-if="catalogueOpen" :catalogue="collectionCatalogue" :collection-report="cataloguePresenceReport" :collection-stale="collectionStale" :collection-historical="catalogueObservationHistorical" :collection-observed-at="catalogueObservationAt" :blocked="collectionBusy" :open-import="open_figure_import" @select-entry="collectionSelected = $event" /></div>
+    <div id="figure-catalogue"><CataloguePanel v-if="catalogueOpen" :firmware-version="connected ? firmwareVersion : undefined" :identity-confirmed="figureIdentityConfirmed" :catalogue="collectionCatalogue" :collection-report="cataloguePresenceReport" :collection-stale="collectionStale" :collection-historical="catalogueObservationHistorical" :collection-observed-at="catalogueObservationAt" :blocked="collectionBusy" :open-import="open_figure_import" @select-entry="collectionSelected = $event" /></div>
     </section>
     </div></div>
     <el-dialog :title="$t(diagnosticsContainsFiles ? 'info.capturePreviewTitle' : 'info.diagnosticPreviewTitle')" v-model="diagnosticsDialog" width="min(800px, 94vw)" :close-on-click-modal="!diagnosticsBusy" :close-on-press-escape="!diagnosticsBusy" :show-close="!diagnosticsBusy">
@@ -587,7 +593,7 @@
         <p v-if="figureInfoState === 'reading'" role="status">{{ $t('info.figureReading') }}</p>
         <p v-if="figureInfoState === 'failed'" role="alert">{{ $t('info.figureReadFailed') }}</p>
       </section>
-      <FigureDetails v-if="meta_diag_visible && meta_form.row && meta_form.row.type === 'REG'" :key="meta_form.path + ':' + (figureInspection ? 'file' : 'metadata')" :metadata="figureInspection ? null : meta_form.amiibo" :id="figureInspection?.id || null" :inspection="figureInspection" :source="figureInspection ? 'local' : 'metadata'" :catalogue="collectionCatalogue" :firmware-version="firmwareVersion" />
+      <FigureDetails v-if="meta_diag_visible && meta_form.row && meta_form.row.type === 'REG'" :key="meta_form.path + ':' + (figureInspection ? 'file' : 'metadata')" :metadata="figureInspection ? null : meta_form.amiibo" :id="figureInspection?.id || null" :inspection="figureInspection" :source="figureInspection ? 'local' : 'metadata'" :catalogue="collectionCatalogue" :firmware-version="firmwareVersion" :identity-confirmed="figureIdentityConfirmed" />
       <details class="property-edit"><summary>{{ $t('info.editProperties') }}</summary>
       <el-form ref="form" :model="meta_form" label-width="80px" :disabled="mutating">
         <el-form-item :label="$t('properties.remark')">
@@ -761,6 +767,7 @@ import { derivePowerProvenance, powerProvenancePresentation } from "./lib/power-
 import { normalizeBootDiagnostics, formatHexWord } from "./lib/boot-diagnostics.js"
 import { normalizeDrives, normalizeRuntimeDiagnostics, memorySampleEvidenceKey, runtimeVfsDetailKey, uploadSpaceAvailable, createDiagnostics, transferFailure } from "./lib/device-info.js"
 import { diagnosticSectionKeys, collectDiagnosticSnapshot, createCombinedDiagnosticReport } from "./lib/diagnostic-snapshot.js"
+import { hasFigureReference } from "./lib/figure-compatibility.js"
 import { buildDiagnosticBoard } from "./lib/lcd-build-diagnostics.js"
 import { supportsFlashDiagnostics } from "./lib/flash-diagnostics.js"
 import { hasBatteryLabel, setBatteryLabel, batteryLabelReport, displayBuildReference, firmwareBoard, supportsFolderPublication, requiresBoundStorageIdentity } from "./lib/hardware-profile.js"
@@ -863,7 +870,7 @@ export default {
       language: this.$i18n.locale,
       languageMode: window.AllmiiboLanguage.getMode(),
       meta_diag_visible: false,
-      figureInspection: null, figureInfoState: 'idle', figureInfoGeneration: 0,
+      figureInspection: null, figureInfoState: 'idle', figureInfoGeneration: 0, confirmedFigureRequest: null,
       meta_form: {
         notes: "",
         flags: {
@@ -880,6 +887,12 @@ export default {
   },
 
   watch: {
+    async figureIdentityRequest(request) {
+      this.confirmedFigureRequest = null;
+      if (!request) return;
+      const confirmed = await proto.trusted_storage_session(request.version).catch(() => false);
+      if (confirmed && this.figureIdentityRequest === request) this.confirmedFigureRequest = request;
+    },
     publicOfflineBusy: { flush:'sync', immediate:true, handler(value) { setOfflineActivity(this,value); } },
     transferJobBinding: { immediate:true, async handler(value) {
       this.transferJobIdentity=null;
@@ -896,6 +909,16 @@ export default {
     collectionWriting(value){if(value)++this.collectionRevision;}
   },
   computed: {
+    figureIdentityRequest() {
+      const visible = (this.activeWorkspace === 'catalogue' && this.catalogueOpen) || this.meta_diag_visible;
+      if (!visible || !this.connected || !hasFigureReference(this.firmwareVersion)) return null;
+      return { generation: this.sessionGeneration, version: this.firmwareVersion };
+    },
+    figureIdentityConfirmed() {
+      const request = this.figureIdentityRequest;
+      return !!request && this.confirmedFigureRequest?.generation === request.generation &&
+        this.confirmedFigureRequest.version === request.version;
+    },
     publicOfflineBusy() { return !!(this.busy || this.connecting || this.disconnecting || this.remoteActive || this.streamActive || this.streamSending || this.streamExporting || this.jobAuditUnsaved || this.captureUnsaved || this.unsavedUploadOutcome || (this.lastBackup && (!this.lastBackup.savedConfirmed || this.lastBackup.saving))); },
     unsavedUploadOutcome(){return this.pendingUploadOutcomes[0]??null;},
     deviceWriteBlocked() { return this.recoveryStatus?.writeBlocked===true; },
@@ -1014,6 +1037,7 @@ export default {
       return columns;
     },
     selectablePageRows() { return this.pagedRows.filter(row => row.type !== 'DRIVE'); },
+    selectedPageCount() { return this.selectablePageRows.filter(row => this.selectedRows.has(row)).length; },
     nameCollator() { return new Intl.Collator(this.language.replace('_', '-'), { numeric: true, sensitivity: 'base' }); },
     sortedRows() {
       const direction = this.sortOrder === 'descending' ? -1 : 1;
@@ -1322,8 +1346,8 @@ export default {
       if (!this.connected || this.connecting || this.disconnecting || this.busy || this.upload_diag_visible ||
           this.diagnosticsBusy || this.diagnosticsDialog || this.syncDialog || this.zipDialog || this.meta_diag_visible ||
           this.remoteActive || this.streamActive) throw Object.assign(new Error('File connection is busy.'),{code:'CENSUS_BUSY'});
-      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2'].includes(this.firmwareVersion))
-        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716, App717, App718 or App719.'),{code:'IDENTITY'});
+      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2','2.22.0-DE4.6-t3'].includes(this.firmwareVersion))
+        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716, App717, App718, App719 or App720.'),{code:'IDENTITY'});
       const transport=proto.get_transport_diagnostics();
       if (transport.connectionState!=='connected' || transport.activeCommand!==null || transport.queuedCommands!==0 ||
           transport.fileTransferActive!==false || transport.queuedFileTransfers!==0)
@@ -1387,7 +1411,8 @@ export default {
       if (this.busy) return;
       const size = checkedPageSize(value);
       if (size === this.pageSize) return;
-      this.pageSize = size; this.on_filter_change();
+      this.pageSize = size;
+      this.page = 1;
     },
     plan_reason(code) { const known = ['PARENT_BLOCKED','NAME_COLLISION','TYPE_CONFLICT','EXISTING_SIZE_LIMIT','READONLY','INVALID_METADATA','UPLOAD_SIZE_LIMIT','INTERNAL_TRANSACTION_JOURNAL','TRANSACTION_PENDING']; const reason = code === 'DIRECTORY_CONFLICT' ? 'TYPE_CONFLICT' : code; return this.$t('workflow.' + (known.includes(reason) ? reason : 'blockedOther')); },
     select_plan(kind, additionsOnly) {
@@ -2624,9 +2649,18 @@ export default {
     },
     on_filter_change() { this.page = 1; this.table_selection = []; },
     select_file_entry(row, selected) {
-      if (!this.connected || this.busy || row.type === 'DRIVE') return;
+      if (!this.connected || this.busy || row.type === 'DRIVE' || !this.tableData.includes(row)) return;
       if (selected && !this.table_selection.includes(row)) this.table_selection.push(row);
       if (!selected) this.table_selection = this.table_selection.filter(entry => entry !== row);
+    },
+    select_file_page(selected) {
+      if (!this.connected || this.busy) return;
+      if (selected) {
+        this.table_selection.push(...this.selectablePageRows.filter(row => !this.selectedRows.has(row)));
+      } else {
+        const pageRows = new Set(this.selectablePageRows);
+        this.table_selection = this.table_selection.filter(row => !pageRows.has(row));
+      }
     },
     toggle_file_sort(prop) {
       this.on_sort_change({ prop, order: prop === this.sortKey && this.sortOrder === 'ascending' ? 'descending' : 'ascending' });
@@ -2638,7 +2672,7 @@ export default {
     },
     change_page(page) {
       if (this.busy) return;
-      this.on_filter_change(); this.page = Math.max(1, Math.min(page, this.pageCount));
+      this.page = Math.max(1, Math.min(page, this.pageCount));
     },
     async ask_dialog(action) {
       const generation = this.sessionGeneration;
@@ -2718,10 +2752,12 @@ export default {
       if (this.backupReferenceLoading) return;
       if (!this.connected || this.busy || this.disconnecting || this.upload_diag_visible) return;
       const recoveryMode=this.deviceWriteBlocked;
+      const selectedEntries = resume === 'selection' ? this.table_selection.map(row => ({name:row.name, type:row.type === 'REG' ? 0 : 1})) : undefined;
+      if (selectedEntries && (recoveryMode || !selectedEntries.length)) return;
       if (recoveryMode && (this.recoveryBackupBlocked || resume===true || resume==='stored')) {
         this.show_transfer_error(Object.assign(new Error('Recovery backup is not available.'),{code:'RECOVERY_UNAVAILABLE'})); return;
       }
-      const persistent = !recoveryMode && this.storeBackup && resume !== true;
+      const persistent = !selectedEntries && !recoveryMode && this.storeBackup && resume !== true;
       if (persistent && (this.storedBusy || (resume === 'stored' ? !this.storedBackupMatches : !!this.storedHead || !!this.storedError))) return;
       const expected = resume === 'stored' ? this.storedHead : null;
       const rootPath = recoveryMode ? 'E:/' : resume === true ? this.backupResumeInfo?.rootPath : this.current_dir;
@@ -2731,12 +2767,12 @@ export default {
       const deviceKey = pixl.get_device_key?.();
       if (!deviceKey) { this.show_transfer_error(new Error(this.$t('info.syncIdentity'))); return; }
       if (!persistent && resume === true && !this._backupCheckpoint) return;
-      if (!recoveryMode && !persistent && resume !== true && this.backupResumeInfo?.files) {
+      if (!selectedEntries && !recoveryMode && !persistent && resume !== true && this.backupResumeInfo?.files) {
         try { await this.ask_dialog(() => this.$confirm(this.$t('workflow.discardConfirm'), this.$t('tools.backup'), this.confirm_options())); }
         catch(error) { this.show_transfer_error(error); return; }
         if (!this.session_current(generation) || this.busy) return;
       }
-      let checkpointState = persistent || recoveryMode ? undefined : this._backupCheckpoint;
+      let checkpointState = selectedEntries || persistent || recoveryMode ? undefined : this._backupCheckpoint;
       if (persistent) this.storedError = '';
       // A previous ZIP remains downloadable if this attempt is interrupted.
       if (this.lastBackup) this.lastBackup.sessionGeneration = null;
@@ -2748,7 +2784,7 @@ export default {
         this.assert_session(generation);
         if (controller.signal.aborted) return;
         const context = {rootPath, deviceKey, firmwareVersion:this.firmwareVersion, preserveLegacyNames:true};
-        if (!recoveryMode && !persistent && resume !== true) {
+        if (!selectedEntries && !recoveryMode && !persistent && resume !== true) {
           const freshCheckpoint = createBackupCheckpoint(context);
           this._backupCheckpoint?.clear();
           this.backupResumeInfo = null;
@@ -2761,7 +2797,7 @@ export default {
           : {state:'unavailable',observedAt:new Date().toISOString(),data:null,errorCode:null};
         this.assert_session(generation); if (controller.signal.aborted) return;
         const measuredStartedAt=new Date().toISOString();
-        const run = storedBackup => createBackup({ ...context, ...this._backupExportOptions, ...(recoveryMode?{rootPath:'E:/',previousArchive:undefined}:{}), exporterVersion: webVersion, progressIntervalMs: 100, readTransportStats: proto.get_transport_diagnostics, checkpointState, storedBackup, signal: controller.signal,
+        const run = storedBackup => createBackup({ ...context, ...this._backupExportOptions, ...(selectedEntries ? { selectedEntries, previousArchive:undefined } : {}), ...(recoveryMode?{rootPath:'E:/',previousArchive:undefined}:{}), exporterVersion: webVersion, progressIntervalMs: 100, readTransportStats: proto.get_transport_diagnostics, checkpointState, storedBackup, signal: controller.signal,
           readStorageRecovery: recoveryMode ? async()=>{
             this.assert_session(generation);
             const state=await this.refresh_recovery_status(generation);

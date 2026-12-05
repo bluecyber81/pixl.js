@@ -159,6 +159,7 @@ async function readVerifiedBackup(input, { JSZip, signal, onProgress }, keepFile
   try { manifest = parseUniqueJson(readName(manifestBytes)) } catch { fail('ZIP_MANIFEST', 'Invalid or ambiguous backup manifest JSON.') }
   requireThat(manifest?.format === 'allmiibo-folder-backup' && [1,2].includes(manifest.version) && manifest.completed === true && Array.isArray(manifest.entries) && manifest.entries.length <= ZIP_IMPORT_LIMITS.entries, 'ZIP_MANIFEST', 'Only completed Allmiibo backup schema 1 or 2 is supported.')
   const rootPath = legacyPath(rootOf(manifest.rootPath)), prefix = sourcePrefix(rootPath), originals = new Map(), archivePaths = new Set(), records = []
+  requireThat(manifest.scope === undefined || (manifest.version === 1 && manifest.scope === 'selection'), 'ZIP_MANIFEST', 'Unsupported backup scope.')
   let byteCount = 0, fileCount = 0, directoryCount = 0
   for (const value of manifest.entries) {
     check(signal)
@@ -210,6 +211,7 @@ async function readVerifiedBackup(input, { JSZip, signal, onProgress }, keepFile
   // before exposing the archive as verified or retaining its owned file bytes.
   check(signal)
   const archive = freeze({ format: 'allmiibo-folder-backup', version: manifest.version, rootPath, entries: records, fileCount, directoryCount, byteCount,
+    ...(manifest.scope ? {scope: manifest.scope} : {}),
     ...(archiveSha256 ? { archiveSha256 } : {}), firmwareVersion: typeof manifest.firmwareVersion === 'string' ? manifest.firmwareVersion.slice(0,128) : '' })
   if (keepFileData === true) archives.set(archive, data)
   if (keepFileData === 'small-files') backupReferences.set(archive, data)

@@ -1,6 +1,6 @@
 <template>
   <article class="final-lcd-release">
-    <strong>{{ de ? 'Aktuelle LCD-Firmware' : 'Current LCD firmware' }} · DE4.6 Final / App719</strong>
+    <strong>{{ de ? 'Öffentlich freigegebene LCD-Firmware' : 'Public stable LCD firmware' }} · DE4.6 Final / App719</strong>
     <p>{{ de ? 'Gerätekennung' : 'Device version' }} <code>{{ firmware.firmwareVersion }}</code> · LCD/ST7567 · PFS1 · Z21 · S112 7.3.0</p>
     <p>{{ de ? 'Das signierte Anwendungsupdate ist für LCD mit vorhandenem Packed LittleFS erhältlich.' : 'The signed application update is available for LCD devices with existing Packed LittleFS.' }}</p>
     <p><a :href="firmware.publicSourceUrl" download>{{ de ? 'App719-Firmwarequellen (ZIP)' : 'App719 firmware sources (ZIP)' }}</a></p>

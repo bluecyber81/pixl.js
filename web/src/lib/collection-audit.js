@@ -52,7 +52,7 @@ export const COLLECTION_AUDIT_CATALOGUE = freeze({ checkedDate: bundledCatalogue
  * the observed file bytes; metadata and whole-device atomicity are not covered.
  * Cancel/session/read failures return an explicitly partial report, with no next IO.
  */
-export async function auditCollection({ rootPath = 'E:/', catalogue = COLLECTION_AUDIT_CATALOGUE, mode = 'full',
+export async function auditCollection({ rootPath = 'E:/', catalogue = COLLECTION_AUDIT_CATALOGUE, mode = 'full', selectedRootEntries = false,
   today = new Date().toISOString().slice(0, 10), readDirectory, readFile, readFilesBatch, readRevision, maxRequestPayload,
   signal, assertSession, onProgress = () => {}, limits = {} } = {}) {
   assertDevicePath(rootPath);
@@ -227,7 +227,7 @@ export async function auditCollection({ rootPath = 'E:/', catalogue = COLLECTION
     if (!error.auditStop) throw error;
     status = error.auditStop;
   }
-  const scanComplete = status === 'complete' && traversalDone && !limitsReached.size && !stats.readErrors && !stats.invalidEntries;
+  const scanComplete = !selectedRootEntries && status === 'complete' && traversalDone && !limitsReached.size && !stats.readErrors && !stats.invalidEntries;
   const contentComplete = mode === 'full' && scanComplete;
   const complete = scanComplete && (mode === 'quick' || contentComplete);
   if (status === 'complete' && !complete) status = 'partial';

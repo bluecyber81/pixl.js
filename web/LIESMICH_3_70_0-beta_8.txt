@@ -1,4 +1,7 @@
-Allmiibo Color Studio 3.70.0-beta.5 · öffentliche Web-Beta / public web beta
+Allmiibo Color Studio 3.70.0-beta.8 · Öffentliche Web-Beta / Public web beta
+
+Häkchen bleiben beim Blättern erhalten. Markierte Dateien lassen sich als eigene ZIP sichern. Die Figurenansicht prüft die Gerätekennung vor der Freigabe des Formatpfads.
+File selections survive page changes. Selected files can be backed up in their own ZIP. The figure view checks the device identity before confirming format support.
 
 Deutsch
 Neues Ziel für eine SPIFFS-Erstumstellung ist DE4.6 Final / App719. Sichere Raw128 mit PREP600, vergleiche die gespeicherte ZIP vollständig mit der Quelle und simuliere die Belegung vor dem Firmwarewechsel. Das Android-Komplettpaket enthält S112 7.3.0, Z21 und App719. Die Freigabe zur Einrichtung von E: erfolgt danach separat im Assistenten. Voraussetzungen und Schritte stehen unter Anleitung → LCD auf Packed LittleFS umstellen.
