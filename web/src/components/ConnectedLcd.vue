@@ -1,7 +1,7 @@
 <template>
   <article v-if="connected && reference">
     <strong>{{ de ? 'Verbundenes LCD' : 'Connected LCD' }} · {{ reference.firmwareVersion.replace('2.22.0-', '') }} / App{{ reference.applicationCounter }}</strong>
-    <details><summary>{{ de ? 'SHA-256 der signierten Test-ZIP' : 'Signed test ZIP SHA-256' }}</summary>
+    <details><summary>{{ reference.firmwareChannel === 'normal' ? (de ? 'SHA-256 der signierten Firmware-ZIP' : 'Signed firmware ZIP SHA-256') : (de ? 'SHA-256 der signierten Test-ZIP' : 'Signed test ZIP SHA-256') }}</summary>
       <IdentifierCopy checksum :de="de" :id="reference.otaSha256" />
     </details>
   </article>

@@ -17,6 +17,9 @@ void runtime_diag_group_plan(unsigned before, unsigned after, bool early);
 void runtime_diag_group_copied(bool file, uint32_t payload);
 void runtime_diag_group_copy_snapshot(uint8_t *out, const uint8_t *selection);
 bool runtime_diag_staged_snapshot(uint8_t *out, size_t capacity);
+#ifdef BOARD_LCD
+bool runtime_diag_staged_totals_snapshot(uint8_t *out, size_t capacity);
+#endif
 #endif
 
 /* Optional LCD diagnostics. No files, addresses, payloads or persistent state. */

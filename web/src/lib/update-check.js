@@ -43,7 +43,7 @@ export function evaluateUpdateCheck({ session = {}, boot = null } = {}) {
   ]);
   const relation = compareLcdVersions(firmware, target.application.version);
   const packageEntry = releases.packages.find(entry => entry.version === firmware);
-  const preview = firmware !== target.application.version && Object.hasOwn(LCD_Z21_COUNTERS, firmware)
+  const preview = firmware !== target.application.version && (!packageEntry || packageEntry.channel === 'prerelease') && Object.hasOwn(LCD_Z21_COUNTERS, firmware)
     ? {version:firmware, counter:LCD_Z21_COUNTERS[firmware], bootloader:'Z21'}
     : relation > 0 && packageEntry?.channel === 'prerelease' && packageEntry.board === 'LCD' && packageEntry;
   const application = preview || target.application;
@@ -63,7 +63,7 @@ export function evaluateUpdateCheck({ session = {}, boot = null } = {}) {
   const identity = exact ?? profiles.find(profile => profile.sha256 === bootHash)
     ?? profiles.find(profile => profile.counter === bootCounter)
     ?? target.bootloader;
-  const bootProfile = preview || packageEntry;
+  const bootProfile = preview || packageEntry || (firmware === target.application.version ? target.application : null);
   const packageBoots = bootProfile ? profiles.filter(profile => bootProfile.bootloader.split('/').includes(profile.name)) : [];
   row('bootloader', [
     compare('bootHash', bootHash, identity.sha256),
@@ -95,7 +95,7 @@ export function updateCheckText(locale = 'de_DE', preview = null) {
   const copy = previousRelease ? { ...strings, preview: strings.previousRelease, previewProfile: strings.previousRelease,
     overall: { ...strings.overall, preview: strings.previousReleaseMatch },
     fields: { ...strings.fields, previewBootCounter: strings.fields.targetBootCounter } } : strings;
-  const version = UPDATE_TARGET.application.version, short = 'DE4.5';
+  const version = UPDATE_TARGET.application.version, short = 'DE4.6';
   const application = preview || UPDATE_TARGET.application;
   return { ...copy, target: `${german ? 'Aktuelle LCD-Ausgabe' : 'Current LCD release'} · ${short} / App${UPDATE_TARGET.application.counter} · Z21 · S112 7.3.0`,
     targets: { ...copy.targets, application: `${preview ? copy.previewProfile + ' · ' : ''}${application.version} · ${german ? 'Zähler' : 'counter'} ${application.counter}`,

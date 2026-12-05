@@ -702,6 +702,8 @@ static int lookup_paths(pfs_t *fs, const manifest_t *m,
     hashes[i] = path_hash(siblings[i].path);
   unsigned parent_bit = catalog_parent_bit(siblings[0].path);
   for (unsigned slot = 0; slot < m->count; slot++) {
+    /* The parent summary is independent of the smaller name cache. */
+    if (parent_excluded(fs, slot, m->ids[slot], parent_bit)) continue;
     catalog_t *cat = &fs->catalog[slot % CATALOG_SLOTS];
     if (cat->id != m->ids[slot]) {
       if (m->count > CATALOG_SLOTS && manifest_has(m, cat->id)) {
@@ -712,8 +714,6 @@ static int lookup_paths(pfs_t *fs, const manifest_t *m,
           return checked;
       }
     }
-    if (cat && parent_excluded(fs, slot, m->ids[slot], parent_bit))
-      continue;
     io_t io;
     io.open = false;
     uint32_t count, body;
@@ -1217,6 +1217,10 @@ static int validate_shard(pfs_t *fs, unsigned i, uint32_t *objects, uint32_t *se
   }
   return r;
 }
+static void clear_catalogs(pfs_t *fs) {
+  memset(fs->catalog, 0, sizeof(fs->catalog));
+  memset(fs->parent_catalog, 0, sizeof(fs->parent_catalog));
+}
 int pfs_mount(pfs_t *fs) {
   if (!fs)
     return LFS_ERR_INVAL;
@@ -1229,8 +1233,7 @@ int pfs_mount(pfs_t *fs) {
   int r = lfs_mount(&fs->lfs, &fs->cfg);
   if (r)
     return r;
-  memset(fs->catalog, 0, sizeof(fs->catalog));
-  memset(fs->parent_catalog, 0, sizeof(fs->parent_catalog));
+  clear_catalogs(fs);
   r = manifest_load(fs, &fs->current);
   uint32_t objects = 0, sealed_slack = 0;
   fs->slack_generation = 0;
@@ -1266,8 +1269,7 @@ int pfs_format(pfs_t *fs) {
   fs->mounted = true;
   fs->poisoned = false;
   fs->gc_state = GC_CLEAN;
-  memset(fs->catalog, 0, sizeof(fs->catalog));
-  memset(fs->parent_catalog, 0, sizeof(fs->parent_catalog));
+  clear_catalogs(fs);
   manifest_t m = {0};
   m.generation = m.next_id = m.pending = 1;
   r = publish_slack(fs, &m, 0, true, false);
@@ -1435,6 +1437,12 @@ static void rebuild_index_add(index_t *index, unsigned count, uint32_t offset,
     catalog_parent_add(built->parents, info->path);
     built->subtrees |= subtree_bits(info);
   }
+}
+__attribute__((noinline))
+static void install_catalog(pfs_t *fs, unsigned slot, const built_catalog_t *built) {
+  fs->catalog[slot % CATALOG_SLOTS] = built->index;
+  fs->parent_catalog[slot] = (parent_catalog_t){
+      built->index.id, {built->parents[0], built->parents[1]}, built->subtrees};
 }
 /* Keep the two IO caches local to rebuilding, never to planning/publication. */
 __attribute__((noinline))
@@ -1813,11 +1821,16 @@ static int build_transaction(pfs_t *fs, const change_t *c, manifest_t *m,
     unsigned sources = i < fs->current.count ? 1u : 0u;
     while (i + sources < plan.slots &&
            plan.affected[i + sources] == 2) ++sources;
+    /* Transaction owns these new IDs. Failure drops their provisional filters
+     * before another operation can reuse them. Older snapshots key by ID. */
+    built_catalog_t built;
     r = rebuild_many(fs, c, 0, id, plan.counts[i], plan.bodies[i],
-                     (int)i == plan.addslot, NULL, 0, NULL,
+                     (int)i == plan.addslot, NULL, 0, &built,
                      sources ? fs->current.ids + i : NULL, sources);
-    if (!r)
+    if (!r) {
+      install_catalog(fs, m->count, &built);
       m->ids[m->count++] = id;
+    }
   }
   return r;
 }
@@ -1879,6 +1892,7 @@ static int transact(pfs_t *fs, const change_t *c) {
 #endif
   fs->transaction = false;
   r = io_error(fs, r);
+  if (r) clear_catalogs(fs);
   /* A staged writer owns its scratch file until close/abort. */
   if (!clean_publish || r) maintain(fs);
   return r;
@@ -2429,9 +2443,7 @@ int pfs_create_small_group(pfs_t *fs, uint32_t expected, const pfs_small_item_t 
     const bool slack_known = fs->slack_generation == fs->current.generation;
     uint32_t sealed_slack = fs->sealed_slack;
     const uint32_t old_tail_slack = segment_slack(shards[0].count, shards[0].body);
-#ifdef PIXL_SAVE_PHASES
     const uint32_t old_body = shards[0].body;
-#endif
     unsigned slot = 0;
     for (unsigned i = 0; i < count; i++) {
         uint32_t size = RH + (uint32_t)strlen(items[i].path) + PFS_META_SIZE + items[i].size + 4;
@@ -2450,29 +2462,31 @@ int pfs_create_small_group(pfs_t *fs, uint32_t expected, const pfs_small_item_t 
     if (UINT32_MAX - fs->current.next_id < outputs) return LFS_ERR_NOSPC;
     lfs_ssize_t available = available_blocks(fs);
     if (available < 0) return (int)available;
-#ifdef PIXL_SAVE_PHASES
-    /* Keeping an immutable tail avoids rewriting already published records.
-     * Spend a slot only when the remaining shards can address all current
-     * free media outside the eight-block mandatory publication reserve.
-     * Reuse the same free-block snapshot as the ordinary space reservation. */
+    /* The remaining free physical blocks must stay addressable even if this
+     * group consumes a new slot. Seal at most half a flash block early. */
     const unsigned blocks_per_shard = PFS_SHARD_TARGET / PFS_BLOCK_SIZE;
-    bool early = runtime_diag_group_strategy() && shards[0].added &&
-        count >= 4 && old_body >= PFS_BLOCK_SIZE &&
-        old_slots + 2 <= PFS_MAX_SHARDS &&
-        (unsigned)available >= 2 * blocks_per_shard + 8 &&
-        (unsigned)available - 8 <= (PFS_MAX_SHARDS - old_slots) * blocks_per_shard;
-    /* Fail closed for unknown/stale revisions. The aggregate covers all
-     * sealed segments, including IDs evicted from the 32-entry index cache.
-     * Sealing the present tail must fit the whole-volume 64-KiB slack limit. */
-    if (PIXL_SLACK_BUDGET)
-        early = early && slack_known &&
-            sealed_slack + old_tail_slack <= 2 * PFS_SHARD_TARGET;
-    if (early) {
+    bool keep_tail = false;
+#ifdef PIXL_SAVE_PHASES
+    bool early = false;
+#endif
+    if (shards[0].added && count >= 4 && old_body >= PFS_BLOCK_SIZE &&
+        old_slots + 2 <= PFS_MAX_SHARDS && (unsigned)available >= 2 * blocks_per_shard + 8) {
+        const unsigned room = (PFS_MAX_SHARDS - old_slots) * blocks_per_shard;
+        keep_tail = slack_known && old_body >= 2 * PFS_BLOCK_SIZE &&
+            old_tail_slack % PFS_BLOCK_SIZE <= PFS_BLOCK_SIZE / 2 &&
+            (unsigned)available <= room - blocks_per_shard;
+#ifdef PIXL_SAVE_PHASES
+        early = runtime_diag_group_strategy() &&
+            (!PIXL_SLACK_BUDGET || (slack_known && sealed_slack + old_tail_slack <= 2 * PFS_SHARD_TARGET)) &&
+            (unsigned)available - 8 <= room;
+        keep_tail |= early;
+#endif
+    }
+    if (keep_tail) {
         uint32_t new_body = shards[0].body - old_body + shards[1].body;
         shards[1] = (bulk_shard_t){.count=count, .body=new_body, .added=count};
         first = slot = 1;
     }
-#endif
     for (unsigned i = first; i <= slot; i++) {
         const bulk_shard_t *s = &shards[i];
         needed += blocks_for(SH + s->body + s->count * IX + 4);
@@ -2515,9 +2529,7 @@ int pfs_create_small_group(pfs_t *fs, uint32_t expected, const pfs_small_item_t 
 #endif
         for (unsigned i = first; i <= slot; ++i) {
             const unsigned published_slot = m.count - 1 - (slot - i);
-            fs->catalog[published_slot % CATALOG_SLOTS] = built[i].index;
-            fs->parent_catalog[published_slot] = (parent_catalog_t){
-                built[i].index.id, {built[i].parents[0], built[i].parents[1]}, built[i].subtrees};
+            install_catalog(fs, published_slot, &built[i]);
         }
     }
     fs->transaction = false;

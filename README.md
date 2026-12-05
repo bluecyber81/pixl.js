@@ -1,6 +1,8 @@
-# Allmiibo LCD App717 · Firmwarequellen
+# Allmiibo LCD App719 · Firmwarequellen
 
-Dieses Archiv gehört zur öffentlichen LCD-Firmware `2.22.0-DE4.5` mit Anwendungszähler 717. Es enthält die 737 Einträge im Produktionsmanifest, die verwendeten Bau- und Katalogprüfskripte, den korrigierten Nordic-Header und die Lizenztexte. Die Komponenten führen ihre ursprünglichen Hinweise auch im Quellcode. In `LICENSES/firmware/` stehen die gesammelten Komponentenlizenzen einschließlich der Hinweise zu Nordic, Chameleon, amiitool, littlefs, den Schriften und den Bibliotheken. Für die verwendeten Nintendo-Figurenabbildungen gelten die Urheberhinweise in `fw/application/src/app/amiidb/view/`.
+Dieses Archiv gehört zur öffentlichen LCD-Firmware `2.22.0-DE4.6-t2` mit Anwendungszähler 719. Es enthält die 737 Einträge im Produktionsmanifest, die verwendeten Bau- und Katalogprüfskripte, den korrigierten Nordic-Header und die Lizenztexte. Die Komponenten führen ihre ursprünglichen Hinweise auch im Quellcode. In `LICENSES/firmware/` stehen die gesammelten Komponentenlizenzen einschließlich der Hinweise zu Nordic, Chameleon, amiitool, littlefs, den Schriften und den Bibliotheken. Für die verwendeten Nintendo-Figurenabbildungen gelten die Urheberhinweise in `fw/application/src/app/amiidb/view/`.
+
+Die LCD-Finalversion heißt DE4.6 Final. Die veröffentlichte, signierte Anwendung behält die am Gerät auslesbare Versionskennung `2.22.0-DE4.6-t2`. Der folgende Aufruf verwendet die ursprünglichen Parameter dieser Anwendung und ergibt die unten aufgeführte BIN-Prüfsumme.
 
 ## Neubau unter Linux oder WSL
 
@@ -9,7 +11,7 @@ Benötigt werden GNU Make, Python 3 mit `tarfile`-Datenfilter und separat bereit
 ```bash
 sha256sum --check --quiet SHA256SUMS
 python3 -B tools/build_lcd.py \
-  --mode development --version 2.22.0-DE4.5 --counter 717 \
+  --mode development --version 2.22.0-DE4.6-t2 --counter 719 \
   --backend native --sdk-archive /pfad/zum/SDK-Bauarchiv.tar.gz \
   --toolchain /pfad/zu/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi \
   --output "$PWD/Build" --jobs 8 --stack-report --min-flash-reserve 12288
@@ -21,9 +23,9 @@ Der Docker-Baupfad des beiliegenden Builders verwendet ein zuvor bereitgestellte
 
 | Ergebnis | Erwarteter Wert |
 | --- | --- |
-| SourceID | `e6d0f7a28dfaf7654da901ec8a0a77a60490619f966070d692b85772612c73a5` |
-| BIN · 360.356 Byte | `defe0e4556c3d3163207bc0d65aa7bec1c6b5225b4a9e7336fe031a989b33fc9` |
-| HEX · 1.013.703 Byte | `964287e83ac493e1c6decb95f02443bedda5a40deb67cb96a80c6a5ea375d7c8` |
-| Separates signiertes Nur-App-OTA · 265.813 Byte | `80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53` |
+| SourceID | `f3fc36c41edf56a3ae6199f887d4dad73df0dbcda701d24928a33a4b0c57e197` |
+| BIN · 360.356 Byte | `d5fbe48fea6c624659f4153bc26fe7b4b1f37c567eacac37926d02653eb0a066` |
+| HEX · 1.013.703 Byte | `1d2667ce7fd2f82c11944b9bd455d283fe6a85d90fb0a00332da5f76d3ced9e5` |
+| Separates signiertes Nur-App-OTA · 265.778 Byte | `12ff98b823ea536985a6aa91ebf2e80569e9ad4facdf040a827dc617187d76f6` |
 
 Das Skript erzeugt die unsignierte LCD-Anwendung im angegebenen leeren Ausgabeverzeichnis. Das signierte Installationspaket wird als eigener Download angeboten. `SHA256SUMS` deckt die Distributionsdateien ab. `production-inputs.json` bindet die für die SourceID verwendeten Dateien.

@@ -28,6 +28,8 @@ NVIC_BEFORE_SHA256 = "4505df359460dc12df197ab00cb523c0eb3214f379e1a0c24ae3bdc207
 NVIC_AFTER_SHA256 = "555417cf107cab5569878ee4f8b1d91e783b55dddc7e2900e204f624e107d7ef"
 ARTIFACTS = ("pixljs.bin", "pixljs.hex", "pixljs.out", "pixljs.map")
 SDK_ARCHIVE_SHA256 = "f726a4e717a0d8e00fe3de9f1e76b19a0c9646291de00097a75cda44c4bcd6d6"
+# Deterministic reconstruction from the verified SDK and micro-ecc layers of IMAGE.
+SDK_IMAGE_ARCHIVE_SHA256 = "98ad09b4f1502103073bbbdeb367ee5519ce18cb8ecf859b5cd390ff615855bd"
 GCC_SHA256 = "a3c5b9d3b1d05160462b6c86e46f3a3471db314f6406f0e6a98973524ab00da3"
 EXCLUDED_PARTS = {".git", "keys", "node_modules", "_build", "build", "__pycache__", ".venv"}
 EXCLUDED_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".p8", ".jks", ".keystore"}
@@ -193,7 +195,8 @@ def native_build(temp, export, args, version, counter, record, log):
     sdk_archive = args.sdk_archive.resolve()
     tool_bin = args.toolchain.resolve() / "bin"
     compiler = tool_bin / "arm-none-eabi-gcc"
-    if sha256(sdk_archive) != SDK_ARCHIVE_SHA256:
+    sdk_digest = sha256(sdk_archive)
+    if sdk_digest not in (SDK_ARCHIVE_SHA256, SDK_IMAGE_ARCHIVE_SHA256):
         raise ValueError("SDK archive does not match the pinned Nordic 17.1.0 build sources.")
     if sha256(compiler) != GCC_SHA256:
         raise ValueError("Compiler does not match the pinned ARM GNU 12.2.Rel1 Linux compiler.")
@@ -219,7 +222,7 @@ def native_build(temp, export, args, version, counter, record, log):
                "APP_VERSION_NUM=" + str(counter), "GNU_INSTALL_ROOT=" + str(tool_bin) + "/",
                "GNU_PREFIX=arm-none-eabi"]
     record["native_tools"] = {"compiler": compiler_version, "compiler_sha256": GCC_SHA256,
-                              "make": make_version, "sdk_archive_sha256": SDK_ARCHIVE_SHA256,
+                              "make": make_version, "sdk_archive_sha256": sdk_digest,
                               "sdk_copy_patched": True, "input_sdk_modified": False,
                               "environment_policy": "PATH/HOME/TMPDIR only; fixed locale and build variables"}
     result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, env=env, timeout=900)
@@ -289,9 +292,9 @@ def main(argv=None):
                 raise ValueError("Invalid LCD note profile")
             if selected_notes[0] == "1" and (not link_profile.exists() or selected != ["1"]):
                 raise ValueError("EN-only LCD notes require compact-link generated initializers")
+        packed_engine = check_packed_identity(root)
         subprocess.run([sys.executable, "-B", str(root / "fw/scripts/catalog_growth_report.py"), "--check"],
                        check=True, timeout=30)
-        packed_engine = check_packed_identity(root)
         if args.backend == "docker" and shutil.which("docker") is None:
             raise RuntimeError("Docker CLI is required. Install/configure it separately; this helper installs nothing.")
         # --pull never below prevents an implicit network download. Fetch this

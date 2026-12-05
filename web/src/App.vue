@@ -379,7 +379,7 @@
       <ConnectedLcd :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
       <CurrentLcdDownloads :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
       <p><a href="?workspace=extras#versions-downloads" @click.prevent="open_versions_downloads">{{ language.startsWith('de') ? 'Versionen & Downloads' : 'Versions & downloads' }}</a></p>
-        <p><a :href="'dfu/web.html?package=de4.5-lcd-app' + (connected ? currentDfuReference : '')">{{ language.startsWith('de') ? 'DE4.5 / App717 im Updater öffnen' : 'Open DE4.5 / App717 in the updater' }}</a> · <a :href="language.startsWith('de') ? 'guide/index.html#app717' : 'guide/en.html#app717'">{{ language.startsWith('de') ? 'Änderungen und Anleitung' : 'Changes and instructions' }}</a></p>
+      <p><a :href="language.startsWith('de') ? 'guide/index.html#app719' : 'guide/en.html#app719'">{{ language.startsWith('de') ? 'App719 · Gerätekennung und Anleitung' : 'App719 · device version and guide' }}</a></p>
       <details class="tool-section"><summary>{{ language.startsWith('de') ? 'Archiv / Wiederherstellung' : 'Archive / recovery' }}</summary>
         <h3>LCD DE4.4-t22 / App716 · {{ language.startsWith('de') ? 'Experimentelle Testfirmware' : 'Experimental test firmware' }}</h3>
         <p>{{ language.startsWith('de') ? 'Nur für LCD mit PackedFS, Z21 und S112 7.3.0. Das signierte Paket aktualisiert die Anwendung. Bei einem Wechsel von SPIFFS zuerst die Dateien sichern und den Migrationsassistenten verwenden.' : 'For LCD with PackedFS, Z21 and S112 7.3.0. The signed package updates the application. When migrating from SPIFFS, back up your files first and use the migration assistant.' }}</p>

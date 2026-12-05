@@ -10,13 +10,15 @@ import { lcdTest684, lcdTest684Package } from './lcd-app684-reference.mjs';
 import { lcdTest679, lcdTest679Package } from './lcd-app679-reference.mjs';
 import { lcdTest680, lcdTest680Package, lcdFinal680, lcdFinal680Package } from './lcd-app680-reference.mjs?v=3.67.1';
 
+import {connectedLcd719, lcdApp719Package} from './connected-lcd719.mjs';
+
 export function nrfDfuLink(entry) {
-    const transferPackage = [[lcdApp717Package, lcdApp717], [lcdTest716Package, lcdTest716], [lcdTest708Package, lcdTest708], [lcdFinal707Package, lcdFinal707], [lcdTest688Package, lcdTest688], [lcdTest685Package, lcdTest685], [lcdTest684Package, lcdTest684], [lcdTest683Package, lcdTest683], [lcdTest679Package, lcdTest679], [lcdFinal680Package, lcdFinal680], [lcdTest680Package, lcdTest680]]
+    const transferPackage = [[lcdApp719Package, connectedLcd719], [lcdApp717Package, lcdApp717], [lcdTest716Package, lcdTest716], [lcdTest708Package, lcdTest708], [lcdFinal707Package, lcdFinal707], [lcdTest688Package, lcdTest688], [lcdTest685Package, lcdTest685], [lcdTest684Package, lcdTest684], [lcdTest683Package, lcdTest683], [lcdTest679Package, lcdTest679], [lcdFinal680Package, lcdFinal680], [lcdTest680Package, lcdTest680]]
         .find(([item]) => entry?.id === item.id);
     if (transferPackage) {
         const [item, reference] = transferPackage;
         if (entry.channel !== item.channel || !Object.entries(item).every(([key, value]) => entry[key] === value)) return null;
-        const file = [lcdApp717Package,lcdTest716Package].includes(item) ? 'https://bluecyber81.github.io/pixl.js/firmware/' + item.file : 'https://github.com/bluecyber81/pixl.js/releases/download/' + reference.releaseTag + '/' + item.file;
+        const file = [lcdApp719Package,lcdApp717Package,lcdTest716Package].includes(item) ? 'https://bluecyber81.github.io/pixl.js/firmware/' + item.file : 'https://github.com/bluecyber81/pixl.js/releases/download/' + reference.releaseTag + '/' + item.file;
         return 'https://www.nordicsemi.com/dfu/?' + new URLSearchParams({file});
     }
     if (entry?.board === 'OLED') {

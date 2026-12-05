@@ -172,10 +172,16 @@ void runtime_diag_wire_suspend(void) { vfs_operation.active = false; }
 #ifdef PIXL_SAVE_PHASES
 /* Early shard allocation is experimental and opted into for one connection. */
 static bool group_optimized;
+#ifdef BOARD_LCD
+static uint32_t staged_totals[13];
+#endif
 #endif
 void runtime_diag_wire_disconnect(void) {
 #ifdef PIXL_SAVE_PHASES
     group_optimized = false;
+#ifdef BOARD_LCD
+    memset(staged_totals, 0, sizeof(staged_totals));
+#endif
 #endif
     vfs_operation.active = false;
     increment32(&vfs_operation.session);
@@ -327,7 +333,11 @@ void runtime_diag_mount_read(uint32_t bytes, bool success) {
     else mount_add(&mount_state.errors, 1);
 }
 static void put16(uint8_t *out, uint16_t value) {
+#if defined(BOARD_LCD) && defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    __builtin_memcpy(out, &value, sizeof(value));
+#else
     out[0] = (uint8_t)value; out[1] = (uint8_t)(value >> 8);
+#endif
 }
 static void put32(uint8_t *out, uint32_t value) {
 #if defined(BOARD_LCD) && defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
@@ -386,16 +396,49 @@ _Static_assert(sizeof(staged_sample_t) == 32, "PXSG record wire size");
 static staged_sample_t staged_samples[2];
 static uint32_t staged_sequence;
 
+#ifdef BOARD_LCD
+static __attribute__((noinline,noclone)) void staged_add(unsigned i, uint32_t add) {
+    uint32_t previous = staged_totals[i], next = previous + add;
+    staged_totals[i] = next < previous ? UINT32_MAX : next;
+}
+
+bool runtime_diag_staged_totals_snapshot(uint8_t *out, size_t capacity) {
+    /* Fixed 68-byte LE frame, only on the cooperative filesystem worker. */
+    if (!out || capacity < 68) return false;
+    memcpy(out, "PXGT\x01\x44\0\0", 8);
+    put32(out + 8, APP_TIMER_CLOCK_FREQ / (APP_TIMER_CONFIG_RTC_FREQUENCY + 1u));
+    put32(out + 12, vfs_operation.session);
+    memcpy(out + 16, staged_totals, sizeof(staged_totals));
+    return true;
+}
+#endif
+
 void runtime_diag_staged_finish(unsigned members) {
     staged_sample_t *sample = &staged_samples[staged_sequence & 1u];
     sample->members = members;
-    sample->total = app_timer_cnt_diff_compute(app_timer_cnt_get(), save_stamp[0]);
+    const uint32_t finished = app_timer_cnt_get();
+    sample->total = app_timer_cnt_diff_compute(finished, save_stamp[0]);
     sample->preflight = app_timer_cnt_diff_compute(save_stamp[1], save_stamp[0]);
     sample->plan = app_timer_cnt_diff_compute(save_stamp[4], save_stamp[1]);
     sample->rebuild = app_timer_cnt_diff_compute(save_stamp[2], save_stamp[4]);
     sample->publish = app_timer_cnt_diff_compute(save_stamp[3], save_stamp[2]);
     sample->shard_sync = sync_work[0];
     sample->manifest_sync = sync_work[1];
+#ifdef BOARD_LCD
+    /* Capture only successful groups. Reuse its wire-order sample; the
+     * independent detail ring and its sequence remain unchanged. */
+    _Static_assert(offsetof(staged_sample_t, manifest_sync) == 28, "PXGT sample layout");
+    for (unsigned i = 0; i < 8; ++i) {
+        uint32_t word;
+        __builtin_memcpy(&word, (const uint8_t *)sample + i * 4, sizeof(word));
+        staged_add(1 + i, word);
+    }
+    staged_add(0, 1);
+    staged_add(9, app_timer_cnt_diff_compute(finished, save_stamp[3]));
+    staged_add(10, copy_work.records);
+    staged_add(11, copy_work.files);
+    staged_add(12, copy_work.payload);
+#endif
     copy_ring[staged_sequence & 1u] = copy_work;
     staged_sequence++;
 }
@@ -442,8 +485,13 @@ bool runtime_diag_startup_snapshot(uint8_t *out, size_t capacity, bool detail) {
     CRITICAL_REGION_ENTER();
     out[6] = startup_state.phases;
     /* Empty requests keep the original six markers and reserved byte. */
+#if defined(BOARD_LCD) && defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    _Static_assert(sizeof(startup_state.elapsed_ms) == 24, "PXST startup layout");
+    __builtin_memcpy(out + 8, startup_state.elapsed_ms, sizeof(startup_state.elapsed_ms));
+#else
     for (unsigned phase = 0; phase < STARTUP_PHASE_COUNT; ++phase)
         put32(out + 8 + 4 * phase, startup_state.elapsed_ms[phase]);
+#endif
     CRITICAL_REGION_EXIT();
     return true;
 }
@@ -454,6 +502,10 @@ bool runtime_diag_startup_mount_snapshot(uint8_t *out, size_t capacity) {
     out[5] = STARTUP_MOUNT_DIAG_SIZE;
     memset(out + 40, 0, 40);
     if (!(mount_state.flags & 1u) || (mount_state.flags & MOUNT_RECORDING)) return true;
+#if defined(BOARD_LCD) && defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    _Static_assert(offsetof(__typeof__(mount_state), slots) == 40, "PXST mount layout");
+    __builtin_memcpy(out + 40, &mount_state, 40);
+#else
     put32(out + 40, mount_state.flags);
     put32(out + 44, (uint32_t)mount_state.result);
     put32(out + 48, mount_state.configure_ms);
@@ -464,6 +516,7 @@ bool runtime_diag_startup_mount_snapshot(uint8_t *out, size_t capacity) {
     put32(out + 68, mount_state.misses);
     put32(out + 72, mount_state.bypass);
     put32(out + 76, mount_state.errors);
+#endif
     return true;
 }
 bool runtime_diag_startup_cache_snapshot(uint8_t *out, size_t capacity) {
@@ -486,9 +539,14 @@ bool runtime_diag_startup_profile_snapshot(uint8_t *out, size_t capacity) {
     put32(out + 84, 4u | ((mount_profile.flags & 1u) ? mount_profile.flags & 3u : 0u));
     put32(out + 88, APP_TIMER_CLOCK_FREQ / (APP_TIMER_CONFIG_RTC_FREQUENCY + 1u));
     if (!(mount_profile.flags & 1u)) return true;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    _Static_assert(offsetof(__typeof__(mount_profile), flags) == 20, "PXST profile layout");
+    __builtin_memcpy(out + 92, &mount_profile, 20);
+#else
     for (unsigned i = 0; i < MOUNT_PROFILE_COUNT; i++)
         put32(out + 92 + 4u*i, mount_profile.ticks[i]);
     put32(out + 108, mount_profile.read_calls);
+#endif
     return true;
 }
 #endif
@@ -505,10 +563,15 @@ static bool power_snapshot(uint8_t *out, size_t capacity, bool extended) {
     put16(out + 12, power_state.voltage_mv);
     put16(out + 14, power_state.sleep_seconds);
     if (extended) {
+#if defined(BOARD_LCD) && defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+        _Static_assert(offsetof(__typeof__(power_sampling), raw_mv) == 12, "PXPD sampling layout");
+        __builtin_memcpy(out + 16, &power_sampling, 14);
+#else
         put32(out + 16, power_sampling.attempts);
         put32(out + 20, power_sampling.skips);
         put32(out + 24, power_sampling.failures);
         put16(out + 28, power_sampling.raw_mv);
+#endif
     }
     CRITICAL_REGION_EXIT();
     return true;
@@ -532,11 +595,16 @@ bool runtime_diag_vfs_operation_snapshot(uint8_t *out, size_t capacity) {
              (vfs_operation.failed_operation ? 4u : 0u) |
              (vfs_operation.session == UINT32_MAX || vfs_operation.operation == UINT32_MAX ? 8u : 0u);
     out[7] = vfs_operation.command;
+#if defined(BOARD_LCD) && defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    _Static_assert(offsetof(__typeof__(vfs_operation), failed_chunk) == 22, "PXVO state layout");
+    __builtin_memcpy(out + 8, &vfs_operation, 20);
+#else
     put32(out + 8, vfs_operation.session);
     put32(out + 12, vfs_operation.operation);
     put32(out + 16, vfs_operation.failed_session);
     put32(out + 20, vfs_operation.failed_operation);
     put32(out + 24, (uint32_t)vfs_operation.error);
+#endif
     put16(out + 28, vfs_operation.failed_chunk);
     out[30] = vfs_operation.failed_command;
     CRITICAL_REGION_EXIT();
@@ -561,10 +629,15 @@ bool runtime_diag_snapshot(uint8_t *out, size_t capacity) {
     out[7] = saved.cause;
     out[8] = saved.hci_reason;
     out[9] = saved.vfs_command;
+#if defined(BOARD_LCD) && defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    _Static_assert(offsetof(runtime_diag_state_t, cause) == 8, "PXDG counters layout");
+    __builtin_memcpy(out + 12, &saved, 8);
+#else
     put16(out + 12, saved.disconnects);
     put16(out + 14, saved.overflows);
     put16(out + 16, saved.timeouts);
     put16(out + 18, saved.allocation_failures);
+#endif
     put32(out + 20, (uint32_t)saved.vfs_error);
     put32(out + 24, memory.free_size);
     put32(out + 28, saved.samples ? saved.minimum_free : UINT32_MAX);

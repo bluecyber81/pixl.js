@@ -255,6 +255,9 @@ static void df_proto_handler_info_startup_diagnostic(df_event_t *evt) {
 #ifdef PIXL_SAVE_PHASES
                 case 5: ready = runtime_diag_save_snapshot(out.data, sizeof(out.data)); break;
                 case 6: ready = runtime_diag_staged_snapshot(out.data, sizeof(out.data)); break;
+#ifdef BOARD_LCD
+                case 7: ready = runtime_diag_staged_totals_snapshot(out.data, sizeof(out.data)); break;
+#endif
 #endif
 #if defined(PIXL_TEST_DIAGNOSTICS) || (defined(BOARD_LCD) && defined(PIXL_MOUNT_PROFILE_DIAGNOSTICS))
                 case 4: ready = runtime_diag_startup_profile_snapshot(out.data, sizeof(out.data)); break;

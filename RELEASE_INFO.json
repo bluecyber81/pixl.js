@@ -1,14 +1,18 @@
 {
   "schema": 1,
   "board": "LCD",
-  "version": "2.22.0-DE4.5",
-  "counter": 717,
+  "version": "2.22.0-DE4.6-t2",
+  "counter": 719,
   "firmware_channel": "normal",
-  "hardware_acceptance": "pending",
-  "firmware_source_id": "e6d0f7a28dfaf7654da901ec8a0a77a60490619f966070d692b85772612c73a5",
+  "release_label": "DE4.6 Final",
+  "hardware_acceptance": "installed-settings-and-upload-readback-on-one-lcd",
+  "firmware_source_id": "f3fc36c41edf56a3ae6199f887d4dad73df0dbcda701d24928a33a4b0c57e197",
+  "production_source_id_sha256": "f3fc36c41edf56a3ae6199f887d4dad73df0dbcda701d24928a33a4b0c57e197",
   "production_input_files": 737,
   "application_bytes": 360356,
-  "application_sha256": "defe0e4556c3d3163207bc0d65aa7bec1c6b5225b4a9e7336fe031a989b33fc9",
-  "hex_sha256": "964287e83ac493e1c6decb95f02443bedda5a40deb67cb96a80c6a5ea375d7c8",
-  "ota_sha256": "80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53"
+  "application_sha256": "d5fbe48fea6c624659f4153bc26fe7b4b1f37c567eacac37926d02653eb0a066",
+  "version_header_sha256": "a0a9dcca7078b2e36efb5079323fc7f55017f97ae529bac0e5e660db4cf4c63c",
+  "hex_sha256": "1d2667ce7fd2f82c11944b9bd455d283fe6a85d90fb0a00332da5f76d3ced9e5",
+  "ota_sha256": "12ff98b823ea536985a6aa91ebf2e80569e9ad4facdf040a827dc617187d76f6",
+  "ota_bytes": 265778
 }

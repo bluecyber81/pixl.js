@@ -5,8 +5,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.3/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
+const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.4/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
 const { nrfDfuLink } = await import('../public/dfu/nrf-dfu-link.mjs')
+const { connectedLcd719, lcdApp719Package } = await import('../public/dfu/connected-lcd719.mjs')
 const { lcdApp717Package, lcdApp717 } = await import('../public/dfu/lcd-app717-reference.mjs')
 const { lcdTest716Package } = await import('../public/dfu/lcd-app716-reference.mjs')
 const { lcdPreviewPackage669, lcdPreviewPackage670 } = await import('../public/dfu/lcd-private-reference.mjs')
@@ -22,28 +23,50 @@ assert.ok(identity.status === 'compiled' && identity.basePath === base && manife
 assert.ok(manifest.sourceDistribution === 'public-beta' && manifest.channel === 'prerelease' && identity.buildLabel === 'Color Studio · Öffentliche Beta')
 assert.deepEqual(manifest.webBuildIdentity, identity)
 assert.ok(!Object.keys(manifest).some(key => key.startsWith('private')))
-assert.equal(manifest.firmware.counter, 717)
-assert.equal(manifest.firmware.version, '2.22.0-DE4.5')
-assert.equal(manifest.firmware.sha256, '80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53')
-assert.equal(manifest.firmware.sourceId, lcdApp717.sourceId)
-assert.equal(manifest.firmware.hardwareAcceptance, 'pending')
+assert.equal(manifest.currentLcdRelease.counter,719)
+assert.equal(manifest.currentLcdRelease.version,'2.22.0-DE4.6-t2')
+assert.equal(manifest.currentLcdRelease.channel,'stable')
+assert.equal(manifest.currentLcdRelease.downloadAvailable,true)
+assert.equal(manifest.currentLcdRelease.signedOtaSha256,'12ff98b823ea536985a6aa91ebf2e80569e9ad4facdf040a827dc617187d76f6')
+assert.equal(manifest.currentLcdRelease.applicationBinSha256,'d5fbe48fea6c624659f4153bc26fe7b4b1f37c567eacac37926d02653eb0a066')
+assert.equal(manifest.firmware.downloadRole,'current-public-release')
+assert.equal(manifest.firmware.sourceUrl,connectedLcd719.publicSourceUrl)
+assert.equal(manifest.currentLcdRelease.path,manifest.firmware.path)
+assert.equal(manifest.currentLcdRelease.bytes,manifest.firmware.bytes)
+assert.equal(manifest.firmware.counter, 719)
+assert.equal(manifest.firmware.version, '2.22.0-DE4.6-t2')
+assert.equal(manifest.firmware.sha256, connectedLcd719.otaSha256)
+assert.equal(manifest.firmware.sourceId, connectedLcd719.sourceId)
+assert.equal(manifest.firmware.hardwareAcceptance, 'installed-settings-and-upload-readback-on-one-lcd')
 for (const key of ['sourceRepository','sourceBaseCommit','sourceCommit','localSourceCommit']) assert.ok(!(key in lcdApp717))
 const catalog = JSON.parse(read('firmware/releases.json'))
 const context = vm.createContext({})
 for (const name of ['validation-error.js','bundled-packages.js']) vm.runInContext(read('dfu/'+name).toString(), context)
 const verifier = context.AllmiiboBundledPackages
-assert.equal(verifier.validateCatalog(catalog).packages[0].id, lcdApp717Package.id)
+assert.equal(verifier.validateCatalog(catalog).packages[0].id, lcdApp719Package.id)
+// Match the normal DFU page: the displayed catalogue includes the eight archived LCD choices.
+vm.runInContext(read('firmware/releases.js').toString(),context)
+const {lcdPreviewPackages} = await import(new URL('../' + folder + '/dfu/lcd-private-reference.mjs',import.meta.url))
+const shippedCatalog = context.AllmiiboFirmwareReleases
+assert.equal(JSON.stringify(shippedCatalog), JSON.stringify(catalog))
+const combined = {...shippedCatalog,packages:[...shippedCatalog.packages,...lcdPreviewPackages]}
+assert.equal(combined.packages.length,42)
+assert.equal(new Set(combined.packages.map(row=>row.id)).size,42)
+const runtimeCatalog=verifier.validateCatalog(combined)
+assert.equal(runtimeCatalog.packages[0].id,'de4.6-lcd-app')
+assert.throws(()=>verifier.validateCatalog({...combined,packages:[...combined.packages,combined.packages[0]]}))
 const changed = structuredClone(catalog)
 changed.packages[0].sha256 = '0'.repeat(64)
 assert.throws(() => verifier.validateCatalog(changed))
-const sample = {archiveSha256:lcdApp717.otaSha256,archiveBytes:lcdApp717.otaBytes,image:{target:{counter:717,hardware:52,softDevices:[0x0126]}}}
-assert.equal(verifier.validatePackage(sample,'LCD',catalog,[lcdApp717]).privatePreview,false)
-assert.throws(() => verifier.validatePackage(sample,'OLED',catalog,[lcdApp717]))
-assert.deepEqual(catalog.packages[0], lcdApp717Package)
+const sample = {archiveSha256:connectedLcd719.otaSha256,archiveBytes:connectedLcd719.otaBytes,image:{target:{counter:719,hardware:52,softDevices:[0x0126]}}}
+assert.equal(verifier.validatePackage(sample,'LCD',catalog,[connectedLcd719]).privatePreview,false)
+assert.throws(() => verifier.validatePackage(sample,'OLED',catalog,[connectedLcd719]))
+assert.deepEqual(catalog.packages[0], lcdApp719Package)
 assert.ok(catalog.packages.some(item => item.board === 'OLED'))
 assert.ok(manifest.optionalLcdFirmware.some(item=>item.counter===707))
 for (const language of ['index','en']) {
   const guide = read('guide/' + language + '.html').toString()
+  assert.ok(guide.includes('DE4.6 Final / App719') && guide.includes('id="app719"') && guide.includes('?package=de4.6-lcd-app') && guide.includes('Allmiibo_LCD_App719_Quellcode.zip'))
   assert.ok(guide.includes('id="app717"') && guide.includes('?package=de4.5-lcd-app') && guide.includes('Allmiibo_LCD_App717_Quellcode.zip'))
 }
 for (const item of catalog.packages) {
@@ -57,15 +80,16 @@ assert.ok(manifest.testLcdFirmware.sourceUrl.endsWith('/Allmiibo_LCD_App716_Quel
 assert.ok(manifest.optionalLcdFirmware.some(item=>item.counter===708))
 for (const name of ['firmware/Allmiibo_LCD_DE4_6_t1_App718_NUR_APP_TEST.zip', 'dfu/lcd-app718-reference.mjs', 'sources/LCD_DE4_6_t1_App718_Simulatorquellen.zip', 'lfs-capacity-app718.wasm']) assert.equal(existsSync(path.join(output,name)), false)
 assert.ok(!catalog.packages.some(item => item.counter === 718))
+assert.ok(!readdirSync(path.join(output,'firmware')).some(name=>/App718[^/]*\.zip/i.test(name)))
 const firmware = [manifest.firmware, ...manifest.optionalLcdFirmware]
 for (const item of firmware) {
-  assert.ok((item.counter <= 708 || [716,717].includes(item.counter)) && item.path.startsWith('firmware/'))
+  assert.ok((item.counter <= 708 || [716,717,719].includes(item.counter)) && item.path.startsWith('firmware/'))
   const image = read(item.path)
   assert.equal(image.length, item.bytes)
   assert.equal(digest(image), item.sha256)
 }
 assert.ok(!readdirSync(path.join(output,'firmware')).some(name => /App(?:709|71[0-5])_/i.test(name)))
-for (const item of [lcdApp717Package, lcdTest716Package, lcdPreviewPackage669, lcdPreviewPackage670]) {
+for (const item of [lcdApp719Package, lcdApp717Package, lcdTest716Package, lcdPreviewPackage669, lcdPreviewPackage670]) {
   const local = read('firmware/' + item.file)
   assert.equal(local.length, item.bytes)
   assert.equal(digest(local), item.sha256)

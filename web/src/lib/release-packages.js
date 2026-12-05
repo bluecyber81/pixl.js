@@ -1,3 +1,4 @@
+import {lcdApp719Package} from '../../public/dfu/connected-lcd719.mjs';
 import {lcdApp717Package} from '../../public/dfu/lcd-app717-reference.mjs';
 import {lcdTest716Package} from '../../public/dfu/lcd-app716-reference.mjs';
 import {lcdTest708, lcdTest708Package} from '../../public/dfu/lcd-app708-reference.mjs';
@@ -67,7 +68,7 @@ export function packagePresentation(entry, session = {}, boot = null) {
   else if (samePackage(lcdTest680Package)) downloadUrl = 'https://github.com/bluecyber81/pixl.js/releases/download/' + lcdTest680.releaseTag + '/' + entry.file;
   else if (samePackage(lcdTest679Package)) downloadUrl = 'https://github.com/bluecyber81/pixl.js/releases/download/' + lcdTest679.releaseTag + '/' + entry.file;
   else if (previous) downloadUrl = 'https://github.com/bluecyber81/pixl.js/raw/' + previous[1] + '/fw/releases/' + entry.file;
-  return {newer:Boolean(newer),profileMismatch,installed,releaseNotesUrl:samePackage(lcdApp717Package) ? deploymentPath('guide/index.html') + '#app717' : samePackage(lcdTest716Package) ? deploymentPath('guide/index.html') + '#app716' : samePackage(lcdTest690Package) ? deploymentPath('guide/APP690.txt') : ['de3.98-lcd-app', 'de3.99-lcd-app', 'de3.100-lcd-app', 'de3.101-lcd-app', 'de3.102-lcd-app', 'de4.1-lcd-app'].includes(entry.id) ? deploymentPath('guide/index.html') + '#lcd-' + entry.id.split('-')[0].replace('.', '') : entry.id === 'de3.86-lcd-test1-app'
+  return {newer:Boolean(newer),profileMismatch,installed,releaseNotesUrl:samePackage(lcdApp719Package) ? deploymentPath('guide/index.html') + '#app719' : samePackage(lcdApp717Package) ? deploymentPath('guide/index.html') + '#app717' : samePackage(lcdTest716Package) ? deploymentPath('guide/index.html') + '#app716' : samePackage(lcdTest690Package) ? deploymentPath('guide/APP690.txt') : ['de3.98-lcd-app', 'de3.99-lcd-app', 'de3.100-lcd-app', 'de3.101-lcd-app', 'de3.102-lcd-app', 'de4.1-lcd-app'].includes(entry.id) ? deploymentPath('guide/index.html') + '#lcd-' + entry.id.split('-')[0].replace('.', '') : entry.id === 'de3.86-lcd-test1-app'
     ? deploymentPath('guide/LCD-' + entry.version.split('-')[1] + '.txt') : 'https://github.com/bluecyber81/pixl.js/releases/tag/' + releaseTag,
     downloadUrl,dfuUrl:deploymentPath('dfu/web.html') + '?' + new URLSearchParams({ package: entry.id }) + (session?.dfuReference || '')};
 }
@@ -99,8 +100,8 @@ export function currentLcdDownloads(entry, session, boot) {
 export function firmwarePackageText(locale='de_DE') {
   return String(locale).startsWith('de')?{
     systemGuide:'Android-Komplettpaket mit Z21 und Anleitung',
-    source:'Quellcode der LCD-Firmware DE4.5 / App717',title:'Mitgelieferte Firmware',empty:'Kein mitgeliefertes Paket in diesem Dateimanager.',
-    scope:'Anwendungsupdate für unser Allmiibo LCD mit Packed LittleFS (PFS1) und S112 7.3.0. Die normale DE4.5 / App717 setzt Z21 voraus. Ein bestehendes PFS1-Dateisystem benötigt dafür keine erneute Speicherumstellung.',
+    source:'Archiv · Quellcode der früheren LCD-Firmware DE4.5 / App717',title:'Mitgelieferte Firmware',empty:'Kein mitgeliefertes Paket in diesem Dateimanager.',
+    scope:'Anwendungsupdate für unser Allmiibo LCD mit Packed LittleFS (PFS1) und S112 7.3.0. Die finale LCD-Firmware ist DE4.6 / App719. Das öffentliche App719-Anwendungsupdate setzt Z21 voraus. Ein bestehendes PFS1-Dateisystem benötigt dafür keine erneute Speicherumstellung.',
     unread:'Speicherprofil und Displayvariante werden hier nicht ausgelesen. Die Paketliste bestätigt keine Gerätekompatibilität.',
     limits:'Der Browser prüft die Paket-Prüfsumme und vergleicht den App-Zähler mit einer aktuellen Gerätediagnose. Z15, Z17 und Z19 prüfen die Signatur und können auch eine ältere, gültig signierte Anwendung installieren. Bootloader-Pakete haben einen eigenen Versionszähler.',
     download:'ZIP herunterladen',dfu:'Dieses Paket im Updater öffnen',
@@ -111,8 +112,8 @@ export function firmwarePackageText(locale='de_DE') {
     hash:'Paket-Prüfsumme',counter:'Zähler',details:'Paketdetails',local:'Lokale Paketliste – keine Online-Updatesuche.'
   }:{
     systemGuide:'Full Android package with Z21 and instructions',
-    source:'Source code for LCD firmware DE4.5 / App717',title:'Bundled firmware',empty:'This file manager contains no bundled package.',
-    scope:'Application update for our Allmiibo LCD with Packed LittleFS (PFS1) and S112 7.3.0. Normal DE4.5 / App717 requires Z21. An existing PFS1 filesystem does not need another storage migration for this update.',
+    source:'Archive · source code for the previous DE4.5 / App717 LCD firmware',title:'Bundled firmware',empty:'This file manager contains no bundled package.',
+    scope:'Application update for our Allmiibo LCD with Packed LittleFS (PFS1) and S112 7.3.0. The final LCD firmware is DE4.6 / App719. The public App719 application update requires Z21. An existing PFS1 filesystem does not need another storage migration for this update.',
     unread:'Storage profile and display variant are not read here. This package list does not confirm device compatibility.',
     limits:'The browser verifies the package checksum and compares the application counter when a recent device reading is available. Z15, Z17 and Z19 check the signature and can install an older, validly signed application. Bootloader packages have a separate version counter.',
     download:'Download ZIP',dfu:'Open this package in the updater',
