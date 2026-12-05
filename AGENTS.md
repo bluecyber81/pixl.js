@@ -29,9 +29,39 @@ BLE protocols documented in `docs/en/05+1-ble_protocol.md` (file transfer), `doc
 
 ## Firmware build
 
-Requires nRF52 SDK via env var `NRF52_SDK_ROOT` (Makefile: `SDK_ROOT := $(NRF52_SDK_ROOT)`); nothing builds without it. Easiest path is the preconfigured Docker image `solosky/nrf52-sdk:latest` (`fw/docker/Dockerfile`).
+Requires nRF52 SDK via env var `NRF52_SDK_ROOT` (Makefile: `SDK_ROOT := $(NRF52_SDK_ROOT)`). Easiest stock path: Docker image `solosky/nrf52-sdk:latest` (`fw/docker/Dockerfile`).
 
-**On ARM/aarch64 hosts, build via GitHub Actions instead of Docker.** The `solosky/nrf52-sdk` image is x86-64 only, so Docker runs it under qemu emulation — a full `make all` takes 30+ minutes and `make clean` rebuilds are worse. Push to the repo and let CI build:
+**Native arm64 builds work on this host — no Docker/qemu.** Use locally; CI stays canonical for public releases. From `fw/`:
+
+```bash
+SDK=/tmp/opencode/sdk/nRF5_SDK_17.1.0_ddde560
+V=<release tag, e.g. v2.27.12>   # pass explicitly (HEAD is not an exact tag; default → main_<sha>)
+OPT='-Os -ffunction-sections -fdata-sections -fno-unwind-tables -fno-asynchronous-unwind-tables'
+LDFLAGS="$OPT -mthumb -mabi=aapcs -L$SDK/modules/nrfx/mdk -T../ld/application.ld -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=fpv4-sp-d16 -Wl,--gc-sections --specs=nano.specs"
+# app-only compile check: exit 0 + _build/pixljs.hex = success; LCD adds OUTPUT_DIRECTORY=../_build_lcd
+env NRF52_SDK_ROOT=$SDK make app BOARD=OLED RELEASE=1 APP_VERSION=$V -j5 PASS_LINKER_INPUT_VIA_FILE=0 OPT="$OPT" LDFLAGS="$LDFLAGS"
+```
+
+Full release build — three targets per board, in order; **never `make all -j5`** (ota races `pixljs.hex`):
+
+```bash
+for B in OLED LCD; do
+  OUT=""; [ "$B" = LCD ] && OUT="OUTPUT_DIRECTORY=../_build_lcd"
+  env NRF52_SDK_ROOT=$SDK make bl  BOARD=$B RELEASE=1 APP_VERSION=$V -j5 $OUT PASS_LINKER_INPUT_VIA_FILE=0 OPT="$OPT"
+  env NRF52_SDK_ROOT=$SDK make app BOARD=$B RELEASE=1 APP_VERSION=$V -j5 $OUT PASS_LINKER_INPUT_VIA_FILE=0 OPT="$OPT" LDFLAGS="$LDFLAGS"
+  env NRF52_SDK_ROOT=$SDK make ota BOARD=$B RELEASE=1 APP_VERSION=$V -j5 $OUT PASS_LINKER_INPUT_VIA_FILE=0
+done
+```
+
+Outputs: `_build/pixljs_all.hex`, `_build/pixljs_ota_$V-OLED.zip`, same under `_build_lcd` for LCD.
+
+Native env prerequisites (all in `/tmp/opencode`): SDK extracted at path above (`components/toolchain/gcc/Makefile.posix` → `/usr/bin/`, native arm64 GCC 13.2.1; `GNU_VERSION ?= 9.3.1` is just a label); micro-ecc object from GCC 9 at `/tmp/opencode/toolchain9/bin` with `uECC_OPTIMIZATION_LEVEL=0` (bootloader fits FLASH; GCC 9 can't build firmware itself — C99 label bug in `ntag_emu_v2.c`); `/tmp/opencode/bin/nrfutil` (pc-nrfutil 6.1.7 — system nrfutil v8 lacks `pkg`/`settings`) and `/tmp/opencode/bin/mergehex` on PATH; `fw/bootloader/priv.pem` present. Zips contain `manifest.json`, `.bin`, signed `.dat`.
+
+- `PASS_LINKER_INPUT_VIA_FILE=0` mandatory with `-j5` (SDK `dump.mk` writes make banners into linker input); `-fno-unwind-tables` + dropping `-u _printf_float` needed to fit FLASH — local artifacts valid but not byte-identical to CI (no float formatting in NRF_LOG).
+- Stale root-owned `.d` files from Docker era break builds: `sudo rm -rf fw/_build fw/_build_lcd` (`make clean` alone insufficient).
+- If `/tmp/opencode` is wiped: re-extract SDK from `/home/user/pixl/nrf5_sdk_17.1.0_ddde560.zip`, rebuild micro-ecc object, recreate the two shims.
+
+CI (canonical public-release path):
 
 ```
 gh workflow run pixl.js-fw.yml --ref main    # manual build of main
@@ -39,7 +69,7 @@ gh run watch                                 # then fetch artifacts:
 gh run download <run-id> -n pixljs_fw_OLED -D out/
 ```
 
-Pushes to `develop`/tags and PRs to `develop` also trigger the workflow automatically; a `main` push does not, so use `workflow_dispatch` after committing to `main`. Local Docker builds are fine on x86-64 machines (also pass `git config --global --add safe.directory "*"` inside the container — the mounted repo trips git's ownership check).
+Pushes to `develop`/tags and PRs to `develop` also trigger it; a `main` push does not, so use `workflow_dispatch` after committing to `main`. Publishing a release on the fork triggers CI, which uploads six zips and overwrites the release body — apply custom notes AFTER CI finishes. If Actions is disabled on the fork, **ask the user to re-enable it**, never work around by uploading local artifacts. On x86-64 Docker is fine (pass `git config --global --add safe.directory "*"` inside container — mounted repo trips git ownership check).
 
 ```
 git submodule update --init --recursive   # required: fw/components/* are submodules
