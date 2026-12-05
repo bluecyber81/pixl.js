@@ -26,3 +26,4 @@
 /test/app708-mobile/app/sw.js -text
 /test/app708-mobile/loader.mjs -text
 /test/app708-mobile/importer.html -text
+/downloads/web3.70.0-beta.1/** -text
