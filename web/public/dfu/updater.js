@@ -9,7 +9,9 @@
             Object.assign(this, { Package, createDfu, validatePackage, onStatus, onProgress, onState, onPhase });
             this.package = null; this.busy = false; this.loading = false; this.sequence = 0; this.lastResult = null;
         }
-        state() { this.onState({ busy: this.busy, loading: this.loading, ready: !!this.package && !this.loading && !this.busy, target: this.package?.image?.target, previewVersion: this.package?.previewVersion }); }
+        state() { this.onState({ busy: this.busy, loading: this.loading, ready: !!this.package && !this.loading && !this.busy,
+            target: this.package?.image?.target, archiveSha256: this.package?.archiveSha256, archiveBytes: this.package?.archiveBytes,
+            previewVersion: this.package?.previewVersion }); }
         async setPackage(file) {
             if (this.busy) return false;
             const sequence = ++this.sequence;
@@ -40,7 +42,18 @@
                 this.onStatus('DFU-Gerät auswählen …', 'Select a DFU device …');
                 // Keep this call before the first await: Web Bluetooth needs
                 // the user's click, not an asynchronous follow-up invocation.
-                const device = await dfu.requestDevice(false);
+                let device;
+                try {
+                    device = await dfu.requestDevice(false);
+                } catch (error) {
+                    if (error?.name === 'SecurityError' || error?.name === 'NotAllowedError') throw new DfuValidationError(
+                        'Der Browser hat die Bluetooth-Geräteauswahl gesperrt. Öffne die Seite direkt im Browser und prüfe die Bluetooth-Freigabe. Auf Android benötigt der Browser ggf. die Berechtigung „Geräte in der Nähe“. Versuche es danach erneut.',
+                        'The browser blocked Bluetooth device selection. Open the page directly in the browser and check its Bluetooth permission. On Android, the browser may need the Nearby devices permission. Then try again.');
+                    if (error?.name === 'NotFoundError') throw new DfuValidationError(
+                        'Kein DFU-Gerät ausgewählt. Öffne am Allmiibo das Firmware-Update, aktiviere Bluetooth und wähle beim nächsten Versuch „pixl dfu“.',
+                        'No DFU device was selected. Open Firmware update on the device, turn on Bluetooth and select “pixl dfu” when you try again.');
+                    throw error;
+                }
                 if (!device) throw new DfuValidationError('Kein DFU-Gerät ausgewählt.', 'No DFU device selected.');
                 const image = await selected.getAppImage();
                 if (!image?.initData?.byteLength || !image?.imageData?.byteLength) throw new DfuValidationError('Keine vollständige Anwendung im Paket.', 'The package contains no complete application.');

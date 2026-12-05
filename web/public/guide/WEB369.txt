@@ -1,25 +1,25 @@
-Allmiibo Color Studio 3.70.0-beta.8 · Öffentliche Web-Beta / Public web beta
+Allmiibo Color Studio 3.70.0-beta.8.1 · Öffentliche Web-Beta / Public web beta
 
 Häkchen bleiben beim Blättern erhalten. Markierte Dateien lassen sich als eigene ZIP sichern. Die Figurenansicht prüft die Gerätekennung vor der Freigabe des Formatpfads.
 File selections survive page changes. Selected files can be backed up in their own ZIP. The figure view checks the device identity before confirming format support.
 
 Deutsch
 Unter Übertragen kannst du zwei lokal gespeicherte Messläufe vergleichen. Wähle je Lauf die Uploadquittung und, soweit vorhanden, Phasen- und Fortschrittsberichte. Abweichende Dateisätze und fehlende Werte werden gekennzeichnet.
-Das kompakte Handy-Paket enthält die Anwendungen App719 und App717 sowie PREP600 und das Z21-Komplettpaket für die Speicherumstellung. Das Vollpaket enthält auch das öffentliche Firmwarearchiv.
+Das kompakte Handy-Paket enthält die Anwendungen App720, App719 und App717 sowie PREP600 und das Z21-Komplettpaket für die Speicherumstellung. Das Vollpaket enthält auch das öffentliche Firmwarearchiv.
 Die Sprachauswahl lässt sich mit einem Tabstopp erreichen. Eingabe öffnet das Menü. Escape schließt es und gibt den Fokus zurück.
 Dateivorschau, Übertragung, Sicherung und Diagnose verwenden im hellen und dunklen Design besser lesbare Textfarben.
 Unter Extras → Versionen & Downloads und im Updater kannst du die vollständige SHA-256 der angebotenen signierten Firmware kopieren. Bei gesperrter Zwischenablage kannst du die Prüfsumme markieren.
 Der Handy-Starter unterscheidet gleichnamige Webpakete anhand ihrer tatsächlichen Version und Build-Kennung. Bereits geöffnete Tabs behalten beim Import ihren Stand. Der Windows-Starter kann seine eigene laufende Instanz auch bei eingeschränkter TCP-Portauskunft erkennen und beenden.
-Ein bereits installiertes LCD mit DE4.6-t1 / App718 unterstützt Startdiagnose und die Übertragungszähler für Zwischenspeicher und endgültiges Ziel (PXGT). Die freigegebene LCD-Firmware ist DE4.6 / App719 (Gerätekennung 2.22.0-DE4.6-t2). Die signierte App719-ZIP ist der aktuelle öffentliche Firmware-Download. DE4.5 / App717 bleibt im Archiv. DE4.4-t22 / App716 ist weiterhin als experimentelle Firmware verfügbar.
+Ein bereits installiertes LCD mit DE4.6-t1 / App718 unterstützt Startdiagnose und die Übertragungszähler für Zwischenspeicher und endgültiges Ziel (PXGT). Die freigegebene LCD-Firmware ist DE4.6 / App719 (Gerätekennung 2.22.0-DE4.6-t2). App720 (2.22.0-DE4.6-t3) ist als öffentliche LCD-Testversion erhältlich. Im Dateimanager unter „Gerät aktualisieren“ das LCD verbinden und „Gerät prüfen und App720 im Web-Updater öffnen“ wählen. Auf Android lässt sich die signierte Anwendungs-ZIP in nRF Device Firmware Update aus „Downloads“ öffnen. DE4.5 / App717 bleibt im Archiv. DE4.4-t22 / App716 ist weiterhin als experimentelle Firmware verfügbar.
 
 English
 Under Transfer you can compare two locally saved upload runs. Select the upload receipt and any phase and progress reports for each run. Missing measurements and differences in the file sets are identified.
-The compact phone package includes the App719 and App717 applications, PREP600 and the full Z21 package for migration. The full package also includes the public firmware archive.
+The compact phone package includes the App720, App719 and App717 applications, PREP600 and the full Z21 package for migration. The full package also includes the public firmware archive.
 The language menu has one tab stop. Enter opens it and Escape closes it and restores focus.
 File previews, transfer, backup and diagnostics use readable text colors in light and dark themes.
 In Extras → Versions & downloads and in the updater, copy the full SHA-256 of the offered signed firmware. If the clipboard is blocked, select the checksum manually.
 The phone launcher identifies distinct builds with the same version. Open tabs retain their current build during import. The Windows launcher can identify and stop its own instance when system-wide TCP information is restricted.
-An LCD already running DE4.6-t1 / App718 supports startup diagnostics and staged and final upload counters (PXGT). DE4.6 / App719 is the current stable LCD firmware (device version 2.22.0-DE4.6-t2). The signed App719 ZIP is the current public firmware download. DE4.5 / App717 remains in the archive. DE4.4-t22 / App716 remains available as an experimental release.
+An LCD already running DE4.6-t1 / App718 supports startup diagnostics and staged and final upload counters (PXGT). DE4.6 / App719 is the current stable LCD firmware (device version 2.22.0-DE4.6-t2). App720 (2.22.0-DE4.6-t3) is available as a public LCD test release. Connect the LCD under Update device and choose “Check device and open App720 in the web updater”. On Android, open the signed application ZIP from Downloads in nRF Device Firmware Update. DE4.5 / App717 remains in the archive. DE4.4-t22 / App716 remains available as an experimental release.
 
 DE4.6-t2 / App719 · Die öffentliche Web-App erkennt das bereits installierte LCD. Uploadgruppen, Ordnerfreigabe und Übertragungsdiagnose verwenden die geprüfte Gerätekennung. Der öffentliche Migrationsassistent simuliert die vollständige Raw128-Sicherung mit der App719-Speicherengine.
 

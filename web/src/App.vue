@@ -112,7 +112,7 @@
           <button type="button" @click="show_workspace('catalogue')" :aria-current="activeWorkspace === 'catalogue' ? 'page' : undefined" aria-controls="catalogue-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg></span><span><strong>{{ studio.catalogue }}</strong><small>{{ studio.catalogueBrief }}</small></span></button>
           <button type="button" @click="show_figure_import" aria-controls="catalogue-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg></span><strong>{{ $t('workflow.startFigure') }}</strong></button>
       </div>
-      <div id="versions-downloads" ref="downloadsEntry" tabindex="-1"><VersionsDownloads :packed="fullDiagnosticSnapshot?.sections.storage?.data?.layout?.mounted === true && fullDiagnosticSnapshot.sections.storage.data.layout.magic === 827541072" :offline-blocked="publicOfflineBusy" v-if="visitedWorkspaces.has('extras')" :delivery="archiveLinks" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :reference="currentDfuReference" :locale="language" /></div>
+      <div id="versions-downloads" ref="downloadsEntry" tabindex="-1"><VersionsDownloads :busy="busy || diagnosticsBusy || upload_diag_visible" @prepare-app720="prepare_dfu_update()" :offline-blocked="publicOfflineBusy" v-if="visitedWorkspaces.has('extras')" :delivery="archiveLinks" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :reference="currentDfuReference" :locale="language" /></div>
     </section>
     <ScreenAwake :active="screenAwakeActive" :locale="language" />
     <p v-if="collectionBusy" class="background-work" role="status">{{ language === 'de_DE' ? 'Sammlungsprüfung oder Figurenübertragung läuft …' : 'Collection check or figure transfer running …' }} <button type="button" @click="show_workspace('catalogue')">{{ language === 'de_DE' ? 'Vorgang anzeigen' : 'Show operation' }}</button></p>
@@ -380,10 +380,15 @@
       <summary>{{ $t('workflow.updateTitle') }}<span>{{ $t('workflow.updateBrief') }}</span></summary>
       <div class="workspace-content">
       <p v-if="connected && deviceNickname" class="device-nickname-context"><strong>{{ $t('info.nicknameDevice', {name:deviceNickname}) }}</strong> {{ $t('info.nicknameDfu') }}</p>
+      <section v-if="requestedDfuPackage" class="guided-check-panel">
+        <h3>{{ requestedDfuPackage.board }} · App{{ requestedDfuPackage.counter }} · {{ requestedDfuPackage.version }}</h3>
+        <p v-if="!connected">{{ language.startsWith('de') ? 'Öffne am Allmiibo „Bluetooth-Dateiübertragung“ und verbinde das Gerät im Dateimanager.' : 'Open Bluetooth file transfer on the Allmiibo and connect it in the file manager.' }}</p>
+        <button type="button" :disabled="!connected || busy || diagnosticsBusy || upload_diag_visible" @click="prepare_dfu_update(requestedDfuPackage)">{{ language.startsWith('de') ? 'Gerät prüfen und mit App' + requestedDfuPackage.counter + ' zum Updater zurückkehren' : 'Check device and return to the updater with App' + requestedDfuPackage.counter }}</button>
+      </section>
       <FirmwareBoardChoice v-if="visitedWorkspaces.has('update')" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language">
       <template #lcd>
       <ConnectedLcd :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
-      <CurrentLcdDownloads :packed="fullDiagnosticSnapshot?.sections.storage?.data?.layout?.mounted === true && fullDiagnosticSnapshot.sections.storage.data.layout.magic === 827541072" :reference="currentDfuReference" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
+      <CurrentLcdDownloads :busy="busy || diagnosticsBusy || upload_diag_visible" @prepare-app720="prepare_dfu_update()" :reference="currentDfuReference" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
       <p><a href="?workspace=extras#versions-downloads" @click.prevent="open_versions_downloads">{{ language.startsWith('de') ? 'Versionen & Downloads' : 'Versions & downloads' }}</a></p>
       <p><a :href="language.startsWith('de') ? 'guide/index.html#app719' : 'guide/en.html#app719'">{{ language.startsWith('de') ? 'App719 · Gerätekennung und Anleitung' : 'App719 · device version and guide' }}</a></p>
       <details class="tool-section"><summary>{{ language.startsWith('de') ? 'Archiv / Wiederherstellung' : 'Archive / recovery' }}</summary>
@@ -800,7 +805,10 @@ import { formatBuildVersion } from './lib/build-version.js'
 import { bindingDigest, matchesSavedSelection, verifyJob } from './lib/transfer-jobs.js'
 import { setOfflineActivity } from './lib/offline-activity.js'
 import { projectDownloads } from "./lib/project-downloads.js"
-import { dfuReference } from "./lib/release-packages.js"
+import { currentLcdDownloads, dfuReference } from "./lib/release-packages.js"
+import releases from "./data/firmware-releases.json"
+import { lcdPreviewPackages } from "../public/dfu/lcd-private-reference.mjs"
+import { lcdApp720Package } from "../public/dfu/connected-lcd720.mjs"
 
 
 
@@ -845,6 +853,7 @@ export default {
       tableData: [], demoMode: false, catalogueOpen: false, migrationBusy: false,
       driveInfo: [], transportInfo: null, infoLoading: false,
       uploadGroupPolicy:'auto', lastUploadSelection:null,
+      requestedDfuPackage: null,
       transferStats: null, transferHistory: [], comparisonHistory: [], lastDownload: null, runtimeInfo: null, runtimeState: 'unknown', bootInfo: null, bootState: 'unknown', lastDfuReference: '',
       gameFolderOpened:false,
       safeUploads: false, recoveryNotes: [], cancellingUploads: false, workflowCancelling: false,
@@ -2322,6 +2331,51 @@ export default {
         if(this.session_current(generation)) { this.runtimeState='failed'; this.show_transfer_error(error); }
       }
       finally {if(generation===this.sessionGeneration)this.infoLoading=false;}
+    },
+    async prepare_dfu_update(entry = lcdApp720Package) {
+      if (!this.connected || this.busy || this.diagnosticsBusy || this.upload_diag_visible) return;
+      const generation = this.sessionGeneration;
+      await this.refresh_boot_info();
+      if (!this.session_current(generation)) return;
+      const reference = this.currentDfuReference;
+      const handoff = new URLSearchParams(reference.slice(1));
+      const de = this.language.startsWith('de');
+      if (handoff.get('board') !== entry.board || !handoff.has('read')) {
+        this.$message({ type: 'warning', message: de
+          ? 'Das Display und die aktuellen Bootdaten für diese Firmware konnten nicht bestätigt werden. Verbinde das passende Gerät in der Bluetooth-Dateiübertragung erneut.'
+          : 'The display and current boot details for this firmware could not be confirmed. Reconnect the matching device in Bluetooth file transfer.' });
+        return;
+      }
+      if (entry.id === lcdApp720Package.id) {
+        const session = { connected: true, firmwareVersion: this.firmwareVersion };
+        if (!currentLcdDownloads(entry, session, this.bootInfo).app) {
+          this.$message({ type: 'warning', message: de
+            ? 'Die Bootdaten passen nicht zu App720. Erforderlich sind Bootloader Z21 und S112 7.3.0 auf einem unterstützten LCD.'
+            : 'The boot details do not match App720. It requires bootloader Z21 and S112 7.3.0 on a supported LCD.' });
+          return;
+        }
+        this.infoLoading = true;
+        try {
+          const recovery = await this.refresh_recovery_status(generation);
+          this.assert_session(generation);
+          const layout = this.checked(await proto.vfs_storage_layout('E'));
+          this.assert_session(generation);
+          if (!layout?.mounted || layout.magic !== 827541072 || this.deviceWriteBlocked ||
+              recovery?.active || recovery?.flashWriteLocked) {
+            this.$message({ type: 'warning', message: de
+              ? 'App720 benötigt eingebundenes Packed LittleFS im Normalbetrieb. Prüfe den Speicher und den Recovery-Modus unter „Gerät“.'
+              : 'App720 needs mounted Packed LittleFS in normal operation. Check the storage and recovery mode under Device.' });
+            return;
+          }
+        } catch (error) {
+          if (this.session_current(generation)) this.show_transfer_error(error);
+          return;
+        } finally {
+          if (this.session_current(generation)) this.infoLoading = false;
+        }
+      }
+      const query = new URLSearchParams({ package: entry.id });
+      window.location.assign(deploymentPath('dfu/web.html') + '?' + query + this.currentDfuReference);
     },
     async refresh_boot_info() {
       if (!this.connected || this.busy || this.upload_diag_visible) return;
@@ -3884,9 +3938,13 @@ export default {
 
     this._unsubscribeLanguage = window.AllmiiboLanguage.subscribe(this.apply_language);
     try {
-      const workspace = new URL(window.location.href).searchParams.get('workspace');
+      const params = new URL(window.location.href).searchParams;
+      const workspace = params.get('workspace');
+      if (workspace === 'update' && params.getAll('dfuPackage').length === 1) {
+        this.requestedDfuPackage = [...releases.packages, ...lcdPreviewPackages].find(entry => entry.id === params.get('dfuPackage')) || null;
+      }
       if (workspace === 'extras' && window.location.hash === '#versions-downloads') this.$nextTick(this.open_versions_downloads);
-      else if (workspace === 'extras' || workspace === 'stream' || workspace === 'catalogue' || workspace === 'remote') {
+      else if (['extras', 'stream', 'catalogue', 'remote', 'update'].includes(workspace)) {
         this.$nextTick(() => this.show_workspace(workspace));
       }
     } catch { /* A missing or non-URL location leaves the regular file workspace selected. */ }

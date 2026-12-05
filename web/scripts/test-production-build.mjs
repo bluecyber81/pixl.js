@@ -5,8 +5,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
+const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.1/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
 const { nrfDfuLink } = await import('../public/dfu/nrf-dfu-link.mjs')
+const { connectedLcd720, lcdApp720Package } = await import('../public/dfu/connected-lcd720.mjs')
 const { connectedLcd719, lcdApp719Package } = await import('../public/dfu/connected-lcd719.mjs')
 const { lcdApp717Package, lcdApp717 } = await import('../public/dfu/lcd-app717-reference.mjs')
 const { lcdTest716Package } = await import('../public/dfu/lcd-app716-reference.mjs')
@@ -50,8 +51,8 @@ const {lcdPreviewPackages} = await import(new URL('../' + folder + '/dfu/lcd-pri
 const shippedCatalog = context.AllmiiboFirmwareReleases
 assert.equal(JSON.stringify(shippedCatalog), JSON.stringify(catalog))
 const combined = {...shippedCatalog,packages:[...shippedCatalog.packages,...lcdPreviewPackages]}
-assert.equal(combined.packages.length,42)
-assert.equal(new Set(combined.packages.map(row=>row.id)).size,42)
+assert.equal(combined.packages.length,43)
+assert.equal(new Set(combined.packages.map(row=>row.id)).size,43)
 const runtimeCatalog=verifier.validateCatalog(combined)
 assert.equal(runtimeCatalog.packages[0].id,'de4.6-lcd-app')
 assert.throws(()=>verifier.validateCatalog({...combined,packages:[...combined.packages,combined.packages[0]]}))
@@ -74,22 +75,27 @@ for (const item of catalog.packages) {
   assert.equal(bytes.length,item.bytes)
   assert.equal(digest(bytes),item.sha256)
 }
-assert.equal(manifest.testLcdFirmware.counter, 716)
-assert.equal(manifest.testLcdFirmware.sha256, 'a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22')
-assert.ok(manifest.testLcdFirmware.sourceUrl.endsWith('/Allmiibo_LCD_App716_Quellcode.zip'))
+assert.equal(manifest.testLcdFirmware.counter, 720)
+assert.equal(manifest.testLcdFirmware.sha256, connectedLcd720.otaSha256)
+assert.ok(manifest.testLcdFirmware.sourceUrl.endsWith('/Allmiibo_LCD_App720_Quellcode.zip'))
+assert.deepEqual(catalog.packages.find(pkg => pkg.counter === 720), lcdApp720Package)
+assert.equal(manifest.testLcdFirmware.hardwareAcceptance, 'pending')
+assert.equal(manifest.testLcdFirmware.channel, 'prerelease')
+assert.equal(manifest.testLcdFirmware.applicationOnly, true)
+assert.deepEqual(readdirSync(path.join(output, 'firmware')).filter(file => /app720/i.test(file)), [lcdApp720Package.file])
 assert.ok(manifest.optionalLcdFirmware.some(item=>item.counter===708))
 for (const name of ['firmware/Allmiibo_LCD_DE4_6_t1_App718_NUR_APP_TEST.zip', 'dfu/lcd-app718-reference.mjs', 'sources/LCD_DE4_6_t1_App718_Simulatorquellen.zip', 'lfs-capacity-app718.wasm']) assert.equal(existsSync(path.join(output,name)), false)
 assert.ok(!catalog.packages.some(item => item.counter === 718))
 assert.ok(!readdirSync(path.join(output,'firmware')).some(name=>/App718[^/]*\.zip/i.test(name)))
 const firmware = [manifest.firmware, ...manifest.optionalLcdFirmware]
 for (const item of firmware) {
-  assert.ok((item.counter <= 708 || [716,717,719].includes(item.counter)) && item.path.startsWith('firmware/'))
+  assert.ok((item.counter <= 708 || [716,717,719,720].includes(item.counter)) && item.path.startsWith('firmware/'))
   const image = read(item.path)
   assert.equal(image.length, item.bytes)
   assert.equal(digest(image), item.sha256)
 }
 assert.ok(!readdirSync(path.join(output,'firmware')).some(name => /App(?:709|71[0-5])_/i.test(name)))
-for (const item of [lcdApp719Package, lcdApp717Package, lcdTest716Package, lcdPreviewPackage669, lcdPreviewPackage670]) {
+for (const item of [lcdApp720Package, lcdApp719Package, lcdApp717Package, lcdTest716Package, lcdPreviewPackage669, lcdPreviewPackage670]) {
   const local = read('firmware/' + item.file)
   assert.equal(local.length, item.bytes)
   assert.equal(digest(local), item.sha256)

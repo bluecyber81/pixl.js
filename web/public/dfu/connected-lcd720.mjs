@@ -16,6 +16,7 @@ export const connectedLcd720 = Object.freeze({
   "softwareQualificationReportSha256": "d97b2ae45b0723868fdf4e41675505a315bb7377de69418ff741768d7f688f98",
   "hardwareAcceptance": "pending",
   "firmwareChannel": "prerelease",
+  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App720_Quellcode.zip",
   "groupCreateMembers": 8,
   "guardedWindowCredits": 2,
   "stagedWindowCredits": 2

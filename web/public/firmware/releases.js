@@ -17,6 +17,21 @@ globalThis.AllmiiboFirmwareReleases = {
       "migrationRequired": false
     },
     {
+      "id": "de4.6-t3-lcd-app-test",
+      "version": "2.22.0-DE4.6-t3",
+      "counter": 720,
+      "file": "Allmiibo_LCD_DE4_6_t3_App720_NUR_APP_TEST.zip",
+      "bytes": 266231,
+      "sha256": "c73a00f79d6988f38c4db69615727abf8d55dbe4f22b68287d63add96d472670",
+      "board": "LCD",
+      "storage": "PFS1",
+      "bootloader": "Z21",
+      "softDevice": "S112 7.3.0",
+      "applicationOnly": true,
+      "migrationRequired": false,
+      "channel": "prerelease"
+    },
+    {
       "id": "de4.5-lcd-app",
       "version": "2.22.0-DE4.5",
       "counter": 717,

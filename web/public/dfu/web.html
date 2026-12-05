@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="../app-icon.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Allmiibo DFU 3.70.0-beta.8</title>
+  <title>Allmiibo DFU 3.70.0-beta.8.1</title>
   <link rel="stylesheet" href="updater.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
   <a data-en="← Back to the file manager" href="../" class="back-link">← Zurück zum Dateimanager</a>
   <p id="oled-guide-row" hidden><a data-en="OLED installation and test guide" id="oled-guide" href="../guide/index.html#oled">OLED-Anleitung für Installation und Prüfung</a></p>
   <div id="lcd-updater">
-  <p class="eyebrow">ALLMIIBO · LCD / OLED · <span data-en="FILE MANAGER">DATEIMANAGER</span> 3.70.0-beta.8</p>
+  <p class="eyebrow">ALLMIIBO · LCD / OLED · <span data-en="FILE MANAGER">DATEIMANAGER</span> 3.70.0-beta.8.1</p>
   <h1 id="profile-title" data-en="Update LCD firmware">LCD-Firmware übertragen</h1>
   <p><a data-en="Guide to firmware, the bootloader and LittleFS" id="guide-link" href="../guide/index.html" target="_blank" rel="noopener noreferrer">Anleitung für Firmware, Bootloader und LittleFS</a></p>
   <p class="notice" id="profile-description" data-en="LCD · PFS1 · S112 7.3.0. Choose an application for your bootloader.">LCD · PFS1 · S112 7.3.0. Wähle eine App für deinen Bootloader.</p>
@@ -33,6 +33,7 @@
     <p id="lcd-candidate-status" role="status" hidden></p>
     <p id="selected-sha" hidden>SHA-256 · <code id="selected-digest"></code> <button type="button" id="copy-digest" data-en="Copy checksum">Prüfsumme kopieren</button> <span id="copy-result" role="status"></span></p>
     <p data-en="Current stable LCD firmware: DE4.6 Final / App719 (device version 2.22.0-DE4.6-t2). The signed application ZIP is available here.">Aktuelle stabile LCD-Firmware: DE4.6 Final / App719 (Gerätekennung 2.22.0-DE4.6-t2). Die signierte Anwendungs-ZIP ist hier erhältlich.</p>
+    <p id="app720-download" hidden><button type="button" id="load-app720" disabled data-en="Select and check App720 (test release)">App720 auswählen und prüfen (Testversion)</button> <a href="../firmware/Allmiibo_LCD_DE4_6_t3_App720_NUR_APP_TEST.zip" download data-en="Download App720 application ZIP">App720 als Anwendungs-ZIP herunterladen</a> · <span data-en="For ST7567 LCD devices with Packed LittleFS, Z21 and S112 7.3.0.">Für ST7567-LCD mit Packed LittleFS, Z21 und S112 7.3.0.</span></p>
     <p id="lcd-preview-download" hidden><button id="load-lcd-preview" type="button" disabled data-en="Load and check App719 directly">App719 direkt laden und prüfen</button> <a href="../firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip" download data-en="Download LCD firmware DE4.6 Final / App719">LCD-Firmware DE4.6 Final / App719 herunterladen</a> · <span data-en="Application update for an LCD with existing Packed LittleFS; no new storage migration is required.">App-Update für LCD mit vorhandenem Packed LittleFS; keine erneute Speicherumstellung erforderlich.</span></p>
     <p data-en="Load a bundled package or select a compatible application ZIP from your computer or phone.">Das mitgelieferte Paket laden oder eine passende Anwendungs-ZIP von deinem Computer oder Handy wählen.</p>
     <label data-en="Your firmware ZIP" for="file">Eigene Firmware-ZIP</label>
@@ -54,12 +55,14 @@
     <p id="package-target" role="status" aria-live="polite"></p>
     <details><summary data-en="Which packages can I use?">Welche Pakete passen?</summary><p data-en="Choose LCD for PFS1 and S112 7.3.0, or OLED for SH1106 and S112 7.2.0 with existing SPIFFS or native LittleFS. The OLED selection accepts the published OLED application ZIP after its complete SHA-256 check. The page handles application updates.">Wähle LCD für PFS1 und S112 7.3.0 oder OLED für SH1106 und S112 7.2.0 mit bestehendem SPIFFS oder nativem LittleFS. Die OLED-Auswahl akzeptiert die veröffentlichte OLED-App-ZIP nach vollständiger SHA-256-Prüfung. Diese Seite verarbeitet App-Updates.</p><p data-en="For each package, this page checks the application length and SHA-256 against the Nordic init packet. For a bundled package it also checks the entire ZIP. The bootloader verifies the signature during transfer. Z15, Z17 and Z19 can also install an older, correctly signed application. With a recent device reading, the browser blocks a bundled downgrade and warns if a manually chosen ZIP has a lower application counter. Transfer starts after you select a device in step 2.">Bei jedem Paket prüft die Seite die Länge und den SHA-256-Wert der Anwendung anhand der Angaben im Nordic-Startpaket. Beim mitgelieferten Paket prüft sie zusätzlich die gesamte ZIP. Der Bootloader prüft beim Übertragen die Signatur. Z15, Z17 und Z19 können auch eine ältere, gültig signierte Anwendung installieren. Bei einer aktuellen Gerätediagnose sperrt der Browser ältere Katalogpakete. Für eine selbst gewählte ZIP mit niedrigerem App-Zähler erscheint ein Hinweis. Die Übertragung beginnt erst nach deiner Geräteauswahl in Schritt 2.</p></details>
   </section>
-  <p><a id="profile-source" data-en="LCD App719 firmware sources (ZIP)" href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8/Allmiibo_LCD_App719_Quellcode.zip" target="_blank" rel="noopener noreferrer">LCD App719 · Firmwarequellen (ZIP)</a></p>
+  <p><a id="profile-source" data-en="LCD App719 firmware sources (ZIP)" href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App719_Quellcode.zip" target="_blank" rel="noopener noreferrer">LCD App719 · Firmwarequellen (ZIP)</a></p>
   <section>
     <h2 data-en="2. Select a device and transfer">2. Gerät auswählen und übertragen</h2>
     <p data-en="On your Allmiibo, open the firmware update option in Settings. Use the button below and select “pixl dfu”. The transfer then starts automatically.">Am Allmiibo unter „Einstellungen“ den Menüpunkt für das Firmware-Update öffnen. Dann unten „pixl dfu“ auswählen. Die Übertragung startet anschließend automatisch.</p>
-    <button data-en="Select DFU device and transfer" id="button" type="button" disabled>DFU-Gerät auswählen und übertragen</button>
-    <p id="capability"></p>
+    <button data-en="Select DFU device and transfer" id="button" type="button" disabled aria-describedby="capability transfer-reason status">DFU-Gerät auswählen und übertragen</button>
+    <p id="capability" role="status"></p>
+    <p id="transfer-reason" role="status" hidden></p>
+    <p id="device-check-row" hidden><a href="../?workspace=update" id="device-check-link" data-en="Open the file manager to check the device">Zur Geräteprüfung im Dateimanager</a></p>
     <a data-en="iPhone and iPad guide" id="apple-guide" href="../guide/index.html#iphone" hidden>Hilfe für iPhone und iPad</a>
     <div id="awake-panel" hidden>
       <label><input id="awake-choice" type="checkbox" checked> <span data-en="Keep the screen awake during the update">Display während des Updates wach halten</span></label>
@@ -87,14 +90,14 @@
 </main>
 <script src="vendor/crc32.js"></script>
 <script src="vendor/jszip-3.10.2.min.js"></script>
-<script src="secure-dfu.js?v=3.70.0-beta.8"></script>
-<script src="validation-error.js?v=3.70.0-beta.8"></script>
-<script src="package.js?v=3.70.0-beta.8"></script>
-<script src="updater.js?v=3.70.0-beta.8"></script>
-<script src="../firmware/releases.js?v=3.70.0-beta.8"></script>
-<script src="bundled-packages.js?v=3.70.0-beta.8"></script>
-<script src="../language-preference.js?v=3.70.0-beta.8"></script>
-<script src="phase-labels.js?v=3.70.0-beta.8"></script>
-<script type="module" src="page.js?v=3.70.0-beta.8"></script>
+<script src="secure-dfu.js?v=3.70.0-beta.8.1"></script>
+<script src="validation-error.js?v=3.70.0-beta.8.1"></script>
+<script src="package.js?v=3.70.0-beta.8.1"></script>
+<script src="updater.js?v=3.70.0-beta.8.1"></script>
+<script src="../firmware/releases.js?v=3.70.0-beta.8.1"></script>
+<script src="bundled-packages.js?v=3.70.0-beta.8.1"></script>
+<script src="../language-preference.js?v=3.70.0-beta.8.1"></script>
+<script src="phase-labels.js?v=3.70.0-beta.8.1"></script>
+<script type="module" src="page.js?v=3.70.0-beta.8.1"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
   <section v-if="entry || legacyEntry" class="lcd-downloads" :aria-label="de ? 'Aktuelle LCD-Firmware' : 'Current LCD firmware'">
     <h3>Allmiibo LCD</h3>
     <FinalLcdRelease :de="de" />
+    <TestLcdRelease :de="de" :connected="connected" :busy="busy" @prepare="$emit('prepare-app720')" />
     <p v-if="installedFinal" role="status">{{ de ? 'Auf diesem LCD läuft die freigegebene App719. Es ist kein Firmware-Update erforderlich.' : 'This LCD is running the final App719. No firmware update is needed.' }}</p>
     <div class="lcd-options">
       <div v-if="entry">
@@ -28,6 +29,7 @@
 </template>
 
 <script setup>
+import TestLcdRelease from './TestLcdRelease.vue';
 import FinalLcdRelease from './FinalLcdRelease.vue';
 import { computed } from 'vue';
 import { deploymentPath } from '../lib/deployment-path.js';
@@ -35,7 +37,8 @@ import { currentLcdDownloads, packagePresentation } from '../lib/release-package
 import releases from '../data/firmware-releases.json';
 import { lcdApp719Package as lcdReleasePackage } from '../../public/dfu/connected-lcd719.mjs';
 
-const props = defineProps({ connected: Boolean, version: String, boot: Object, locale: String, reference: String });
+defineEmits(['prepare-app720']);
+const props = defineProps({ busy: Boolean, connected: Boolean, version: String, boot: Object, locale: String, reference: String });
 const entry = releases.packages.find(item => item.id === lcdReleasePackage.id);
 const legacyEntry = releases.packages.find(item => item.id === 'de3.89-lcd-app');
 const applicationLabel = entry ? `DE4.6 Final / App${entry.counter}` : '';

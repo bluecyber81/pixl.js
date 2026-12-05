@@ -5,7 +5,7 @@
 }(typeof globalThis!=='undefined'?globalThis:this,function(DfuValidationError){
     'use strict';
     const MAX_BYTES=2*1024*1024;
-    const MAX_PACKAGES=42; // 34 shipped releases and eight retained LCD catalogue entries.
+    const MAX_PACKAGES=43; // 35 bundled packages and eight retained LCD catalogue entries.
     const keys=['id','version','counter','file','bytes','sha256','board','storage','bootloader','softDevice','applicationOnly','migrationRequired'];
     const need=(ok,de,en)=>{if(!ok)throw new DfuValidationError(de,en);};
     function validateCatalog(input){
@@ -19,6 +19,7 @@
                 item.file === 'Allmiibo_LCD_DE4_1_678_NUR_APP.zip' && !item.channel && item.bootloader === 'Z21',
                 'Unpassendes LCD-App678-Profil.', 'Incorrect LCD App678 profile.');
             const transfers = {
+                '2.22.0-DE4.6-t3': {"counter": 720, "id": "de4.6-t3-lcd-app-test", "file": "Allmiibo_LCD_DE4_6_t3_App720_NUR_APP_TEST.zip", "bytes": 266231, "sha256": "c73a00f79d6988f38c4db69615727abf8d55dbe4f22b68287d63add96d472670"},
                 '2.22.0-DE4.6-t2': {"counter": 719, "id": "de4.6-lcd-app", "file": "Allmiibo_LCD_DE4_6_App719_NUR_APP.zip", "bytes": 265778, "sha256": "12ff98b823ea536985a6aa91ebf2e80569e9ad4facdf040a827dc617187d76f6"},
                 '2.22.0-DE4.5': {"counter": 717, "id": "de4.5-lcd-app", "file": "Allmiibo_LCD_DE4_5_App717_NUR_APP.zip", "bytes": 265813, "sha256": "80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53"},
                 '2.22.0-DE4.4-t22': {"counter": 716, "id": "de4.4-t22-lcd-app-test", "file": "Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip", "bytes": 264372, "sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22"},
@@ -94,8 +95,8 @@
                 'App718 erfordert das geprüfte, signierte LCD-Prüfpaket.',
                 'App718 requires the qualified, signed LCD test package.');
         }
-        if (board === 'LCD' && [679,680,683,684,685,688,690,707,708,709,710,711,712,713,714,715,716,717,719].includes(targetCounter)) {
-            const required = {679:'2.22.0-DE4.2-b1',680:'2.22.0-DE4.2-b2',683:'2.22.0-DE4.3-b2',684:'2.22.0-DE4.3-b3',685:'2.22.0-DE4.3-b4',688:'2.22.0-DE4.3-b7',690:'2.22.0-DE4.3-o5',707:'2.22.0-DE4.4-t13',708:'2.22.0-DE4.4-t14',709:'2.22.0-DE4.4-t15',710:'2.22.0-DE4.4-t16',711:'2.22.0-DE4.4-t17',712:'2.22.0-DE4.4-t18',713:'2.22.0-DE4.4-t19',714:'2.22.0-DE4.4-t20',715:'2.22.0-DE4.4-t21',716:'2.22.0-DE4.4-t22',717:'2.22.0-DE4.5',719:'2.22.0-DE4.6-t2'}[targetCounter];
+        if (board === 'LCD' && [679,680,683,684,685,688,690,707,708,709,710,711,712,713,714,715,716,717,719,720].includes(targetCounter)) {
+            const required = {679:'2.22.0-DE4.2-b1',680:'2.22.0-DE4.2-b2',683:'2.22.0-DE4.3-b2',684:'2.22.0-DE4.3-b3',685:'2.22.0-DE4.3-b4',688:'2.22.0-DE4.3-b7',690:'2.22.0-DE4.3-o5',707:'2.22.0-DE4.4-t13',708:'2.22.0-DE4.4-t14',709:'2.22.0-DE4.4-t15',710:'2.22.0-DE4.4-t16',711:'2.22.0-DE4.4-t17',712:'2.22.0-DE4.4-t18',713:'2.22.0-DE4.4-t19',714:'2.22.0-DE4.4-t20',715:'2.22.0-DE4.4-t21',716:'2.22.0-DE4.4-t22',717:'2.22.0-DE4.5',719:'2.22.0-DE4.6-t2',720:'2.22.0-DE4.6-t3'}[targetCounter];
             need(entry?.version === required && Array.isArray(candidate.image.target.softDevices) && candidate.image.target.softDevices.length === 1,
                 `Wähle für App${targetCounter} die passende signierte LCD-ZIP.`, `For App${targetCounter}, select the matching signed LCD ZIP.`);
         }
@@ -170,8 +171,8 @@
                 const file={name:entry.file,size:bytes.byteLength,arrayBuffer:async()=>bytes.buffer.slice(0)};
                 const ready=await this.updater.setPackage(file);if(!current())return false;
                 need(ready,'Die vorhandene ZIP-Prüfung hat das Paket abgewiesen.', 'The ZIP failed validation.');
-                this.onStatus(`${entry.version}: Paketidentität per SHA-256 bestätigt. Gerätekompatibilität nicht automatisch geprüft. Zum Übertragen unten das DFU-Gerät auswählen.`,
-                    `${entry.version}: Package SHA-256 verified. Check device compatibility before selecting a DFU device below to transfer it.`);
+                this.onStatus(`${entry.version}: SHA-256 der Firmware-ZIP bestätigt.`,
+                    `${entry.version}: Firmware ZIP SHA-256 verified.`);
                 return true;
             }catch(error){
                 if(current()){this.updater.setPackage(null);this.onStatus('Paket nicht geladen: '+error.message, 'Package not loaded: '+(error.english ?? error.message));}
