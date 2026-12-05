@@ -18,9 +18,10 @@
     <a lang="en" hreflang="en" href="en.html">English</a>
   </nav></header>
   <main>
-    <div class="intro"><h1>Allmiibo bedienen und aktualisieren</h1><p>Die <a href="#bedienung">Kurzanleitung zum Dateimanager 3.70.0-beta.8</a> führt von der ersten Verbindung bis zum Figurenbild. Die Geräteanleitungen darunter beschreiben die jeweils genannten Firmwarestände.</p></div>
+    <div class="intro"><h1>Allmiibo bedienen und aktualisieren</h1><p>Die <a href="#bedienung">Kurzanleitung zum Dateimanager 3.70.0-beta.8.1</a> führt von der ersten Verbindung bis zum Figurenbild. Die Geräteanleitungen darunter beschreiben die jeweils genannten Firmwarestände.</p></div>
     <nav class="choices" aria-labelledby="choose"><h2 id="choose">Was möchtest du machen?</h2>
       <ul><li><a href="#app719"><b>LCD-App aktualisieren</b><span>Aktuelle LCD-Ausgabe DE4.6 Final / App719.</span></a></li>
+        <li><a href="#app720"><b>LCD-Testversion App720</b><span>Anwendungs-ZIP für Web und Android.</span></a></li>
         <li><a href="#oled"><b>OLED-Testversion installieren</b><span>DE3.87-OLEDt6 für SH1106 und S112 7.2.0.</span></a></li>
         <li><a href="#littlefs"><b>LCD auf Packed LittleFS umstellen</b><span>Vorbereitung, Sicherung und Wiederherstellung für LCD.</span></a></li>
         <li><a href="#bootloader"><b>Komplettpaket für LCD prüfen</b><span>S112 7.3.0, Bootloader Z21 und DE4.6 Final / App719 installieren.</span></a></li></ul>
@@ -30,6 +31,7 @@
         <a href="#diagnose">Zuerst den Gerätestand lesen</a>
         <a href="#app719">LCD-App aktualisieren</a>
         <a href="#app719">LCD DE4.6 Final installieren</a>
+        <a href="#app720">App720-Testversion installieren</a>
         <a href="#lcd-de3104">LCD-Testversion DE3.104 prüfen</a>
         <a href="#lcd-de387">Frühere LCD-Testversion DE3.87</a>
         <a href="#lcd-de386">LCD DE3.86 testen</a>
@@ -47,7 +49,7 @@
       </nav>
       <div class="chapters">
         <section id="bedienung">
-          <h2>Dateimanager 3.70.0-beta.8 verwenden</h2>
+          <h2>Dateimanager 3.70.0-beta.8.1 verwenden</h2>
           <p>Häkchen bleiben beim Blättern erhalten. Markierte Dateien lassen sich als eigene ZIP sichern. Die Figurenansicht prüft die Gerätekennung vor der Freigabe des Formatpfads.</p>
           <ol class="steps">
             <li><h3>Starten und verbinden</h3><p>Öffne den <a href="../">Dateimanager</a>. Für ein LCD mit DE4.6 Final / App719 öffnest du am Gerät <b>BLE Dateitransfer</b>. Wähle im Browser <b>Verbinden</b> und dein Allmiibo. Die Geräteübersicht zeigt die gemeldete Firmware. Für die Webfassung allein ist kein Geräteupdate erforderlich.</p></li>
@@ -56,14 +58,22 @@
             <li><h3>Die weiteren Arbeitsbereiche finden</h3><p>Am Handy liegen <b>Dateien</b>, <b>Übertragen</b>, <b>Fernbedienung</b> und <b>Extras</b> unten. Unter <b>Extras</b> findest du Sicherung, Firmwareupdate, <a href="../?workspace=stream">Bild &amp; Video</a>, Gerät &amp; Diagnose und den Figurenkatalog. Am Desktop stehen sie in der Seitenleiste. Die Fernbedienung und der BLE-Bildempfang verwenden eigene Gerätemodi. Beende eine bestehende Verbindung, bevor du den jeweils anderen Modus öffnest.</p></li>
             <li><h3>Darstellung wählen</h3><p>Oben neben der Sprache wählst du <b>Hell</b>, <b>Dunkel</b> oder <b>System</b>. Die Auswahl gilt in diesem Browser auch nach dem Neuladen. Für eine invertierte LCD-Ausgabe nutze die eigene Einstellung im Bereich Bild &amp; Video.</p></li>
           </ol>
+          <h3 id="app720">Öffentliche LCD-Testversion · DE4.6-t3 / App720</h3>
+          <p>Für ST7567-LCD mit bereits eingerichtetem Packed LittleFS (PFS1), Bootloader Z21 und S112 7.3.0. App720 verwendet das Nordic SDK 17.1.1 und den ST7567-Treiber aus u8g2 2.37.1. Die praktische Geräteabnahme steht aus. Die stabile Ausgabe ist <a href="#app719">App719</a>.</p>
+          <ol class="steps">
+            <li><h4>Gerät prüfen</h4><p>Öffne am LCD „Bluetooth-Dateiübertragung“. Öffne <a href="../?workspace=update">„Gerät aktualisieren“ im Dateimanager</a> in Chrome oder Edge, verbinde dein LCD und wähle „Gerät prüfen und App720 im Web-Updater öffnen“. Der Dateimanager liest die Boot- und Speicherangaben und öffnet die App720-Auswahl für das passende LCD.</p></li>
+            <li><h4>Mit dem Browser übertragen</h4><p>Lade im Updater das ausgewählte App720-Paket. Folge der Anzeige, öffne am LCD das Firmware-Update und wähle „pixl dfu“. Steht bei „Paket geprüft“ App717, ist die Archiv-ZIP ausgewählt. Wähle App720. Bei einem grauen Übertragungsknopf steht der Grund am Knopf.</p></li>
+            <li><h4>Mit Android übertragen</h4><p>Lade die <a href="../firmware/Allmiibo_LCD_DE4_6_t3_App720_NUR_APP_TEST.zip" download>signierte App720-Anwendungs-ZIP</a> herunter. Öffne in <b>nRF Device Firmware Update</b> die ZIP aus „Downloads“ und wähle das Gerät im DFU-Modus. Lass die ZIP unverändert. Prüfe nach dem Neustart im Dateimanager <b>2.22.0-DE4.6-t3 / App720</b>.</p></li>
+          </ol>
+          <p><a href="../dfu/web.html?package=de4.6-t3-lcd-app-test#board=LCD">App720 im Web-Updater ansehen</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App720_Quellcode.zip" download>App720-Firmwarequellen (ZIP)</a> · <a href="#littlefs">LCD mit SPIFFS zuerst umstellen</a>.</p>
           <h3 id="app719">Aktuelle stabile LCD-Firmware · DE4.6 Final / App719</h3>
           <p>App719 ist die finale Ausgabe für das ST7567-LCD mit Packed LittleFS (PFS1), Z21 und S112 7.3.0. Öffne auf einem bereits aktualisierten Gerät <b>BLE Dateitransfer</b>, verbinde es im Dateimanager und prüfe in der Geräteinfo die Kennung <b>2.22.0-DE4.6-t2</b> und den App-Zähler <b>719</b>. Auf einem LCD wurden die signierte Anwendung, die Einstellungen und die übertragenen Dateien zurückgelesen.</p>
-          <p><a href="../firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip" download>Signierte App719-Anwendungs-ZIP herunterladen</a> · <a href="../dfu/web.html?package=de4.6-lcd-app#board=LCD">App719 im Updater öffnen</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8/Allmiibo_LCD_App719_Quellcode.zip" download>App719-Firmwarequellen (ZIP)</a>. Ist App719 bereits installiert, ist kein Firmware-Update erforderlich. Frühere Versionen: <a href="#app718">App718-Testfassung</a>, <a href="#app717">App717-Archiv und Quellen</a>, <a href="#app716">App716-Testfassung</a>.</p>
+          <p><a href="../firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip" download>Signierte App719-Anwendungs-ZIP herunterladen</a> · <a href="../dfu/web.html?package=de4.6-lcd-app#board=LCD">App719 im Updater öffnen</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App719_Quellcode.zip" download>App719-Firmwarequellen (ZIP)</a>. Ist App719 bereits installiert, ist kein Firmware-Update erforderlich. Frühere Versionen: <a href="#app718">App718-Testfassung</a>, <a href="#app717">App717-Archiv und Quellen</a>, <a href="#app716">App716-Testfassung</a>.</p>
           <p><a href="#android-app719">Älterer Bootloader · Z21-Komplettpaket mit App719</a> · <a href="#littlefs">SPIFFS-Erstumstellung mit App719</a></p>
           <h3 id="app718">Archiv · DE4.6-t1 / App718</h3><p>Diese frühere Testfassung wird auf einem vorhandenen LCD weiterhin erkannt. Der aktuelle öffentliche Firmware-Download ist App719.</p>
           <h3 id="app717">Archiv · LCD DE4.5 / App717</h3>
           <p>In den Einstellungen sind die Einträge in vier Gruppen geordnet. Das Einstellungen-Symbol zeigt den Hinweis für das Schnellmenü. Die Option <b>Haltung</b> setzt Displaydrehung und Tastentausch gemeinsam. Abweichende Einzelwerte erscheinen als <b>Individuell</b>. Neue BLE- und NFC-Meldungen benennen den fehlgeschlagenen Vorgang.</p>
-          <p>Das signierte Anwendungsupdate ist für LCD/ST7567 mit PFS1, Bootloader Z21 und S112 7.3.0 bestimmt. Öffne im Dateimanager zuerst die Geräteinfo, sichere deine Dateien und Einstellungen und wechsle dann zum <a href="../dfu/web.html?package=de4.5-lcd-app#board=LCD">App717-Updater</a>. <a href="../firmware/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip" download>Signierte App717-ZIP</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8/Allmiibo_LCD_App717_Quellcode.zip" download>App717-Quellcode</a>. Die Softwareprüfung ist abgeschlossen. Die praktische Abnahme auf dem LCD steht aus.</p>
+          <p>Das signierte Anwendungsupdate ist für LCD/ST7567 mit PFS1, Bootloader Z21 und S112 7.3.0 bestimmt. Öffne im Dateimanager zuerst die Geräteinfo, sichere deine Dateien und Einstellungen und wechsle dann zum <a href="../dfu/web.html?package=de4.5-lcd-app#board=LCD">App717-Updater</a>. <a href="../firmware/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip" download>Signierte App717-ZIP</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App717_Quellcode.zip" download>App717-Quellcode</a>. Die Softwareprüfung ist abgeschlossen. Die praktische Abnahme auf dem LCD steht aus.</p>
           <h3 id="app716">Optionales LCD-Testupdate DE4.4-t22 / App716</h3>
           <p>Zeigt die Diagnose bereits ein LCD mit passendem Packed LittleFS (PFS1), S112 7.3.0 und Bootloader Z21, sichere zuerst dein Laufwerk und die Einstellungen. Mit dem <a href="../dfu/web.html?package=de4.4-t22-lcd-app-test#board=LCD">LCD-Updater für App716</a> oder der <a href="../firmware/Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip" download>signierten Nur-App-Test-ZIP</a> aktualisierst du ausschließlich die LCD-Anwendung. SoftDevice, Bootloader und Speicherlayout bleiben bei diesem Update erhalten. Öffne nach dem Neustart die Dateiübertragung erneut und prüfe DE4.4-t22, App-Zähler 716, deine Einstellungen und den Laufwerksinhalt. Die aktuelle stabile Ausgabe findest du <a href="#app719">im Abschnitt zu App719</a>. <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.69.1/Allmiibo_LCD_App716_Quellcode.zip">Öffentlicher Quellcode der LCD-App716</a>.</p>
           <p>Bei SPIFFS, einem älteren Dateisystem oder einem ungeklärten Speicherstand folge zuerst der <a href="#littlefs">Anleitung zur einmaligen Speicherumstellung</a>. Sichere das alte Laufwerk einschließlich Raw128, vergleiche die Sicherung mit dem Altgerät und prüfe Zielprofil und Platz. Wähle erst dann je nach installiertem Bootloader die App719-Anwendungs-ZIP oder das App719-Komplettpaket. Stelle aus derselben ZIP wieder her und schließe mit dem vollständigen Vergleich von Dateien, Ordnern und Rohattributen ab.</p>

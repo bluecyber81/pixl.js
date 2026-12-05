@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "application": "allmiibo-dateimanager",
-  "version": "3.70.0-beta.8",
+  "version": "3.70.0-beta.8.1",
   "webBuildIdentity": {
     "schemaVersion": 1,
     "scope": "compiled-web-production-inputs",
     "status": "compiled",
-    "sourceId": "4c7970bc5d595e26b1be2eb346ef494f4000b9cc6c2b3579587ff5192c2b242f",
-    "applicationVersion": "3.70.0-beta.8",
-    "inputFiles": 1024,
+    "sourceId": "8840ecdb5731cc78015099fdadce128cb0410faa375ab956430f27d567abb11b",
+    "applicationVersion": "3.70.0-beta.8.1",
+    "inputFiles": 1026,
     "basePath": "/pixl.js/",
     "mode": "production",
     "buildLabel": "Color Studio · Öffentliche Beta"
@@ -16,9 +16,9 @@
   "base": "/pixl.js/",
   "sourceTag": null,
   "sourceDistribution": "public-beta",
-  "sourceBaseTag": "web3.70.0-beta.5",
+  "sourceBaseTag": "web3.70.0-beta.8",
   "channel": "prerelease",
-  "packageManifestSha256": "ab80beaf8630e0082a2f3220339e26f2a7483bba048809f36e7e9a03e823f0bc",
+  "packageManifestSha256": "46f16b1ed38d94c3350729aad00a6782d2bf88cb5bcdb05d73fb8f90ccd2d73c",
   "firmware": {
     "id": "de4.6-lcd-app",
     "version": "2.22.0-DE4.6-t2",
@@ -28,7 +28,7 @@
     "applicationBinSha256": "d5fbe48fea6c624659f4153bc26fe7b4b1f37c567eacac37926d02653eb0a066",
     "hardwareAcceptance": "installed-settings-and-upload-readback-on-one-lcd",
     "softwareQualification": "passed",
-    "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8/Allmiibo_LCD_App719_Quellcode.zip",
+    "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App719_Quellcode.zip",
     "sourceTag": "de4.6",
     "engineSha256": "1e633ed333dfa630e3e6f4f480404d725baab1f2e570372bf1c99ee9077ced01",
     "simulatorSha256": "1073e616c80a2d8522ef951f639c2357b8cc9185bd007e1c5fc076045633962a",
@@ -85,9 +85,18 @@
     "signedOtaSha256": "12ff98b823ea536985a6aa91ebf2e80569e9ad4facdf040a827dc617187d76f6",
     "path": "firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip",
     "bytes": 265778,
-    "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8/Allmiibo_LCD_App719_Quellcode.zip"
+    "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App719_Quellcode.zip"
   },
   "optionalLcdFirmware": [
+    {
+      "id": "de4.6-t3-lcd-app-test",
+      "version": "2.22.0-DE4.6-t3",
+      "counter": 720,
+      "channel": "prerelease",
+      "path": "firmware/Allmiibo_LCD_DE4_6_t3_App720_NUR_APP_TEST.zip",
+      "bytes": 266231,
+      "sha256": "c73a00f79d6988f38c4db69615727abf8d55dbe4f22b68287d63add96d472670"
+    },
     {
       "id": "de4.5-lcd-app",
       "version": "2.22.0-DE4.5",
@@ -219,19 +228,21 @@
     }
   ],
   "testLcdFirmware": {
-    "id": "de4.4-t22-lcd-app-test",
-    "version": "2.22.0-DE4.4-t22",
-    "counter": 716,
+    "id": "de4.6-t3-lcd-app-test",
+    "version": "2.22.0-DE4.6-t3",
+    "counter": 720,
     "channel": "prerelease",
-    "path": "firmware/Allmiibo_LCD_DE4_4_t22_App716_NUR_APP_TEST.zip",
-    "bytes": 264372,
-    "sha256": "a63c3290a60c49fc1be798316e691070043b89fca8310fa2788dbf028f4f6f22",
+    "path": "firmware/Allmiibo_LCD_DE4_6_t3_App720_NUR_APP_TEST.zip",
+    "bytes": 266231,
+    "sha256": "c73a00f79d6988f38c4db69615727abf8d55dbe4f22b68287d63add96d472670",
     "applicationOnly": true,
-    "sourceId": "a389a534c128de6ea0592e25bb9ae53b6f18c331ce208996024ec75a3075bd01",
-    "applicationBinSha256": "6ccec38ff7a050b001d4fe04e8ed3040ae19d45f4f6ea069e1fbd7a63c872c4e",
-    "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.69.1/Allmiibo_LCD_App716_Quellcode.zip",
-    "engineSha256": "4d94bbde942eafd286869cbae42b86045ce789f40854ef8d75a5654f70fbedbe",
-    "simulatorSha256": "9ec29e8c5418ce2593525d5b19f10e1b548c03e7cb88c8fe00ae0f62ee7a9f66",
-    "hardwareAcceptance": "pending"
+    "downloadAvailable": true,
+    "sourceId": "f7e439059afd739dcb96938b27633e9ae01cd19f3098ed523721cb61253c7203",
+    "applicationBinSha256": "bf7d71e6e516fbb2eac37d8f14fd29f8240b657880bfac0ee7fbf8e33f6b0665",
+    "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App720_Quellcode.zip",
+    "engineSha256": "1e633ed333dfa630e3e6f4f480404d725baab1f2e570372bf1c99ee9077ced01",
+    "simulatorSha256": "1073e616c80a2d8522ef951f639c2357b8cc9185bd007e1c5fc076045633962a",
+    "hardwareAcceptance": "pending",
+    "softwareQualification": "passed"
   }
 }

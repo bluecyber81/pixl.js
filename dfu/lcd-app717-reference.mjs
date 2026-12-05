@@ -21,7 +21,7 @@ export const lcdApp717 = Object.freeze({
   "softwareQualificationReportSha256": "b4042ba788008448ab2a085f9708b50bb052abf6d48339ee49ac063c030244c7",
   "otaQualificationReportSha256": "b4042ba788008448ab2a085f9708b50bb052abf6d48339ee49ac063c030244c7",
   "signingReportSha256": "5bdf34206dd68dfeab56b2827ef6f257e002173d127d6d42c9962e1107457e47",
-  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8/Allmiibo_LCD_App717_Quellcode.zip",
+  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App717_Quellcode.zip",
   "releaseTag": "de4.5"
 });
 
