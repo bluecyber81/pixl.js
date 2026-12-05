@@ -1,6 +1,12 @@
 # Allmiibo LCD und Pixl.js OLED
 
-## LCD DE4.5 / App717 und Dateimanager 3.69.2
+## LCD DE4.6 Final / App719 · Dateimanager 3.70.0-beta.5
+
+Das ST7567-LCD meldet `2.22.0-DE4.6-t2`, App-Zähler 719. Bei installiertem Z21, S112 7.3.0 und bereits eingerichtetem PFS1 genügt die signierte App-ZIP. Für geeignete Altgeräte gibt es die zweistufige Android-ZIP mit S112, Bootloader Z21 und App719. Für die erste Umstellung von SPIFFS prüft der Dateimanager die Raw128-Sicherung mit dem Speichermodell von App719. [Anleitung zur Paketwahl und Umstellung](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs)
+
+[Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [App719 fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [Komplett-DFU fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Migrationsset mit Anleitung](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/Allmiibo_Dateimanager_3_70_0-beta_5_Public_Portable.zip) · [Handy-Starter und weitere Downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/)
+
+## Archiv · LCD DE4.5 / App717 und Dateimanager 3.69.2
 
 [Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [Signierte LCD-Firmware](https://github.com/bluecyber81/pixl.js/releases/download/de4.5/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip) · [Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.69.2/Allmiibo_Dateimanager_3_69_2_Public_Portable.zip) · [Web-Downloads](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.2) · [Installationsanleitung](https://bluecyber81.github.io/pixl.js/guide/) · [English](README.md)
 

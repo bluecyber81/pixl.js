@@ -4,13 +4,13 @@
 
 | Paket | Download und Verwendung |
 | --- | --- |
-| Aktuelle LCD-App DE4.4 / App707 für ST7567, PFS1, Z21 und S112 7.3.0. Gerätekennung DE4.4-t13. | [Signierte Handy-ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.4/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip) · [Prüfergebnisse](validation/DE4_4.json) |
+| Aktuelle LCD-Finalversion DE4.6 / App719, Z21, S112 7.3.0. | [Signierte App-ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [Migrationsset mit Anleitung](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) |
 | Frühere LCD-App DE4.2 / App680 für ST7567, PFS1, Z21 und S112 7.3.0. Das Gerät meldet DE4.2-b2. | [App-ZIP fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de4.2/Allmiibo_LCD_DE4_2_App680_NUR_APP.zip) · [Prüfergebnisse](validation/DE4_2.json) |
 | LCD-Testversion DE4.3-b3 / App684 für ST7567, PFS1, Z21 und S112 7.3.0 | [Signierte App fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de4.3-b3-lcd-test1/Allmiibo_LCD_DE4_3_b3_App684_NUR_APP_TEST.zip) · [Testrelease](https://github.com/bluecyber81/pixl.js/releases/tag/de4.3-b3-lcd-test1) |
 | Frühere LCD-Freigabe DE3.81 / App654 | [App654 im Archiv](https://github.com/bluecyber81/pixl.js/releases/tag/de3.81). Für PFS1, Z19/Z20/Z21 und S112 7.3.0. |
-| LCD-Komplettpaket mit DE3.89 / App662, Z21 und S112 7.3.0 | Für ein kompatibles LCD mit Bootloader-Zähler unter 21. Schlüssel, Layout und Ausgangs-FWID 0x0103/0x0126 vorab prüfen. [Komplettpaket für Android](https://github.com/bluecyber81/pixl.js/releases/download/de3.89/Allmiibo_LCD_S112_7_3_0_Z21_DE3_89_662_KOMPLETT.zip) · [Voraussetzungen](INSTALLATION.md) |
+| LCD-Komplettpaket mit Z21, S112 7.3.0 und App719 für geeignete Altgeräte. | [Android-Komplett-DFU](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Systemphase S112 und Z21](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip) · [Voraussetzungen](INSTALLATION.md) |
 | OLED-Vorabversion DE3.87 Test 6 / App86 für das dreitastige nRF52832-Modell mit SH1106, kompatiblem DFU-Bootloader, S112 7.2.0 (`0x0103`) und vorhandenem SPIFFS oder nativem LittleFS | [OLED-App fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/Allmiibo_OLED_DE3_87_Test6_APP.zip) · [Deutsch](https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/ANLEITUNG_OLED_Test6_DE.txt) · [English](https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/GUIDE_OLED_Test6_EN.txt). Am 18. November 2026 bestätigte ein Nutzer die Verbindung zur Fernbedienung und den Abruf des Displayfotos auf einem OLED mit Test 6. |
-| Öffentlicher Dateimanager 3.69.0 | [Im Browser öffnen](https://bluecyber81.github.io/pixl.js/) · [Windows-Portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.69.0/Allmiibo_Dateimanager_3_69_0_Portable.zip) · [Web-Release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0) |
+| Öffentlicher Dateimanager 3.70.0-beta.5 | [Webseite](https://bluecyber81.github.io/pixl.js/) · [Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/Allmiibo_Dateimanager_3_70_0-beta_5_Public_Portable.zip) · [Handy-Pakete](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/) |
 | Frühere Windows-Testversion 3.68.0-beta.4 und Quellcode | [Windows-Portable](https://github.com/bluecyber81/pixl.js/releases/download/web3.68.0-beta.4/Allmiibo_Dateimanager_3_68_0-beta_4_Portable.zip) · [Web-Release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.68.0-beta.4) |
 | Historisches Prüfpaket zu DE4.2 | [App680 einschließlich BIN und HEX](https://github.com/bluecyber81/pixl.js/releases/download/de4.2/Allmiibo_LCD_DE4_2_App680_Pruefpaket.zip) · [Prüfergebnisse](validation/DE4_2.json) |
 | LCD auf PFS1 umstellen | [SPIFFS-Vorbereitung, geprüfte Sicherung und Wiederherstellung](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs) |
@@ -82,6 +82,14 @@ BL8 ist unsere Weiterentwicklung der Pixl.js-/Nordic-Bootloaderbasis. [Hier steh
 S112 ist das unveränderte Nordic-Original. Unsere Arbeit umfasst Integration, SDK-Workaround, Diagnose und Prüfungen. Die vollständigen Nordic-Bedingungen bleiben im Originalarchiv und im Komponentenpaket enthalten; sie sind zusätzlich unter [softdevice-s112](../softdevice-s112/README.md) dokumentiert.
 
 ## English
+
+## LCD DE4.6 Final / App719 · File Manager 3.70.0-beta.5
+
+The ST7567 LCD reports `2.22.0-DE4.6-t2` and application counter 719. With Z21, S112 7.3.0 and an existing PFS1 volume, select the signed application ZIP. Eligible older devices can use the two-stage Android ZIP with S112, bootloader Z21 and App719. For a first SPIFFS migration, the file manager checks the Raw128 backup against App719’s storage engine. [Package selection and migration guide](https://bluecyber81.github.io/pixl.js/guide/en.html#littlefs)
+
+[Open the file manager](https://bluecyber81.github.io/pixl.js/) · [App719 phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [Full DFU for Android](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Migration kit and instructions](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/Allmiibo_Dateimanager_3_70_0-beta_5_Public_Portable.zip) · [Mobile installer and downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/en.html)
+
+### Archived downloads
 
 For an ST7567 LCD already running PFS1, Z21 and S112 7.3.0, use the signed App662 ZIP. The two-stage Android package is for eligible devices with a bootloader counter below 21. [App662 for phones](https://github.com/bluecyber81/pixl.js/releases/download/de3.89/Allmiibo_LCD_DE3_89_662_NUR_APP.zip) · [Full Android package](https://github.com/bluecyber81/pixl.js/releases/download/de3.89/Allmiibo_LCD_S112_7_3_0_Z21_DE3_89_662_KOMPLETT.zip) · [Installation requirements](INSTALLATION.md)
 

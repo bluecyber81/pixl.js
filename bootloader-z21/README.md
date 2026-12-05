@@ -1,5 +1,9 @@
 # Allmiibo LCD-Bootloader Z21
 
+## Z21 mit App719 verwenden
+
+[Komplett-DFU mit S112, Z21 und App719](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Signierte Systemphase S112 und Z21](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip) · [Voraussetzungen und Paketwahl](../docs/INSTALLATION.md)
+
 Z21 zeigt auf dem Allmiibo LCD bei einer fortgesetzten DFU-Übertragung wieder „Receiving...“ an. Ein Handy kann nach einem Verbindungsabbruch das bereits angenommene Init-Paket weiterverwenden. In diesem Fall wechselt die Anzeige beim ersten bestätigten Datenobjekt von „Ready“ auf „Receiving...“. Weitere Objektmeldungen lösen keinen erneuten Bildaufbau aus. Fehlertexte und Abschlussanzeigen bleiben erhalten.
 
 Der Produktionspatch von Review 2 ändert ausschließlich `fw/bootloader/src/main.c`. Der Hash dieser Datei ist `19c0fdd1894d490d49142e20bd19a5273a8cbb4fb4baa558fed1addd7d9b5b7d`. Die gespeicherten Zwischenstände liegen wie in Z20 alle 65.536 Byte. Beide Bootloader verwenden das Nordic-Einstellungsformat 2 und denselben öffentlichen Signaturprüfschlüssel. Die neue signierte Systemphase hat den DFU-Bootloaderzähler 21 und enthält Nordic S112 7.3.0, FWID 0x0126.

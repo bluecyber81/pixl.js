@@ -1,0 +1,96 @@
+{
+  "firmware": "2.22.0-DE4.6-t2",
+  "applicationCounter": 719,
+  "webVersion": "3.70.0-beta.5",
+  "webSourceId": "a8e0dbadac3f5ea30e508892f5d9fcf45fd704f47b39b5108b37849bcde15ace",
+  "testScope": "Host verification with original SPIFFS, the App719 PFS engine and synthetic data on emulated 2-MiB NOR flash. Browser and Android library results are host tests.",
+  "physicalScope": "Signed App719 and upload/readback previously verified on an existing PFS1 owner LCD. First conversion of a physical SPIFFS LCD and a two-stage radio update from a pre-Z21 LCD are outstanding.",
+  "migration": [
+    {
+      "files": 13,
+      "directories": 3,
+      "payloadBytesReadBackAfterColdMount": 6516,
+      "raw128RecordsReadBackAfterColdMount": 16,
+      "interruptedAfterFiles": 7,
+      "initialMountLeftSpiffsUnchanged": true,
+      "archiveBoundAfterRestart": true,
+      "engineSha256": "1e633ed333dfa630e3e6f4f480404d725baab1f2e570372bf1c99ee9077ced01",
+      "wasmSha256": "1073e616c80a2d8522ef951f639c2357b8cc9185bd007e1c5fc076045633962a",
+      "capacityWithAllowanceBlocks": 32,
+      "totalBlocks": 512
+    },
+    {
+      "files": 1081,
+      "directories": 25,
+      "payloadBytesReadBackAfterColdMount": 586437,
+      "raw128RecordsReadBackAfterColdMount": 1106,
+      "interruptedAfterFiles": 7,
+      "initialMountLeftSpiffsUnchanged": true,
+      "archiveBoundAfterRestart": true,
+      "engineSha256": "1e633ed333dfa630e3e6f4f480404d725baab1f2e570372bf1c99ee9077ced01",
+      "wasmSha256": "1073e616c80a2d8522ef951f639c2357b8cc9185bd007e1c5fc076045633962a",
+      "capacityWithAllowanceBlocks": 226,
+      "totalBlocks": 512
+    }
+  ],
+  "firmwareAssets": {
+    "Allmiibo_LCD_DE4_6_App719_NUR_APP.zip": {
+      "sha256": "12ff98b823ea536985a6aa91ebf2e80569e9ad4facdf040a827dc617187d76f6",
+      "bytes": 265778,
+      "url": "https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip"
+    },
+    "Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip": {
+      "sha256": "f793214a3f9d786bd2e0a504277081b6fdf1f75c94e89f9233eb2788eaaf996f",
+      "bytes": 358184,
+      "url": "https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip"
+    },
+    "Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip": {
+      "sha256": "852c82e53bbaae4ff570c0d3abee7f491ea142992706aa9c9e12754b736cbad6",
+      "bytes": 92564,
+      "url": "https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip"
+    },
+    "Allmiibo_LCD_SPIFFS_DE3_30_PREP_600.zip": {
+      "sha256": "7b5c972bc018c220997e1cea3f9566bdafd4750e53130e05a5cd5ebd913764b2",
+      "bytes": 366715,
+      "url": "https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_SPIFFS_DE3_30_PREP_600.zip"
+    },
+    "Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip": {
+      "sha256": "92af76ec4491db38edf96d491a38958d2977f0f617edd7d634ce2425ab14f48f",
+      "bytes": 960662,
+      "url": "https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip"
+    },
+    "SHA256SUMS-App719.txt": {
+      "sha256": "310c29956f3eb92c3b9758d1d5b81aa9cdfea61e6a3bfe8648848a3e9c90256b",
+      "bytes": 548,
+      "url": "https://github.com/bluecyber81/pixl.js/releases/download/de4.6/SHA256SUMS-App719.txt"
+    }
+  },
+  "androidArchiveReader": "Nordic Android DFU Library 2.12.0. Two signed stages (125000 bytes of S112 and Z21, then 360356 bytes of App719).",
+  "sourceSignatureChecks": "ECDSA P-256/SHA256, signed init, firmware type, HW 52, FWID, counters, sizes, production flags, CRC policy, image SHA and modified input controls. All output components read back against originals. S112 compared against vendor HEX; padded Z21 region compared against public release binding.",
+  "ui": {
+    "mobile": {
+      "de": {
+        "defaultProfile": "app719",
+        "formatDisabledWithoutDevice": true,
+        "offlineDownloads": 4
+      },
+      "en": {
+        "defaultProfile": "app719",
+        "formatDisabledWithoutDevice": true,
+        "offlineDownloads": 4
+      }
+    },
+    "desktop": {
+      "de": {
+        "defaultProfile": "app719",
+        "formatDisabledWithoutDevice": true,
+        "offlineDownloads": 4
+      },
+      "en": {
+        "defaultProfile": "app719",
+        "formatDisabledWithoutDevice": true,
+        "offlineDownloads": 4
+      }
+    }
+  }
+}
