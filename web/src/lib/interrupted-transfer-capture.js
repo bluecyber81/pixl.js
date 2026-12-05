@@ -8,6 +8,7 @@ import { lcdTest709 } from '../../public/dfu/lcd-app709-reference.mjs';
 import { lcdTest710 } from '../../public/dfu/lcd-app710-reference.mjs';
 import { lcdTest711 } from '../../public/dfu/lcd-app711-reference.mjs';
 import { lcdTest713 } from '../../public/dfu/lcd-app713-reference.mjs';
+import { connectedLcd719 as lcdTest719 } from '../../public/dfu/connected-lcd719.mjs';
 import { connectedLcd718 as lcdTest718 } from '../../public/dfu/connected-lcd718.mjs';
 import { lcdApp717 } from '../../public/dfu/lcd-app717-reference.mjs';
 import { lcdTest716 } from '../../public/dfu/lcd-app716-reference.mjs';
@@ -18,6 +19,7 @@ import { lcdTest708 } from '../../public/dfu/lcd-app708-reference.mjs';
 export const CASE_ROOT = 'E:/Q2128A0';
 export const CASE_TARGET = CASE_ROOT + '/R1/Collection';
 const pins = Object.freeze({
+  [lcdTest719.firmwareVersion]: lcdTest719,
   [lcdTest718.firmwareVersion]: lcdTest718,
   [lcdApp717.firmwareVersion]: { applicationCounter:lcdApp717.applicationCounter, sourceId:lcdApp717.sourceId, engineSha256:lcdApp717.engineSha256 },
   [lcdTest709.firmwareVersion]: { applicationCounter:lcdTest709.applicationCounter, sourceId:lcdTest709.sourceId, engineSha256:lcdTest709.engineSha256 },

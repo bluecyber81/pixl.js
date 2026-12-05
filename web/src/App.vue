@@ -367,7 +367,7 @@
         </template>
         <button type="button" @click="refresh_stored_backup()" :disabled="busy || storedBusy">{{ $t('workflow.storeRefresh') }}</button>
       </div>
-    <MigrationAssistant ref="migrationAssistant" v-if="visitedWorkspaces.has('backup')" :connected="connected" :blocked="deviceWriteBlocked || busy && !migrationBusy" :generation="sessionGeneration" :language="language" :get-session="migration_session" :confirm-restore="confirm_migration_restore" :confirm-format="confirm_migration_format" :confirm-initialize="confirm_migration_initialize" :confirm-restart="confirm_migration_restart" @busy="on_migration_busy" @restored="refresh_current" />
+    <MigrationAssistant :firmware-version="firmwareVersion" ref="migrationAssistant" v-if="visitedWorkspaces.has('backup')" :connected="connected" :blocked="deviceWriteBlocked || busy && !migrationBusy" :generation="sessionGeneration" :language="language" :get-session="migration_session" :confirm-restore="confirm_migration_restore" :confirm-format="confirm_migration_format" :confirm-initialize="confirm_migration_initialize" :confirm-restart="confirm_migration_restart" @busy="on_migration_busy" @restored="refresh_current" />
       </div>
     </details>
     <details v-show="activeWorkspace === 'update'" class="workspace-panel" ref="updateWorkspace" id="update-workspace">
@@ -376,7 +376,7 @@
       <p v-if="connected && deviceNickname" class="device-nickname-context"><strong>{{ $t('info.nicknameDevice', {name:deviceNickname}) }}</strong> {{ $t('info.nicknameDfu') }}</p>
       <FirmwareBoardChoice v-if="visitedWorkspaces.has('update')" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language">
       <template #lcd>
-      <ConnectedLcd718 :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
+      <ConnectedLcd :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
       <CurrentLcdDownloads :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
       <p><a href="?workspace=extras#versions-downloads" @click.prevent="open_versions_downloads">{{ language.startsWith('de') ? 'Versionen & Downloads' : 'Versions & downloads' }}</a></p>
         <p><a :href="'dfu/web.html?package=de4.5-lcd-app' + (connected ? currentDfuReference : '')">{{ language.startsWith('de') ? 'DE4.5 / App717 im Updater öffnen' : 'Open DE4.5 / App717 in the updater' }}</a> · <a :href="language.startsWith('de') ? 'guide/index.html#app717' : 'guide/en.html#app717'">{{ language.startsWith('de') ? 'Änderungen und Anleitung' : 'Changes and instructions' }}</a></p>
@@ -809,7 +809,7 @@ export default {
     BleImageSender: defineAsyncComponent(() => import('./components/BleImageSender.vue')),
     LcdTestPanel: defineAsyncComponent(() => import('./components/LcdTestPanel.vue')),
     VersionsDownloads: defineAsyncComponent(() => import('./components/VersionsDownloads.vue')),
-    ConnectedLcd718: defineAsyncComponent(() => import('./components/ConnectedLcd718.vue')),
+    ConnectedLcd: defineAsyncComponent(() => import('./components/ConnectedLcd.vue')),
     CurrentLcdDownloads: defineAsyncComponent(() => import('./components/CurrentLcdDownloads.vue')),
     FirmwareBoardChoice: defineAsyncComponent(() => import('./components/FirmwareBoardChoice.vue')),
     BatteryVoltageHistory: defineAsyncComponent(() => import('./components/BatteryVoltageHistory.vue')),
@@ -1322,8 +1322,8 @@ export default {
       if (!this.connected || this.connecting || this.disconnecting || this.busy || this.upload_diag_visible ||
           this.diagnosticsBusy || this.diagnosticsDialog || this.syncDialog || this.zipDialog || this.meta_diag_visible ||
           this.remoteActive || this.streamActive) throw Object.assign(new Error('File connection is busy.'),{code:'CENSUS_BUSY'});
-      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1'].includes(this.firmwareVersion))
-        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716, App717 or App718.'),{code:'IDENTITY'});
+      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2'].includes(this.firmwareVersion))
+        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716, App717, App718 or App719.'),{code:'IDENTITY'});
       const transport=proto.get_transport_diagnostics();
       if (transport.connectionState!=='connected' || transport.activeCommand!==null || transport.queuedCommands!==0 ||
           transport.fileTransferActive!==false || transport.queuedFileTransfers!==0)

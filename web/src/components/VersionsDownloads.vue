@@ -5,10 +5,10 @@
       <dt>{{ de ? 'Vom Gerät gelesene Firmware' : 'Firmware read from device' }}</dt><dd>{{ connected && version || (de ? 'Keine aktuelle Geräteverbindung' : 'No current device connection') }}</dd></dl>
     <p><a :href="delivery.portable" download>{{ de ? 'Windows-Portable (ZIP)' : 'Windows portable (ZIP)' }}</a> · {{ delivery.portableVersion }}<template v-if="!publicBuild"> · {{ de ? 'öffentliche Basis' : 'public base' }}</template>
       <template v-if="publicBuild"><br><a :href="delivery.source" download>{{ de ? 'Webquellen (ZIP)' : 'Web source (ZIP)' }}</a> · <a :href="publicDownloadPage">{{ de ? 'Alle Pakete und Prüfsummen' : 'All packages and checksums' }}</a></template></p>
-    <p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.2/mobile/index.html">{{ de ? 'Handy-Starter und Offline-Paket' : 'Phone launcher and offline package' }}</a><br>
+    <p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.3/mobile/index.html">{{ de ? 'Handy-Starter und Offline-Paket' : 'Phone launcher and offline package' }}</a><br>
       <a href="https://bluecyber81.github.io/pixl.js/">{{ de ? 'Android · im Browser öffnen' : 'Android · open in browser' }}</a><br>
       {{ publicBuild ? (de ? 'Auf der öffentlichen Hauptseite kannst du die Webversion nach dem ersten Online-Aufruf offline bereitstellen. Die Windows-Portable-Ausgabe startet über ihren lokalen Starter.' : 'On the public home page you can save the web version for offline use after the first online visit. The Windows portable edition runs through its local launcher.') : (de ? 'Der Link öffnet die öffentliche Website. Private Handy-Starter werden separat bereitgestellt.' : 'This link opens the public website. Private phone launchers are distributed separately.') }}</p>
-    <ConnectedLcd718 :connected="connected" :version="version" :boot="boot" :locale="locale" />
+    <ConnectedLcd :connected="connected" :version="version" :boot="boot" :locale="locale" />
     <article v-for="row in firmware" :key="row.entry.counter">
       <strong>{{ row.entry.counter === 717 ? (de ? 'Stabile LCD-Ausgabe' : 'Stable LCD release') : row.entry.counter === 707 ? (de ? 'Frühere stabile Ausgabe' : 'Earlier stable release') : (de ? 'Experimentelle LCD-Testausgabe' : 'Experimental LCD test release') }} · App{{ row.entry.counter }}</strong>
       <p>{{ row.entry.version }} · {{ row.entry.bytes.toLocaleString(de ? 'de-DE' : 'en-US') }} {{ de ? 'Byte' : 'bytes' }}</p>
@@ -26,7 +26,7 @@
 <script setup>
 import PublicOffline from "./PublicOffline.vue";
 import { computed, ref } from 'vue';
-import ConnectedLcd718 from './ConnectedLcd718.vue';
+import ConnectedLcd from './ConnectedLcd.vue';
 import releases from '../data/firmware-releases.json';
 import { packagePresentation } from '../lib/release-packages.js';
 import { deploymentPath } from '../lib/deployment-path.js';

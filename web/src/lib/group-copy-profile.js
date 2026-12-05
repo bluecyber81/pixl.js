@@ -1,7 +1,7 @@
 // PXOC counts only old records successfully copied during the last two accepted
 // staged VFS commits. Serial numbers match the independent PXSG timing ring.
 const uint32 = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
-export const supportsGroupCopyProfile = version => ['2.22.0-DE4.4-t17', '2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1'].includes(version);
+export const supportsGroupCopyProfile = version => ['2.22.0-DE4.4-t17', '2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2'].includes(version);
 
 export function normalizeGroupCopyProfile(value) {
   if (value?.schemaVersion !== 1 || ![0, 1].includes(value.activeMode) ||

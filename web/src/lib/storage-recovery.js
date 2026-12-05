@@ -1,6 +1,6 @@
 // Read-only PXRO query introduced by the explicitly bound LCD App702.
 // It reports the already selected device mode; it cannot activate/leave recovery.
-export const supportsStorageRecoveryDiagnostics = version => ['2.22.0-DE4.4-t8','2.22.0-DE4.4-t9','2.22.0-DE4.4-t10','2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1'].includes(version);
+export const supportsStorageRecoveryDiagnostics = version => ['2.22.0-DE4.4-t8','2.22.0-DE4.4-t9','2.22.0-DE4.4-t10','2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2'].includes(version);
 const journalStates = ['unchecked','none','valid-new','valid-old','invalid','io-error'];
 
 export function parseStorageRecoveryDiagnostics(value) {

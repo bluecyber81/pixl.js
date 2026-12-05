@@ -1,3 +1,4 @@
+import { connectedLcd719 as lcdTest719 } from '../../public/dfu/connected-lcd719.mjs';
 import { connectedLcd718 as lcdTest718 } from '../../public/dfu/connected-lcd718.mjs';
 import { UPDATE_TARGET } from './update-target.js';
 import { lcdTest683 } from '../../public/dfu/lcd-app683-reference.mjs';
@@ -90,6 +91,7 @@ export const LCD_Z21_COUNTERS = Object.freeze({
   [lcdTest711.firmwareVersion]: lcdTest711.applicationCounter,
   [lcdTest713.firmwareVersion]: lcdTest713.applicationCounter,
   [lcdTest718.firmwareVersion]: lcdTest718.applicationCounter,
+  [lcdTest719.firmwareVersion]: lcdTest719.applicationCounter,
   [lcdApp717.firmwareVersion]: lcdApp717.applicationCounter,
   [lcdTest716.firmwareVersion]: lcdTest716.applicationCounter,
   [lcdTest715.firmwareVersion]: lcdTest715.applicationCounter,
@@ -122,6 +124,7 @@ const boundStorageProfiles = new Map([
   [lcdTest702.firmwareVersion, {reference:lcdTest702, target:APP702_MIGRATION_CAPACITY_TARGET}],
   [lcdTest713.firmwareVersion, {reference:lcdTest713, target:{layout:{...APP708_MIGRATION_CAPACITY_TARGET.layout, engineSha256:lcdTest713.engineSha256}}}],
   [lcdTest718.firmwareVersion, {reference:lcdTest718, target:{layout:{...APP717_MIGRATION_CAPACITY_TARGET.layout, engineSha256:lcdTest718.engineSha256}}}],
+  [lcdTest719.firmwareVersion, {reference:lcdTest719, target:{layout:{...APP717_MIGRATION_CAPACITY_TARGET.layout, engineSha256:lcdTest719.engineSha256}}}],
   [lcdApp717.firmwareVersion, {reference:lcdApp717, target:APP717_MIGRATION_CAPACITY_TARGET}],
   [lcdTest716.firmwareVersion, {reference:lcdTest716, target:APP716_MIGRATION_CAPACITY_TARGET}],
   [lcdTest715.firmwareVersion, {reference:lcdTest715, target:{layout:{...APP708_MIGRATION_CAPACITY_TARGET.layout, engineSha256:lcdTest715.engineSha256}}}],
