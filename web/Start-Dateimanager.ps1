@@ -16,7 +16,19 @@ function Open-DateimanagerBrowser {
 if (-not (Test-Path -LiteralPath (Join-Path $appDirectory 'index.html') -PathType Leaf)) { throw 'Der gebaute Dateimanager fehlt im Unterordner dist.' }
 if (-not (Test-Path -LiteralPath $serverScript -PathType Leaf)) { throw 'Der lokale Webserver serve_local.py fehlt.' }
 if (Test-Path -LiteralPath $stateFile -PathType Container) { throw 'Der Statuspfad ist ein Ordner. Es wurde kein Server gestartet.' }
-if (Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue) {
+# A direct IPv4 loopback probe works with a restricted TCP connection table.
+# Treat only an explicit refusal as a free port. Other failures preserve state.
+$probe = [Net.Sockets.TcpClient]::new()
+try {
+    $probe.Connect([Net.IPAddress]::Loopback, $Port)
+    $portInUse = $true
+} catch [Net.Sockets.SocketException] {
+    if ($_.Exception.SocketErrorCode -ne [Net.Sockets.SocketError]::ConnectionRefused) { throw }
+    $portInUse = $false
+} finally {
+    $probe.Dispose()
+}
+if ($portInUse) {
     # A second launch may reopen only the exact server recorded by this copy.
     # Never adopt an unrelated listener or transmit the saved shutdown token.
     $existingMatches = $false

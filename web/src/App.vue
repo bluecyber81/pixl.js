@@ -100,6 +100,7 @@
           <div v-if="unsavedUploadOutcome"><button type="button" @click="persist_upload_outcome()">{{ language.startsWith('de') ? 'Auftragsbeleg lokal sichern' : 'Save job evidence locally' }}</button><button type="button" @click="export_pending_outcome">{{ language.startsWith('de') ? 'Auftragsbeleg exportieren' : 'Export job evidence' }}</button></div>
         </template>
       </TransferJobs>
+      <UploadRunComparison v-if="visitedWorkspaces.has('transfer')" :locale="language" />
     </section>
     <section v-show="activeWorkspace === 'extras'" id="extras-workspace" ref="extrasWorkspace" tabindex="-1" class="workspace-panel action-workspace">
       <h2>{{ studio.extras }}</h2>
@@ -802,6 +803,7 @@ export default {
     ThemeSwitcher: defineAsyncComponent(() => import("./components/ThemeSwitcher.vue")),
     UploadPhaseSummary: defineAsyncComponent(() => import('./components/UploadPhaseSummary.vue')),
     TransferStart: defineAsyncComponent(() => import('./components/TransferStart.vue')),
+    UploadRunComparison: defineAsyncComponent(() => import('./components/UploadRunComparison.vue')),
     TransferJobs: defineAsyncComponent(() => import('./components/TransferJobs.vue')),
     InterruptedTransferCapture: defineAsyncComponent(() => import('./components/InterruptedTransferCapture.vue')),
     BleImageSender: defineAsyncComponent(() => import('./components/BleImageSender.vue')),
