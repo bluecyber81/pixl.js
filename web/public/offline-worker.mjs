@@ -1,4 +1,4 @@
-import {activePackage,cacheKeys,publicAsset,supportedPaths} from './offline-core.mjs';
+import {activePackage,cacheKeys,offlineFirmware,publicAsset,supportedPaths} from './offline-core.mjs';
 const base=new URL(self.registration.scope);
 const keys=supportedPaths.includes(base.pathname)?cacheKeys(base):null;
 const pointerLock=(mode,action)=>navigator.locks.request(keys.lock+'-pointer',{mode},action);
@@ -22,6 +22,10 @@ async function serve(event, file) {
     name=await binding?.text();
     if(name&&binding.headers.has('X-Pending-Navigation')&&await self.clients.get(event.clientId))
       await meta.put(keys.client(event.clientId),new Response(name));
+  }else if(offlineFirmware(file)){
+    // Browser-managed downloads can arrive without a page ID. These named
+    // release images have immutable bytes across builds.
+    name=(await activePackage(keys))?.name;
   }
   if(!name||!name.startsWith(keys.prefix+'build-'))return fetch(request);
   if(await caches.has(name)){

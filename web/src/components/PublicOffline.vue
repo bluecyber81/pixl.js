@@ -29,7 +29,7 @@ import {disableOffline,fetchManifest,offlineStatus,prepareOffline} from '../lib/
 const props=defineProps({locale:String,blocked:Boolean});
 const de={
   title:'Offline-Start',portable:'Diese Portable-Ausgabe läuft über ihren lokalen Starter. Ihre Anwendungsdateien liegen auf diesem Computer.',
-  unsupported:'Dieser Browser unterstützt den geprüften Offline-Start hier nicht.',scope:'Gespeichert werden die neun Ansichten, beide Anleitungen und die lokale Update-Oberfläche. Firmware- und Quell-ZIPs sowie externe Bilder und Links brauchen Internet oder eine eigene lokale Kopie.',
+  unsupported:'Dieser Browser unterstützt den geprüften Offline-Start hier nicht.',scope:'Gespeichert werden die neun Ansichten, beide Anleitungen und die lokale Update-Oberfläche. Zur Umstellung werden PREP600, die App719-Anwendung, S112/Z21 und das Komplettpaket mitgespeichert. Weitere Firmware, Quellarchive und externe Inhalte benötigen Internet oder eine lokale Kopie.',
   running:'Geöffnete Webversion',saved:'Offline gespeichert',available:'Online gefunden',idle:'Noch keine Webversion für den Offline-Start bereitgestellt.',
   ready:'Offline bereit. Ein neuer Aufruf der Hauptseite öffnet die gespeicherte Version.',check:'Online nach einer Version suchen',checking:'Die Onlineversion wird geprüft.',
   update:'Gefundene Version offline bereitstellen',install:'Diese Webversion offline bereitstellen',off:'Offline-Start ausschalten',cancel:'Abbrechen',
@@ -42,7 +42,7 @@ const de={
 };
 const en={
   title:'Offline startup',portable:'This portable edition runs through its local launcher. Its application files are on this computer.',
-  unsupported:'This browser does not support verified offline startup here.',scope:'The nine workspaces, both guides and the local update interface are saved. Firmware and source ZIPs, external pictures and links need internet or a separate local copy.',
+  unsupported:'This browser does not support verified offline startup here.',scope:'The nine workspaces, both guides and the local update interface are saved. PREP600, the App719 application, S112/Z21 and the full package are included for migration. Other firmware, source archives and external content need internet or a local copy.',
   running:'Running web version',saved:'Saved offline',available:'Found online',idle:'No web version has been prepared for offline startup.',
   ready:'Ready offline. A new visit to the main page opens the saved version.',check:'Check for an online version',checking:'Checking the online version.',
   update:'Prepare the available version offline',install:'Prepare this web version offline',off:'Turn off offline startup',cancel:'Cancel',

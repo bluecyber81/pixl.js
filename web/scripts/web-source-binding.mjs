@@ -11,7 +11,7 @@ export const SOURCE_FILES = Object.freeze([
   'release_version.py', 'dateimanager_launcher.py', 'serve_local.py',
   'Start-Dateimanager.cmd', 'Start-Dateimanager-Direkt.cmd', 'Stop-Dateimanager.cmd',
   'Start-Dateimanager.ps1', 'Stop-Dateimanager.ps1',
-  'scripts/write-public-offline.mjs', 'scripts/web-source-binding.mjs', 'scripts/write-build-manifest.mjs', 'scripts/mobile-profile-view.js',
+  'scripts/build-capacity-app719.py', 'scripts/write-public-offline.mjs', 'scripts/web-source-binding.mjs', 'scripts/write-build-manifest.mjs', 'scripts/mobile-profile-view.js',
   'scripts/copy-license-notices.mjs', 'scripts/legacy-downloads.mjs', 'scripts/legacy-downloads.json',
   'scripts/package-portable.py', 'scripts/verify-portable.py', 'scripts/test-production-build.mjs'
 ]);

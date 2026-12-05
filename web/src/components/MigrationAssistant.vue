@@ -3,10 +3,11 @@
     <summary>{{ de ? 'LittleFS: Umstellung & Wiederherstellung' : 'LittleFS: migration & restoration' }}</summary>
     <div class="migration-intro"><p>{{ de ? 'Einmalig umstellen oder eine unterbrochene Wiederherstellung fortsetzen. Deine Sicherung bleibt privat; Formatieren braucht weiterhin deine ausdrückliche Bestätigung.' : 'Migrate once or resume an interrupted restoration. Your backup remains private; formatting still needs your explicit confirmation.' }}</p>
       <button type="button" :disabled="busy || blocked || !connected" @click="readStorageStatus">{{ de ? 'Speicherstatus lesen' : 'Read storage status' }}</button></div>
-    <p v-if="['app708','app716','app717','app707','app706','app705','app704','app703','app702','de43o5','de43o2','de43b7','de43b4','de43b3','de43b2','de42','de41','de3102','de3101','de3100','de399','de398'].includes(capacityProfile)" class="migration-already">App{{ selectedCapacityOption.counter }} · {{ de ? 'Diese Firmware verwendet PFS1. Bei bereits vorhandenem Packed LittleFS genügt das passende Firmware-Update; dafür ist keine erneute Speicherumstellung nötig.' : 'This firmware uses PFS1. On an existing Packed LittleFS device, install the matching firmware update; it does not require another storage migration.' }}</p>
+    <p v-if="['app719','app708','app716','app717','app707','app706','app705','app704','app703','app702','de43o5','de43o2','de43b7','de43b4','de43b3','de43b2','de42','de41','de3102','de3101','de3100','de399','de398'].includes(capacityProfile)" class="migration-already">App{{ selectedCapacityOption.counter }} · {{ de ? 'Diese Firmware verwendet PFS1. Bei bereits vorhandenem Packed LittleFS genügt das passende Firmware-Update; dafür ist keine erneute Speicherumstellung nötig.' : 'This firmware uses PFS1. On an existing Packed LittleFS device, install the matching firmware update; it does not require another storage migration.' }}</p>
     <p v-else-if="capacityProfile === 'de396' || capacityProfile === 'de397'" class="migration-already">{{ capacityProfile === 'de397' ? 'App670' : 'App669' }} · {{ de ? 'Test 1 verwendet weiterhin PFS1. Bei bereits vorhandenem Packed LittleFS genügt das passende Firmware-Update; für diesen Test ist keine erneute Speicherumstellung nötig.' : 'Test 1 continues to use PFS1. On an existing Packed LittleFS device, install the matching firmware update; this test does not require another storage migration.' }}</p>
     <p v-if="packedMounted" class="migration-already" role="status"><strong>{{ de ? 'E: verwendet bereits Packed LittleFS.' : 'E: already uses Packed LittleFS.' }}</strong> {{ de ? 'Nicht erneut formatieren. Eine noch offene Wiederherstellung kannst du mit derselben Sicherung fortsetzen. Diese Speicherabfrage allein bestätigt keinen Importabschluss.' : 'Do not format again. Resume any pending restoration with the same backup. This storage query alone does not confirm import completion.' }}</p>
     <p v-if="target?.state.ready" class="migration-already">{{ de ? 'Die letzte Zielabfrage meldet den Import als abgeschlossen.' : 'The last target query reports the import as complete.' }}</p>
+    <p><a :href="migrationGuide">{{ de ? 'Anleitung für SPIFFS, PREP600 und das App719-Ziel' : 'Guide to SPIFFS, PREP600 and the App719 target' }}</a></p>
     <p v-if="connectedPrivateModel" class="migration-limit" role="status">{{ de ? 'Für dieses LCD steht die exakte Kapazitätsprüfung im privaten Dateimanager zur Verfügung. Hier kannst du den tatsächlichen freien Speicher mit „Speicherstatus lesen“ abfragen.' : 'The private file manager provides the exact capacity simulation for this LCD. Use “Read storage status” here to see the free space on the device.' }}</p>
     <p v-else-if="!capacityApproved" class="migration-limit">{{ de ? 'Dieser Prüfstand ist nicht für eine Umstellung freigegeben. Nicht formatieren.' : 'This build is not approved for migration. Do not format.' }}</p>
     <ol class="migration-roadmap" :aria-label="de?'Ablauf der Speicherumstellung':'Storage migration workflow'">
@@ -74,9 +75,10 @@
 <script>
 import { createMigrationBackup, loadMigrationArchive, verifyMigrationArchive, restoreMigrationArchive, checkMigrationCapacity, retainMigrationSource, inspectMigrationTarget, formatMigrationTarget, initializeMigrationImport, finishMigrationImport, restartAfterMigration, pendingMigrationProfile } from '../lib/migration.js'
 import { getMigrationCapacityTarget } from '../lib/migration-capacity.js'
+import { deploymentPath } from '../lib/deployment-path.js'
 import { saveBlob } from '../lib/browser-tools.js'
-const capacityProfileIds = ['de42','de43o5','de43o2','de43b7','de43b4','de43b3','de43b2','de41','de3102','de3101','de3100','de399','de398','de397','de396','de395','de394','de393','de392','de391','de389','current','de354','de350','de345','de344','previous','legacy','app702','app703','app704','app705','app706','app707','app708','app716','app717']
-const shortVersion = app => app.firmwareVersion.replace(/^.*-(DE[0-9.]+(?:t[0-9]+|-b[0-9]+|-o[0-9]+)?)$/u, '$1')
+const capacityProfileIds = ['app719','de42','de43o5','de43o2','de43b7','de43b4','de43b3','de43b2','de41','de3102','de3101','de3100','de399','de398','de397','de396','de395','de394','de393','de392','de391','de389','current','de354','de350','de345','de344','previous','legacy','app702','app703','app704','app705','app706','app707','app708','app716','app717']
+const shortVersion = app => app.firmwareVersion.replace(/^.*-(DE[0-9.]+(?:-?t[0-9]+|-b[0-9]+|-o[0-9]+)?)$/u, '$1')
 const applicationRanges = applications => {
   const groups = []
   for (const app of applications) {
@@ -95,16 +97,17 @@ const applicationRanges = applications => {
 export default {
   props:{firmwareVersion:String,connected:Boolean,blocked:Boolean,generation:Number,language:String,getSession:{type:Function,required:true},confirmRestore:{type:Function,required:true},confirmFormat:Function,confirmInitialize:Function,confirmRestart:Function},
   emits:['busy','restored'],
-  data:()=>({capacityProfile:'de42',preferredCapacityProfile:'de42',storageSnapshot:null,busy:false,cancelling:false,backup:null,archive:null,filename:'',report:null,status:'',progress:null,capacityProof:null,target:null,sourceRetained:null,repairVerification:null,actionError:null,completion:null}),
-  computed:{de(){return this.language==='de_DE'},connectedPrivateModel(){return this.connected && ['2.22.0-DE4.6-t1','2.22.0-DE4.6-t2'].includes(this.firmwareVersion)},capacityApproved(){return !this.connectedPrivateModel && getMigrationCapacityTarget(this.capacityProfile).approved},capacityOptions() {
+  data:()=>({capacityProfile:'app719',preferredCapacityProfile:'app719',storageSnapshot:null,busy:false,cancelling:false,backup:null,archive:null,filename:'',report:null,status:'',progress:null,capacityProof:null,target:null,sourceRetained:null,repairVerification:null,actionError:null,completion:null}),
+  computed:{de(){return this.language==='de_DE'},connectedPrivateModel(){return this.connected && this.firmwareVersion === '2.22.0-DE4.6-t1'},capacityApproved(){return !this.connectedPrivateModel && getMigrationCapacityTarget(this.capacityProfile).approved},capacityOptions() {
       return capacityProfileIds.map(id => {
         const target = getMigrationCapacityTarget(id)
-        const suffix = ['app708','app716','app707','app706','app705','app704','app703','app702','de43b2','de43o5','de43o2','de43b7','de43b4','de43b3'].includes(id) ? ' · Test' : ['de396','de397'].includes(id) ? ' · Test 1' : ''
+        const suffix = id === 'app719' ? ' · Final' : ['app708','app716','app707','app706','app705','app704','app703','app702','de43b2','de43o5','de43o2','de43b7','de43b4','de43b3'].includes(id) ? ' · Test' : ['de396','de397'].includes(id) ? ' · Test 1' : ''
         const reference = shortVersion(target) + ' / ' + target.applicationCounter + suffix
         const range = (applicationRanges(target.approvedApplications) || shortVersion(target) + ' / ' + target.applicationCounter) + suffix
         return {id, counter:target.applicationCounter, label:target.approvedApplications.length <= 1 ? reference : range, range, reference}
       })
     },
+    migrationGuide(){return deploymentPath(this.de?'guide/index.html':'guide/en.html')+'#littlefs'},
     selectedCapacityOption(){return this.capacityOptions.find(option => option.id === this.capacityProfile)},
     capacityProfileLabel(){return this.selectedCapacityOption.range},
     packedMounted(){return this.connected && this.storageSnapshot?.schema===1 && this.storageSnapshot.drive==='E' && this.storageSnapshot.backend===3 && this.storageSnapshot.mounted===true},
@@ -209,8 +212,8 @@ export default {
 .migration-roadmap strong { font-size:12px; line-height:1.5; }
 .migration-roadmap small { font-size:10px; line-height:1.5; color:#617d85; }
 .migration-time-note { margin:12px 0; padding:12px 14px; background:#eaf3f5; border-radius:9px; color:#466e78; font-size:12px; }
-.migration-flow { display:grid; gap:12px; }
-.migration-flow>section { padding:16px; background:#fff; border:1px solid #d8e4e6; border-radius:10px; }
+.migration-flow { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.migration-flow>section { min-width:0; padding:16px; background:#fff; border:1px solid #d8e4e6; border-radius:10px; }
 .migration-flow h4 { margin:0 0 10px; font-size:14px; color:#2b5560; }
 .migration-flow section>p { margin:0 0 12px; font-size:12px; color:#5b7881; line-height:1.65; }
 .migration-flow .migration-actions { align-items:flex-start; }
@@ -225,5 +228,5 @@ export default {
 .migration-progress progress { display:block; width:100%; accent-color:#237e86; }
 @media(max-width:750px) { .migration-roadmap { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .migration-flow>section { padding:12px; } .migration-intro button { width:100%; } .migration-roadmap li { padding:10px 8px; } .migration-roadmap small { font-size:11px; } }
-.migration-panel{margin:16px 0;padding:16px;border:1px solid #a9bdd1;border-radius:10px;background:#f5f8fc;line-height:1.55;overflow-wrap:anywhere}.migration-panel summary{cursor:pointer;font-weight:700}.migration-panel li{margin:8px 0}.migration-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.migration-actions button,.migration-actions label{padding:10px 12px;border:1px solid #9db3c8;border-radius:7px;background:#fff;font:inherit;max-width:100%}.migration-actions label{display:flex;flex-direction:column;gap:6px}.migration-actions input{max-width:100%}.migration-actions button:disabled{opacity:.5}.migration-limit{border-left:3px solid #bd842b;padding-left:10px}.migration-report{padding:12px;background:#fff4df;border-radius:7px}.migration-report.ok{background:#e8f4ed}.migration-progress{font-size:.9em}@media(max-width:600px){.migration-actions>*{width:100%}.migration-panel{padding:12px}}
+.migration-panel{margin:16px 0;padding:16px;border:1px solid #a9bdd1;border-radius:10px;background:#f5f8fc;line-height:1.55;overflow-wrap:anywhere}.migration-panel summary{cursor:pointer;font-weight:700}.migration-panel li{margin:8px 0}.migration-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.migration-actions button,.migration-actions label{padding:10px 12px;border:1px solid #9db3c8;border-radius:7px;background:#fff;font:inherit;max-width:100%}.migration-actions label{display:flex;flex-direction:column;gap:6px}.migration-actions input{max-width:100%}.migration-actions button:disabled{opacity:.5}.migration-limit{border-left:3px solid #bd842b;padding-left:10px}.migration-report{padding:12px;background:#fff4df;border-radius:7px}.migration-report.ok{background:#e8f4ed}.migration-progress{font-size:.9em}@media(max-width:600px){.migration-actions>*{box-sizing:border-box;width:100%;min-width:0}.migration-actions select,.migration-actions input{box-sizing:border-box;width:100%;min-width:0;max-width:100%}.migration-actions button{white-space:normal}.migration-panel{padding:12px}}
 </style>

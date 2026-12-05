@@ -93,7 +93,8 @@ export function currentLcdDownloads(entry, session, boot) {
     (info.softDeviceFwid === system.fwid && info.softDeviceVersion === system.version));
   return {
     app: Boolean(currentOrOlder && knownLayout && s112 && info.bootHashValid && !offer.profileMismatch),
-    combo: Boolean(currentOrOlder && knownLayout && comboSoftDevice && knownPriorBoot)
+    combo: Boolean(currentOrOlder && knownLayout && comboSoftDevice && knownPriorBoot &&
+      (firmwareBoard(offer.installed) === 'LCD' || (offer.installed === '2.22.0-DE3.30-PREP' && info.applicationCounter === 600)))
   };
 }
 

@@ -1,31 +1,31 @@
 import {connectedLcd719, lcdApp719Package} from './connected-lcd719.mjs';
 import {connectedLcd718} from './connected-lcd718.mjs';
-import {lcdApp717, lcdApp717Package} from './lcd-app717-reference.mjs?v=3.70.0-beta.4';
-import {lcdTest709, lcdTest709Package} from './lcd-app709-reference.mjs?v=3.70.0-beta.4';
-import {lcdTest710, lcdTest710Package} from './lcd-app710-reference.mjs?v=3.70.0-beta.4';
-import {lcdTest711, lcdTest711Package} from './lcd-app711-reference.mjs?v=3.70.0-beta.4';
-import {lcdTest716, lcdTest716Package} from './lcd-app716-reference.mjs?v=3.70.0-beta.4';
-import {lcdTest715, lcdTest715Package} from './lcd-app715-reference.mjs?v=3.70.0-beta.4';
-import {lcdTest714, lcdTest714Package} from './lcd-app714-reference.mjs?v=3.70.0-beta.4';
-import {lcdTest713, lcdTest713Package} from './lcd-app713-reference.mjs?v=3.70.0-beta.4';
-import {lcdTest712, lcdTest712Package} from './lcd-app712-reference.mjs?v=3.70.0-beta.4';
-import {lcdTest708, lcdTest708Package} from './lcd-app708-reference.mjs?v=3.70.0-beta.4';
-import {lcdFinal707, lcdFinal707Package} from './lcd-app707-reference.mjs?v=3.70.0-beta.4';
+import {lcdApp717, lcdApp717Package} from './lcd-app717-reference.mjs?v=3.70.0-beta.5';
+import {lcdTest709, lcdTest709Package} from './lcd-app709-reference.mjs?v=3.70.0-beta.5';
+import {lcdTest710, lcdTest710Package} from './lcd-app710-reference.mjs?v=3.70.0-beta.5';
+import {lcdTest711, lcdTest711Package} from './lcd-app711-reference.mjs?v=3.70.0-beta.5';
+import {lcdTest716, lcdTest716Package} from './lcd-app716-reference.mjs?v=3.70.0-beta.5';
+import {lcdTest715, lcdTest715Package} from './lcd-app715-reference.mjs?v=3.70.0-beta.5';
+import {lcdTest714, lcdTest714Package} from './lcd-app714-reference.mjs?v=3.70.0-beta.5';
+import {lcdTest713, lcdTest713Package} from './lcd-app713-reference.mjs?v=3.70.0-beta.5';
+import {lcdTest712, lcdTest712Package} from './lcd-app712-reference.mjs?v=3.70.0-beta.5';
+import {lcdTest708, lcdTest708Package} from './lcd-app708-reference.mjs?v=3.70.0-beta.5';
+import {lcdFinal707, lcdFinal707Package} from './lcd-app707-reference.mjs?v=3.70.0-beta.5';
 /* Allmiibo DFU page binding. MIT license; see LICENSE.txt. */
 import { lcdTest676 } from './lcd-app676-reference.mjs';
 import { lcdTest677 } from './lcd-app677-reference.mjs';
-import { lcdFinal680, lcdFinal680Package } from './lcd-app680-reference.mjs?v=3.70.0-beta.4';
-import { lcdTest690, lcdTest690Package } from './lcd-app690-reference.mjs?v=3.70.0-beta.4';
+import { lcdFinal680, lcdFinal680Package } from './lcd-app680-reference.mjs?v=3.70.0-beta.5';
+import { lcdTest690, lcdTest690Package } from './lcd-app690-reference.mjs?v=3.70.0-beta.5';
 import { lcdTest683Package } from './lcd-app683-reference.mjs';
 import { lcdTest688Package } from './lcd-app688-reference.mjs';
 import { lcdTest685Package } from './lcd-app685-reference.mjs';
 import { lcdTest684Package } from './lcd-app684-reference.mjs';
 import { lcdTest679, lcdTest679Package } from './lcd-app679-reference.mjs';
 import { createScreenAwake } from './screen-awake.mjs';
-import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.70.0-beta.4';
+import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.70.0-beta.5';
 import { bluetoothAccessIssue } from './bluetooth-access.mjs';
-import { lcdPreviews, lcdPreviewPackages } from './lcd-private-reference.mjs?v=3.70.0-beta.4';
-import { lcdRelease } from './lcd-release-reference.mjs?v=3.70.0-beta.4';
+import { lcdPreviews, lcdPreviewPackages } from './lcd-private-reference.mjs?v=3.70.0-beta.5';
+import { lcdRelease } from './lcd-release-reference.mjs?v=3.70.0-beta.5';
 
 const fileInput = document.getElementById('file'), selectButton = document.getElementById('button');
 const statusText = document.getElementById('status'), transferText = document.getElementById('transfer');
@@ -304,6 +304,8 @@ language.subscribe(({ locale }) => {
     english = locale === 'en';
     document.documentElement.lang = english ? 'en' : 'de';
     for (const [element, [de, en]] of messages) element.textContent = english ? en : de;
+    for (const link of document.querySelectorAll('#lcd-system-guide a'))
+        link.href = choose('../guide/index.html', '../guide/en.html') + link.hash;
     document.getElementById('guide-link').setAttribute('href', english ? '../guide/en.html' : '../guide/index.html');
     document.getElementById('oled-guide').setAttribute('href', english ? '../guide/en.html#oled' : '../guide/index.html#oled');
     appleGuide.setAttribute('href', english ? '../guide/en.html#iphone' : '../guide/index.html#iphone');
@@ -372,6 +374,8 @@ const updater = new AllmiiboDfuUpdater({
 });
 function profileInfo() {
     const oled = boardSelect.value === 'OLED';
+    const systemGuide = document.getElementById('lcd-system-guide');
+    systemGuide.hidden = oled;
     document.getElementById('lcd-downloads').hidden = oled;
     document.getElementById('oled-downloads').hidden = !oled;
     document.getElementById('oled-guide-row').hidden = !oled;

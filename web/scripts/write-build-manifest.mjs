@@ -18,7 +18,7 @@ import {lcdTest679, lcdTest679Package} from '../public/dfu/lcd-app679-reference.
 import {lcdFinal680, lcdFinal680Package} from '../public/dfu/lcd-app680-reference.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
-const targets = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.4/mobile/app/'], root:['dist','/'], main:['dist-main','/pixl.js/'], pages:['dist-beta-pages','/pixl.js/test/app716/'], 'test-app670':['dist-test-app670','/pixl.js/test/app670/'], mobile:['dist-mobile','/pixl.js/test/app708-mobile/app/'], 'mobile-local':['dist-mobile-local','/pixl.js/test/mobile-local/app/']};
+const targets = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.5/mobile/app/'], root:['dist','/'], main:['dist-main','/pixl.js/'], pages:['dist-beta-pages','/pixl.js/test/app716/'], 'test-app670':['dist-test-app670','/pixl.js/test/app670/'], mobile:['dist-mobile','/pixl.js/test/app708-mobile/app/'], 'mobile-local':['dist-mobile-local','/pixl.js/test/mobile-local/app/']};
 const mode = process.argv[2];
 if (!Object.hasOwn(targets, mode) || process.argv.length !== 3) throw new Error('Expected root, pages, test-app670, mobile or mobile-local');
 const [folder, base] = targets[mode], output = path.join(web, folder);
@@ -38,13 +38,29 @@ const firmware = fs.readFileSync(path.join(output, firmwarePath));
 if (firmware.length !== lcdReleasePackage.bytes || digest(firmware) !== lcdReleasePackage.sha256 ||
     lcdReleasePackage.sha256 !== lcdRelease.otaSha256) throw new Error('Built firmware package differs from its exact release binding');
 const manifest = {schema:1, application:'allmiibo-dateimanager', version:release.version, webBuildIdentity,
-  base, sourceTag:null, sourceDistribution:'public-beta', sourceBaseTag:'web3.70.0-beta.3', channel:'prerelease',
+  base, sourceTag:null, sourceDistribution:'public-beta', sourceBaseTag:'web3.70.0-beta.4', channel:'prerelease',
   packageManifestSha256:digest(packageBytes), firmware:{id:lcdReleasePackage.id,
     version:lcdReleasePackage.version, counter:lcdReleasePackage.counter,
     sourceId:lcdRelease.sourceId, applicationOnly:true, applicationBinSha256:lcdRelease.applicationBinSha256,
     hardwareAcceptance:lcdRelease.hardwareAcceptance, softwareQualification:lcdRelease.softwareQualification,
     sourceUrl:lcdRelease.publicSourceUrl, sourceTag:lcdRelease.releaseTag, engineSha256:lcdRelease.engineSha256, simulatorSha256:lcdRelease.wasmSha256,
     path:firmwarePath, bytes:firmware.length, sha256:digest(firmware)}};
+manifest.lcdMigration = {
+  profile: 'app719', targetCounter: 719, version: connectedLcd719.firmwareVersion,
+  engineSha256: connectedLcd719.engineSha256, simulatorPath: 'lfs-capacity-app719.wasm',
+  simulatorSha256: connectedLcd719.wasmSha256, minimumReservePercent: 20,
+  simulatorSources: 'sources/LCD_DE4_6_App719_Simulatorquellen.zip',
+  packages: [
+    {role: 'android-system-and-application', file: 'Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip', bytes: 358184, sha256: 'f793214a3f9d786bd2e0a504277081b6fdf1f75c94e89f9233eb2788eaaf996f'},
+    {role: 'android-system-only', file: 'Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip', bytes: 92564, sha256: '852c82e53bbaae4ff570c0d3abee7f491ea142992706aa9c9e12754b736cbad6'},
+    {role: 'spiffs-preparation', file: 'Allmiibo_LCD_SPIFFS_DE3_30_PREP_600.zip', bytes: 366715, sha256: '7b5c972bc018c220997e1cea3f9566bdafd4750e53130e05a5cd5ebd913764b2'},
+  ].map(({file,...metadata}) => ({...metadata,path:'firmware/' + file})),
+};
+for (const item of manifest.lcdMigration.packages) {
+  const data = fs.readFileSync(path.join(output,item.path));
+  if (data.length !== item.bytes || digest(data) !== item.sha256)
+    throw Error('LCD migration package differs from the signed reference: ' + item.path);
+}
 manifest.currentLcdRelease = {id:'de4.6-lcd-app', channel:'stable', version:connectedLcd719.firmwareVersion,
   counter:connectedLcd719.applicationCounter, board:connectedLcd719.board, applicationOnly:true, downloadAvailable:true,
   sourceId:connectedLcd719.sourceId, applicationBinSha256:connectedLcd719.applicationBinSha256,

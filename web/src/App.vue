@@ -377,7 +377,7 @@
       <FirmwareBoardChoice v-if="visitedWorkspaces.has('update')" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language">
       <template #lcd>
       <ConnectedLcd :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
-      <CurrentLcdDownloads :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
+      <CurrentLcdDownloads :reference="currentDfuReference" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
       <p><a href="?workspace=extras#versions-downloads" @click.prevent="open_versions_downloads">{{ language.startsWith('de') ? 'Versionen & Downloads' : 'Versions & downloads' }}</a></p>
       <p><a :href="language.startsWith('de') ? 'guide/index.html#app719' : 'guide/en.html#app719'">{{ language.startsWith('de') ? 'App719 · Gerätekennung und Anleitung' : 'App719 · device version and guide' }}</a></p>
       <details class="tool-section"><summary>{{ language.startsWith('de') ? 'Archiv / Wiederherstellung' : 'Archive / recovery' }}</summary>

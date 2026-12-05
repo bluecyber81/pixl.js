@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.4/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
+const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.5/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
 const { nrfDfuLink } = await import('../public/dfu/nrf-dfu-link.mjs')
 const { connectedLcd719, lcdApp719Package } = await import('../public/dfu/connected-lcd719.mjs')
 const { lcdApp717Package, lcdApp717 } = await import('../public/dfu/lcd-app717-reference.mjs')
@@ -104,6 +104,34 @@ for (const match of notices.matchAll(/href="\.\.\/(sources\/[^"]+)"/g)) assert.o
 assert.ok(notices.includes(`Allmiibo_Dateimanager_${manifest.version.replaceAll('.', '_')}_Quellcode.zip`))
 assert.ok(notices.includes('Color Studio · ' + manifest.version + ' ·'))
 assert.ok(!notices.includes(manifest.version + '-dev'))
+const migration = manifest.lcdMigration
+const profile = (await import('../src/lib/migration-capacity.js')).getMigrationCapacityTarget('app719')
+const {simulateCapacity} = await import('../src/lib/migration-capacity-engine.js')
+assert.equal(migration.profile, 'app719')
+assert.equal(migration.targetCounter, 719)
+assert.equal(profile.applicationCounter, 719)
+assert.equal(profile.minimumReservePercent,20)
+assert.equal(digest(read(migration.simulatorSources)),'2ee0bc330e9b34381fdc963fd6f6ef819927dd7b81b30050c07cde9fd735f549')
+assert.equal(digest(read(migration.simulatorPath)),profile.wasmSha256)
+for (const item of migration.packages) {
+  assert.equal(digest(read(item.path)), item.sha256)
+  assert.ok(!catalog.packages.some(entry => 'firmware/' + entry.file === item.path))
+}
+for (const lang of ['index','en']) {
+  const guide=read('guide/' + lang + '.html').toString()
+  for (const item of migration.packages) assert.ok(guide.includes('../' + item.path))
+  for (const anchor of ['android-app719','android-de389','littlefs']) assert.ok(guide.includes('id="' + anchor + '"'))
+}
+const result = await simulateCapacity([
+  {path:'/Test',kind:1,size:0,rawMeta128Hex:'00'.repeat(128)},
+  {path:'/Test/Figure.bin',kind:0,size:540,rawMeta128Hex:'ab'.repeat(128)},
+],profile,{archiveSha256:'12'.repeat(32),fetchImpl:async url=>{
+  assert.equal(url,profile.url)
+  return new Response(read(migration.simulatorPath))
+}})
+assert.equal(result.passed,true)
+assert.equal(result.verifiedEntries,2)
+assert.equal(result.engineSha256,migration.engineSha256)
 const wasm = read('lfs-capacity-app716.wasm')
 assert.equal(digest(wasm),'9ec29e8c5418ce2593525d5b19f10e1b548c03e7cb88c8fe00ae0f62ee7a9f66')
 assert.ok(WebAssembly.validate(wasm))

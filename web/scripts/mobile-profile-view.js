@@ -56,7 +56,7 @@ function refresh() {
   const app718 = document.querySelector('[data-testid="app718-download"]');
   if (app718) mark(app718, stored.has(profile.byId['de4.6-t1-lcd-app-test']) ? 'local' : 'full');
   const preview = document.getElementById('load-lcd-preview');
-  if (preview && profile.byId['de4.4-lcd-app']) mark(preview, stored.has(profile.byId['de4.4-lcd-app']) ? 'local' : 'full');
+  if (preview && profile.byId['de4.6-lcd-app']) mark(preview, stored.has(profile.byId['de4.6-lcd-app']) ? 'local' : 'full');
   const select = document.getElementById('bundled');
   if (!select) return;
   for (const option of select.options) {

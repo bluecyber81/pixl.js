@@ -1,3 +1,4 @@
+import { connectedLcd719 } from '../../public/dfu/connected-lcd719.mjs';
 import { lcdApp717 } from '../../public/dfu/lcd-app717-reference.mjs';
 import { lcdTest716 } from '../../public/dfu/lcd-app716-reference.mjs';
 import { lcdTest708 } from '../../public/dfu/lcd-app708-reference.mjs';
@@ -399,6 +400,16 @@ export const APP717_MIGRATION_CAPACITY_TARGET = freezeTarget({
   layout: {...APP716_MIGRATION_CAPACITY_TARGET.layout, engineSha256: lcdApp717.engineSha256},
   wasmSha256: lcdApp717.wasmSha256,
 })
+export const APP719_MIGRATION_CAPACITY_TARGET = freezeTarget({
+  ...APP717_MIGRATION_CAPACITY_TARGET,
+  url: '/lfs-capacity-app719.wasm',
+  wasmSha256: connectedLcd719.wasmSha256,
+  firmwareVersion: connectedLcd719.firmwareVersion,
+  applicationCounter: connectedLcd719.applicationCounter,
+  approvedApplications: [{firmwareVersion: connectedLcd719.firmwareVersion, applicationCounter: connectedLcd719.applicationCounter}],
+  geometry: {...APP717_MIGRATION_CAPACITY_TARGET.geometry},
+  layout: {...APP717_MIGRATION_CAPACITY_TARGET.layout, engineSha256: connectedLcd719.engineSha256},
+})
 export const APP702_MIGRATION_CAPACITY_TARGET=freezeTarget(app702)
 export const DE43O5_MIGRATION_CAPACITY_TARGET=freezeTarget(de43o5)
 export const DE43O2_MIGRATION_CAPACITY_TARGET=freezeTarget(de43o2)
@@ -410,6 +421,7 @@ export const DE42_MIGRATION_CAPACITY_TARGET=freezeTarget(de42)
 export const DE41_MIGRATION_CAPACITY_TARGET=freezeTarget(de41)
 export const DE3102_MIGRATION_CAPACITY_TARGET=freezeTarget(de3102)
 export function getMigrationCapacityTarget(profile='current'){
+  if(profile==='app719')return APP719_MIGRATION_CAPACITY_TARGET
   if(profile==='app717')return APP717_MIGRATION_CAPACITY_TARGET
   if(profile==='app716')return APP716_MIGRATION_CAPACITY_TARGET
   if(profile==='app708')return APP708_MIGRATION_CAPACITY_TARGET
