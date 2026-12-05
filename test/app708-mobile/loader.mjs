@@ -1,12 +1,12 @@
 // Import pins are release inputs. Nulls deliberately refuse unpublished packages.
-const APP = '/pixl.js/test/app708-mobile/app/';
-const VERSION = "3.70.0-beta.1";
-const HASH = "04fde1a88ddc942c4cb0e6e1c1892ae0f10b19fce902d2e1e44b7a14d5e5f22c";
-const SIZE = 21386659;
-const FILE_COUNT = 514;
+const APP = "/pixl.js/test/app708-mobile/app/";
+const VERSION = "3.70.0-beta.2";
+const HASH = "bb3d47c53ecd884b4fa321d5d30de03428d2f85bffa3308cce7190408e0ae312";
+const SIZE = 21788415;
+const FILE_COUNT = 518;
 const PACKAGE_SCHEMA = 3;
-const WEB_SOURCE_ID = "08369d1342df28f882378e8aba0e0e1c7fa684b6778402e42f23dc4aa880b426";
-const PREVIOUS_PACKAGES = {"0287d27dae86811e72ffd409a70ff4cd13a09f36398fadb2a3596684b14ae844": "3.69.0-beta.19", "14b20334cc5d171b32986612dca4b1bc9eb9863c091a5820ef9be675092d4f5c": "3.69.0-beta.10", "19b28aa4c1f2408f9bd4c370a176215f74e6ff039f654f3585351e2b6df0cb85": "3.69.0-beta.21", "1c96db61680914aec4a078829b584fa5916cd6d100430b2aedae45924c31da20": "3.69.0-beta.23.6", "216184231bdc9e6970b85a2d1f3499d18eefcabf54857d320c4bc12f692482e2": "3.69.0-beta.23.10", "23990ac552a9ca20d31cf75a9c70859776d3d557aae5bc56f997060b0eeeef2f": "3.69.0-beta.23.7", "405e93c4e28c6b056cb9cb60ca46991ac5be8eaa28a888000b070eba284aec0f": "3.69.0-beta.22", "40ea398fcc04fd3570af70a19881a7f53dd2d8b2e0cffc7cefde7d3c4f94a8e2": "3.70.0-beta.1", "5609cdf07df04fcf9567bba57cce2fd2309dc5d75ab3350289944110ddf1c42f": "3.69.0-beta.23.5", "57389190a012dafee12ab2dc350f8d9d91d7a4a6e45d0e73254a7938cbda6d1d": "3.69.0-beta.8", "5e4a4de188369d4c8e6b19eeba8f52228d6455d70f67926737507ade4a348468": "3.69.0-beta.13", "63de4d699a216273907d9f8b1fef840014c1424ce650b95d422aa9cd84b58623": "3.69.0-beta.7", "69d1c805a410476d0f2f864579ed19495babaf6ce7f91049448149625eaee99a": "3.69.0-beta.12", "72aec9bffc16163b0a0503472516808d08e6c249bae4e9edd8613f4cce021fbb": "3.69.0-beta.18", "7af09f854a14913602b45b5e6931af63b1e90579da823afaa8a57599820732c8": "3.69.0-beta.5", "7f73426be5243fbe643d56e86b6be04e1e280f1476a2f32c1cb09c1b2b88097c": "3.69.0-beta.9", "8287422e2e813d3e72323b645ec9202f9b161daf6bc964c60dc4958dde9e9bc4": "3.69.0-beta.15", "9dacd435956fc5670a8f2af5b3114f051127956630811512f95a2baf4779b1c8": "3.69.0-beta.14", "a2b9409fdd3ae77c612175fd5086d1c9c55137fa6eea676d1c2647b0d0c1b741": "3.69.0-beta.23.4", "addbbb9cbc7e7dc1e475ac4e52cf521a29553c243d4436f15a443f2afe350d31": "3.69.1-dev.1", "b0d2b285a857a06a211a5a4118b3281c5c7d5f56c492cf654a2dc2e4f484e75e": "3.69.0-beta.6", "b846e57e39b976cae639c2558630cf7bcc77feb47c8a6773cb5e904cfbcf4286": "3.69.0-beta.17", "c106a6fd1d2f4e74626f5fa33aca1a4a04befdad91bb5b9107b2e8c245372c0c": "3.69.0-beta.22", "c3a9c3056c23df302b5fce6ca401a5de916ab75cbd1f078bcae4c99a07ed446b": "3.69.0-beta.20", "c43cb1b92ff361f6b38df4708fc2430051c1c304bfaf583136e3b15675659cfa": "3.69.0-beta.23.8", "dcce0fa4a729c42e28d6f7bd056ecc2d63ef1ab9276f5aeabb262bc48dabe1b6": "3.69.1-dev.2", "e428a4128762c9e6c989468cfed1041eedfd592c9082820be259b723a85b19cf": "3.69.0-beta.16", "f01804fef402a8318cbdaff79b95e02ab5cfde4921b785669a6dbfe9bd71202a": "3.70.0-beta.1", "f14b7f94f11e273d5132f61dcc35f90a1ad80866c0f8a65de8a947ae8a843eb5": "3.69.0-beta.22.1"};
+const WEB_SOURCE_ID = "bef69bb1e46dfcbaeeb8bb12fbfab99d7e899c9ed6a4f5ddb69517cf897c239e";
+const PREVIOUS_PACKAGES = {"0287d27dae86811e72ffd409a70ff4cd13a09f36398fadb2a3596684b14ae844":"3.69.0-beta.19","04fde1a88ddc942c4cb0e6e1c1892ae0f10b19fce902d2e1e44b7a14d5e5f22c":"3.70.0-beta.1","14b20334cc5d171b32986612dca4b1bc9eb9863c091a5820ef9be675092d4f5c":"3.69.0-beta.10","19b28aa4c1f2408f9bd4c370a176215f74e6ff039f654f3585351e2b6df0cb85":"3.69.0-beta.21","1c96db61680914aec4a078829b584fa5916cd6d100430b2aedae45924c31da20":"3.69.0-beta.23.6","216184231bdc9e6970b85a2d1f3499d18eefcabf54857d320c4bc12f692482e2":"3.69.0-beta.23.10","23990ac552a9ca20d31cf75a9c70859776d3d557aae5bc56f997060b0eeeef2f":"3.69.0-beta.23.7","3c25ddcb0e5c50d9723b5b821776af84ff88b74f0e4aee9a84c7f8c482b7396c":"3.70.0-beta.2","405e93c4e28c6b056cb9cb60ca46991ac5be8eaa28a888000b070eba284aec0f":"3.69.0-beta.22","40ea398fcc04fd3570af70a19881a7f53dd2d8b2e0cffc7cefde7d3c4f94a8e2":"3.70.0-beta.1","5609cdf07df04fcf9567bba57cce2fd2309dc5d75ab3350289944110ddf1c42f":"3.69.0-beta.23.5","57389190a012dafee12ab2dc350f8d9d91d7a4a6e45d0e73254a7938cbda6d1d":"3.69.0-beta.8","5e4a4de188369d4c8e6b19eeba8f52228d6455d70f67926737507ade4a348468":"3.69.0-beta.13","63de4d699a216273907d9f8b1fef840014c1424ce650b95d422aa9cd84b58623":"3.69.0-beta.7","69d1c805a410476d0f2f864579ed19495babaf6ce7f91049448149625eaee99a":"3.69.0-beta.12","72aec9bffc16163b0a0503472516808d08e6c249bae4e9edd8613f4cce021fbb":"3.69.0-beta.18","7af09f854a14913602b45b5e6931af63b1e90579da823afaa8a57599820732c8":"3.69.0-beta.5","7f73426be5243fbe643d56e86b6be04e1e280f1476a2f32c1cb09c1b2b88097c":"3.69.0-beta.9","8287422e2e813d3e72323b645ec9202f9b161daf6bc964c60dc4958dde9e9bc4":"3.69.0-beta.15","9dacd435956fc5670a8f2af5b3114f051127956630811512f95a2baf4779b1c8":"3.69.0-beta.14","a2b9409fdd3ae77c612175fd5086d1c9c55137fa6eea676d1c2647b0d0c1b741":"3.69.0-beta.23.4","addbbb9cbc7e7dc1e475ac4e52cf521a29553c243d4436f15a443f2afe350d31":"3.69.1-dev.1","b0d2b285a857a06a211a5a4118b3281c5c7d5f56c492cf654a2dc2e4f484e75e":"3.69.0-beta.6","b846e57e39b976cae639c2558630cf7bcc77feb47c8a6773cb5e904cfbcf4286":"3.69.0-beta.17","c106a6fd1d2f4e74626f5fa33aca1a4a04befdad91bb5b9107b2e8c245372c0c":"3.69.0-beta.22","c3a9c3056c23df302b5fce6ca401a5de916ab75cbd1f078bcae4c99a07ed446b":"3.69.0-beta.20","c43cb1b92ff361f6b38df4708fc2430051c1c304bfaf583136e3b15675659cfa":"3.69.0-beta.23.8","dcce0fa4a729c42e28d6f7bd056ecc2d63ef1ab9276f5aeabb262bc48dabe1b6":"3.69.1-dev.2","e428a4128762c9e6c989468cfed1041eedfd592c9082820be259b723a85b19cf":"3.69.0-beta.16","f01804fef402a8318cbdaff79b95e02ab5cfde4921b785669a6dbfe9bd71202a":"3.70.0-beta.1","f14b7f94f11e273d5132f61dcc35f90a1ad80866c0f8a65de8a947ae8a843eb5":"3.69.0-beta.22.1"};
 export const packageRelease = Object.freeze({version:VERSION,sha256:HASH,bytes:SIZE,files:FILE_COUNT,schema:PACKAGE_SCHEMA,sourceId:WEB_SOURCE_ID});
 export const MAX_JSON_BYTES = 32 * 1024 * 1024;
 const META = 'allmiibo-app708-public-pointer-v1';
@@ -118,10 +118,10 @@ async function readActiveState(storage,origin) {
   return validCache(name)?{name,known:await storage.has(name)}:{name:null,known:false};
 }
 async function readActive(storage,origin) { return (await readActiveState(storage,origin)).name; }
-const previousRelease = Object.freeze({"version": "3.69.1-dev.2", "sha256": "dcce0fa4a729c42e28d6f7bd056ecc2d63ef1ab9276f5aeabb262bc48dabe1b6", "bytes": 21122369, "files": 504, "schema": 2, "sourceId": "9ebfa70cadba02dc12fc6ce9d003c7c55ecae7e7abe6b77284d5e0e8072c8a1e"});
+const additionalPackages = [{"bytes":6340404,"files":461,"schema":3,"sha256":"3c25ddcb0e5c50d9723b5b821776af84ff88b74f0e4aee9a84c7f8c482b7396c","sourceId":"bef69bb1e46dfcbaeeb8bb12fbfab99d7e899c9ed6a4f5ddb69517cf897c239e","version":"3.70.0-beta.2"},{"bytes":21386659,"files":514,"schema":3,"sha256":"04fde1a88ddc942c4cb0e6e1c1892ae0f10b19fce902d2e1e44b7a14d5e5f22c","sourceId":"08369d1342df28f882378e8aba0e0e1c7fa684b6778402e42f23dc4aa880b426","version":"3.70.0-beta.1"},{"bytes":21122369,"files":504,"schema":2,"sha256":"dcce0fa4a729c42e28d6f7bd056ecc2d63ef1ab9276f5aeabb262bc48dabe1b6","sourceId":"9ebfa70cadba02dc12fc6ce9d003c7c55ecae7e7abe6b77284d5e0e8072c8a1e","version":"3.69.1-dev.2"}];
 export async function importPackage(file,{origin=ORIGIN,storage=globalThis.caches,progress=()=>{},locks=globalThis.navigator?.locks}={}) {
-  const allowed = [packageRelease, previousRelease];
-  assert(file && allowed.some(pin => pinReady(pin) && pin.bytes === file.size), 'Dateigröße passt nicht. Die aktuelle Version oder die ursprüngliche dev.2-Datei für diesen Startpfad auswählen.');
+  const allowed = [packageRelease, ...additionalPackages];
+  assert(file && allowed.some(pin => pinReady(pin) && pin.bytes === file.size), 'Dateigröße passt nicht. Eine zum Starter gehörende Voll- oder Kompaktdatei auswählen.');
   const packed = await file.arrayBuffer();
   const hash = await digest(packed);
   const selected = allowed.find(pin => pin.sha256 === hash && pin.bytes === file.size);
@@ -220,9 +220,21 @@ if(typeof document!=='undefined') {
   const status=document.getElementById('status'),file=document.getElementById('package'),open=document.getElementById('open'),storageStatus=document.getElementById('storage-status'),list=document.getElementById('packages'),refresh=document.getElementById('storage-refresh'),persist=document.getElementById('storage-persist');
   const show=text=>status.textContent=text;let busy=false;
   const bytes=value=>Number.isFinite(value)?new Intl.NumberFormat('de-DE',{maximumFractionDigits:2}).format(value/1048576)+' MiB':'nicht verfügbar';
-  const check=async()=>{show('Handy-Startseite wird vorbereitet…');file.disabled=true;try{await workerReady();const active=await activePackage();open.disabled=!active;show(!active?'Einmal die heruntergeladene '+VERSION+'-Handy-Datei auswählen.':active===VERSION && !(await readActive(caches,ORIGIN))?.startsWith(PREFIX+HASH+'-')?'Eine frühere Ausgabe von '+VERSION+' ist noch verfügbar. Für das Update die aktuelle lokale Handy-Datei dieses Startpfads auswählen.':active===VERSION?VERSION+' ist bereit. Du kannst den Dateimanager öffnen.':active+' ist noch verfügbar. Für das Update '+VERSION+' auswählen.');}finally{file.disabled=busy;}};
+  const check = async () => {
+    file.disabled = true;
+    try {
+      await workerReady();
+      const active = await activePackage();
+      open.disabled = !active;
+      const name = active && await readActive(caches, ORIGIN);
+      const profile = name && name.startsWith(PREFIX + HASH + '-') ? 'Vollpaket' :
+        name && name.startsWith(PREFIX + additionalPackages[0].sha256 + '-') ? 'Kompaktpaket' : null;
+      show(!active ? 'Voll- oder Kompaktdatei auswählen.' : profile ? active + ' · ' + profile + ' ist bereit.' :
+        'Früherer Paketstand ' + active + ' verfügbar. Für das Update die aktuelle Voll- oder Kompaktdatei auswählen.');
+    } finally { file.disabled = busy; }
+  };
   async function overview(){
-    if(!storageStatus)return;refresh.disabled=true;storageStatus.textContent='Speicherübersicht wird vorbereitet…';
+    if(!storageStatus)return;refresh.disabled=true;
     try {
       const [state,packages]=await Promise.all([originStorageState(),workerRequest('list')]);
       storageStatus.textContent='Gesamte Herkunft: '+bytes(state.usage)+' von geschätzt '+bytes(state.quota)+' · Dauerhafter Speicher: '+(state.persistent===null?'unbekannt':state.persistent?'zugesagt':'nicht zugesagt')+(packages.canDelete?'':' · Sichere Bereinigung hier nicht verfügbar; Pakete bleiben erhalten.');
@@ -242,7 +254,7 @@ if(typeof document!=='undefined') {
     }catch(error){storageStatus.textContent=error.message;list.replaceChildren();}finally{refresh.disabled=false;}
   }
   check().catch(error=>show(error.message));
-  file.addEventListener('change',async()=>{const f=file.files[0];if(!f||busy)return;busy=true;file.disabled=true;open.disabled=true;try{await workerReady();const result=await importPackage(f,{progress:(i,n)=>show(`Lokal geprüft: ${i} von ${n} Dateien`)});show(result.version!==VERSION?'Vorgängerversion '+result.version+' ist jetzt aktiv.':result.reused?'Dieses vollständige Paket ist bereits vorhanden und wird wiederverwendet.':'Import erfolgreich. Jetzt Dateimanager öffnen.');open.disabled=false;}catch(error){show(error.message);try{open.disabled=!(await activePackage());}catch{}}finally{busy=false;file.disabled=false;file.value='';if(document.getElementById('storage-details')?.open)await overview();}});
+  file.addEventListener('change',async()=>{const f=file.files[0];if(!f||busy)return;busy=true;file.disabled=true;open.disabled=true;try{await workerReady();const result=await importPackage(f,{progress:(i,n)=>show(`Lokal geprüft: ${i} von ${n} Dateien`)});show(result.version!==VERSION?'Vorgängerversion '+result.version+' ist jetzt aktiv. Für das Update '+VERSION+' auswählen.':result.reused?'Dieses vollständige Paket ist bereits vorhanden und wird wiederverwendet.':'Import erfolgreich. Jetzt Dateimanager öffnen.');open.disabled=false;}catch(error){show(error.message);try{open.disabled=!(await activePackage());}catch{}}finally{busy=false;file.disabled=false;file.value='';if(document.getElementById('storage-details')?.open)await overview();}});
   open.addEventListener('click',async()=>{if(busy)return;try{await workerReady();assert(await activePackage(),'Handy-Datei zuerst auswählen.');location.href=APP;}catch(error){show(error.message);}});
   refresh?.addEventListener('click',()=>{if(!busy)void overview();});
   document.getElementById('storage-details')?.addEventListener('toggle',event=>{if(event.target.open&&!busy)void overview();});

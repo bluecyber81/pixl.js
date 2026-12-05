@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allmiibo · Versions &amp; downloads</title><style>
+:root{color-scheme:light dark} body{font:1.05rem/1.6 system-ui,sans-serif;max-width:48rem;margin:3rem auto;padding:0 1.2rem}
+h1{line-height:1.18} li{margin:.85rem 0} small{display:block} a{text-underline-offset:.16em}
+code{overflow-wrap:anywhere;user-select:all} button,summary{cursor:pointer}
+</style></head><body><main>
+<nav><a href="../../?workspace=extras#versions-downloads">Open file manager</a> · <a href="index.html" lang="de">Deutsch</a></nav>
+<h1>Versions &amp; downloads</h1><p>Color Studio 3.70.0-beta.2 · Windows portable, mobile packages and web source</p>
+<section id="mobile-offline"><h2>Offline on Android with Chrome</h2><p>The full package includes the public firmware archive. The compact package includes LCD App717 (stable) and App716 (test). Open the full package or download online for other firmware.</p><p><a href="mobile/index.html">Open mobile installer</a></p><p>Download either mobile package, select the file in the installer and open the file manager. Bookmark the running app for offline use in this browser profile.</p></section>
+<section id="android-dfu"><h2>Install LCD firmware on Android</h2>
+<p><a href="../../?workspace=extras#versions-downloads">Open App717 in nRF DFU after checking the device</a></p>
+<p>Connect your LCD in the file manager and select “View package in updater” for App717. When the device information matches, select “Open in nRF DFU (Android)”. Choose your LCD in the Nordic app and start the update.</p>
+<p>Already downloaded the ZIP? Open nRF Device Firmware Update and select the intact firmware ZIP from Downloads.</p></section>
+<ul><li><a href="Allmiibo_Dateimanager_3_70_0-beta_2_Public_Portable.zip" download>File manager for Windows · portable</a> <small>ZIP · 18,002,971 bytes</small><details><summary>SHA-256</summary><code>b1fd3d5ad45220b0b23eec446cea0e2eb23d85a93f0ec86f04d271264832b37a</code> <button type="button">Copy</button></details></li><li><a href="Allmiibo_Dateimanager_3_70_0-beta_2_Quellcode.zip" download>File manager source</a> <small>ZIP · 19,725,846 bytes</small><details><summary>SHA-256</summary><code>61e6635f99ab867dce0acdb6f7e66109e961695cb7ac7ec91a88d4b4663f60fd</code> <button type="button">Copy</button></details></li><li><a href="Allmiibo_LCD_App717_Quellcode.zip" download>LCD DE4.5 / App717 firmware source</a> <small>ZIP · 13,785,079 bytes</small><details><summary>SHA-256</summary><code>15bc71fd0c2c239c69349c01ea9900a216bd4c6f26496023787a3b5af87fac30</code> <button type="button">Copy</button></details></li><li><a href="Allmiibo_Dateimanager_3_70_0-beta_2_Handy_Public.allmiibo.gz" download>Full mobile package</a> <small>GZIP · 19,079,197 bytes</small><details><summary>SHA-256</summary><code>d0c803080efb549cacfefe84b1aaa5d9e5c3ac1e6ad1843393ebfa1aba701e7f</code> <button type="button">Copy</button></details></li><li><a href="Allmiibo_Dateimanager_3_70_0-beta_2_Handy_Kompakt_Public.allmiibo.gz" download>Compact mobile package</a> <small>GZIP · 5,811,182 bytes</small><details><summary>SHA-256</summary><code>86422b7ba80fb6fc95ca9c191c1794395ddd77d1ccd7ca874a2e6de120b56636</code> <button type="button">Copy</button></details></li><li><a href="../../firmware/Allmiibo_LCD_DE4_5_App717_NUR_APP.zip" download>Signed LCD firmware DE4.5 / App717 · application only</a> <small>ZIP · 265,813 bytes</small><details><summary>SHA-256</summary><code>80cfc7b9e2f2b8ae3980bba8cf184af8e5040ebfd87e742fc9ef28f48407ab53</code> <button type="button">Copy</button></details></li></ul><p role="status" id="copy-status"></p><a href="SHA256SUMS.txt">All SHA-256 checksums</a>
+<h2>Open your own mobile package</h2>
+<p>Choose the importer for your existing file. Select the file locally on your device.</p>
+<ul><li><a href="../../test/mobile-local/importer.html">Select a private mobile file locally</a></li>
+<li><a href="../../test/app708-mobile/importer.html">Select a private App708 mobile file locally</a></li></ul>
+<h2>LCD · DE4.5 / App717</h2><p>This signed release updates the LCD application on devices with Packed LittleFS, Z21 bootloader and S112 7.3.0. Software checks have passed. App717 hardware acceptance is pending.</p>
+<p><a href="../../dfu/web.html?package=de4.5-lcd-app">View App717 in updater</a> · <a href="../../dfu/web.html?archive=1">Archive and recovery</a></p>
+<p>Orientation lets you rotate the display and button layout together. Settings are organized into four groups. NFC reports when the tag is not ready. After a terminal BLE image transfer error the receiver offers reconnection.</p>
+<p>For remote control the browser connects to Pixl.Remote. To send an image to the LCD, open BLE Stream on the unit and select Pixl.js in the image sender.</p>
+<p><a href="../../guide/en.html#app717">User guide</a> · <a href="../../guide/en.html#littlefs">Migration to Packed LittleFS</a></p>
+</main><script>document.addEventListener('click', async event => {
+if (event.target.tagName !== 'BUTTON') return;
+const digest = event.target.previousElementSibling.textContent;
+const result = document.getElementById('copy-status');
+try { await navigator.clipboard.writeText(digest); result.textContent = 'Checksum copied.'; }
+catch { result.textContent = 'Select and copy the displayed checksum.'; }
+});</script></body></html>
