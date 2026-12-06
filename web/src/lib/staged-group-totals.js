@@ -1,4 +1,4 @@
-export const supportsStagedGroupTotals = version => ['2.22.0-DE4.6-t1','2.22.0-DE4.6-t2','2.22.0-DE4.6-t3'].includes(version);
+export const supportsStagedGroupTotals = version => ['2.22.0-DE4.6-t1','2.22.0-DE4.6-t2','2.22.0-DE4.6-t3','2.22.0-DE4.6-t4'].includes(version);
 export const STAGED_TOTAL_KEYS = Object.freeze(['groups','files','total','preflight','plan','rebuild',
   'publish','shardSync','manifestSync','cleanup','oldEntries','oldFiles','oldBytes']);
 const LIMIT = 0xffffffff;

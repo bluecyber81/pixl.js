@@ -5,9 +5,10 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.4/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
+const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.5/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
 const { nrfDfuLink } = await import('../public/dfu/nrf-dfu-link.mjs')
 const { connectedLcd720, lcdApp720Package } = await import('../public/dfu/connected-lcd720.mjs')
+const { connectedLcd721, lcdApp721Package } = await import('../public/dfu/connected-lcd721.mjs')
 const { connectedLcd719, lcdApp719Package } = await import('../public/dfu/connected-lcd719.mjs')
 const { lcdApp717Package, lcdApp717 } = await import('../public/dfu/lcd-app717-reference.mjs')
 const { lcdTest716Package } = await import('../public/dfu/lcd-app716-reference.mjs')
@@ -51,8 +52,8 @@ const {lcdPreviewPackages} = await import(new URL('../' + folder + '/dfu/lcd-pri
 const shippedCatalog = context.AllmiiboFirmwareReleases
 assert.equal(JSON.stringify(shippedCatalog), JSON.stringify(catalog))
 const combined = {...shippedCatalog,packages:[...shippedCatalog.packages,...lcdPreviewPackages]}
-assert.equal(combined.packages.length,45)
-assert.equal(new Set(combined.packages.map(row=>row.id)).size,45)
+assert.equal(combined.packages.length,46)
+assert.equal(new Set(combined.packages.map(row=>row.id)).size,46)
 const runtimeCatalog=verifier.validateCatalog(combined)
 assert.equal(runtimeCatalog.packages[0].id,'de4.6-lcd-app')
 const oled = runtimeCatalog.packages.find(entry => entry.id === 'de4.6-oled-t8-app')
@@ -98,27 +99,27 @@ for (const item of catalog.packages) {
   assert.equal(bytes.length,item.bytes)
   assert.equal(digest(bytes),item.sha256)
 }
-assert.equal(manifest.testLcdFirmware.counter, 720)
-assert.equal(manifest.testLcdFirmware.sha256, connectedLcd720.otaSha256)
-assert.ok(manifest.testLcdFirmware.sourceUrl.endsWith('/Allmiibo_LCD_App720_Quellcode.zip'))
-assert.deepEqual(catalog.packages.find(pkg => pkg.counter === 720), lcdApp720Package)
-assert.equal(manifest.testLcdFirmware.hardwareAcceptance, 'pending')
+assert.equal(manifest.testLcdFirmware.counter, 721)
+assert.equal(manifest.testLcdFirmware.sha256, connectedLcd721.otaSha256)
+assert.ok(manifest.testLcdFirmware.sourceUrl.endsWith('/Allmiibo_LCD_App721_Quellcode.zip'))
+assert.deepEqual(catalog.packages.find(pkg => pkg.counter === 721), lcdApp721Package)
+assert.equal(manifest.testLcdFirmware.hardwareAcceptance, 'installed-settings-and-upload-readback-on-one-lcd')
 assert.equal(manifest.testLcdFirmware.channel, 'prerelease')
 assert.equal(manifest.testLcdFirmware.applicationOnly, true)
-assert.deepEqual(readdirSync(path.join(output, 'firmware')).filter(file => /app720/i.test(file)), [lcdApp720Package.file])
+assert.deepEqual(readdirSync(path.join(output, 'firmware')).filter(file => /app721/i.test(file)), [lcdApp721Package.file])
 assert.ok(manifest.optionalLcdFirmware.some(item=>item.counter===708))
 for (const name of ['firmware/Allmiibo_LCD_DE4_6_t1_App718_NUR_APP_TEST.zip', 'dfu/lcd-app718-reference.mjs', 'sources/LCD_DE4_6_t1_App718_Simulatorquellen.zip', 'lfs-capacity-app718.wasm']) assert.equal(existsSync(path.join(output,name)), false)
 assert.ok(!catalog.packages.some(item => item.counter === 718))
 assert.ok(!readdirSync(path.join(output,'firmware')).some(name=>/App718[^/]*\.zip/i.test(name)))
 const firmware = [manifest.firmware, ...manifest.optionalLcdFirmware]
 for (const item of firmware) {
-  assert.ok((item.counter <= 708 || [716,717,719,720].includes(item.counter)) && item.path.startsWith('firmware/'))
+  assert.ok((item.counter <= 708 || [716,717,719,720,721].includes(item.counter)) && item.path.startsWith('firmware/'))
   const image = read(item.path)
   assert.equal(image.length, item.bytes)
   assert.equal(digest(image), item.sha256)
 }
 assert.ok(!readdirSync(path.join(output,'firmware')).some(name => /App(?:709|71[0-5])_/i.test(name)))
-for (const item of [lcdApp720Package, lcdApp719Package, lcdApp717Package, lcdTest716Package, lcdPreviewPackage669, lcdPreviewPackage670]) {
+for (const item of [lcdApp721Package, lcdApp720Package, lcdApp719Package, lcdApp717Package, lcdTest716Package, lcdPreviewPackage669, lcdPreviewPackage670]) {
   const local = read('firmware/' + item.file)
   assert.equal(local.length, item.bytes)
   assert.equal(digest(local), item.sha256)
@@ -161,6 +162,19 @@ const result = await simulateCapacity([
 assert.equal(result.passed,true)
 assert.equal(result.verifiedEntries,2)
 assert.equal(result.engineSha256,migration.engineSha256)
+const testWasm = read('lfs-capacity-app721.wasm')
+assert.equal(digest(testWasm), connectedLcd721.wasmSha256)
+const {instance: testSimulator} = await WebAssembly.instantiate(testWasm, {})
+const engineAddress = testSimulator.exports.engine_identity_buffer()
+assert.equal(Buffer.from(testSimulator.exports.memory.buffer, engineAddress, 32).toString('hex'), connectedLcd721.engineSha256)
+const lcd721 = catalog.packages.find(pkg => pkg.counter === 721)
+const lcd721Candidate = {archiveSha256:digest(read('firmware/' + lcd721.file)),
+  archiveBytes:read('firmware/' + lcd721.file).length, image:{target:{counter:721,hardware:52,softDevices:[0x0126]}}}
+assert.equal(verifier.validatePackage(lcd721Candidate, 'LCD', runtimeCatalog).id, lcd721.id)
+assert.throws(() => verifier.validatePackage(lcd721Candidate, 'OLED', runtimeCatalog))
+for (const target of [{counter:720},{hardware:51},{softDevices:[0x0103]},{softDevices:[0x0126,0x0103]}])
+  assert.throws(() => verifier.validatePackage({...lcd721Candidate,image:{target:{...lcd721Candidate.image.target,...target}}}, 'LCD', runtimeCatalog))
+assert.equal(nrfDfuLink({...lcd721,counter:720}), null)
 const wasm = read('lfs-capacity-app716.wasm')
 assert.equal(digest(wasm),'9ec29e8c5418ce2593525d5b19f10e1b548c03e7cb88c8fe00ae0f62ee7a9f66')
 assert.ok(WebAssembly.validate(wasm))

@@ -1,5 +1,6 @@
 import { oledApp88 } from '../public/dfu/oled-app88-reference.mjs';
 import {connectedLcd720, lcdApp720Package} from '../public/dfu/connected-lcd720.mjs';
+import {connectedLcd721, lcdApp721Package} from '../public/dfu/connected-lcd721.mjs';
 import {connectedLcd719, lcdApp719Package as lcdReleasePackage} from '../public/dfu/connected-lcd719.mjs';
 import {lcdTest716, lcdTest716Package} from '../public/dfu/lcd-app716-reference.mjs';
 import {lcdTest708, lcdTest708Package} from '../public/dfu/lcd-app708-reference.mjs';
@@ -20,7 +21,7 @@ import {lcdTest679, lcdTest679Package} from '../public/dfu/lcd-app679-reference.
 import {lcdFinal680, lcdFinal680Package} from '../public/dfu/lcd-app680-reference.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
-const targets = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.4/mobile/app/'], root:['dist','/'], main:['dist-main','/pixl.js/'], pages:['dist-beta-pages','/pixl.js/test/app716/'], 'test-app670':['dist-test-app670','/pixl.js/test/app670/'], mobile:['dist-mobile','/pixl.js/test/app708-mobile/app/'], 'mobile-local':['dist-mobile-local','/pixl.js/test/mobile-local/app/']};
+const targets = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.5/mobile/app/'], root:['dist','/'], main:['dist-main','/pixl.js/'], pages:['dist-beta-pages','/pixl.js/test/app716/'], 'test-app670':['dist-test-app670','/pixl.js/test/app670/'], mobile:['dist-mobile','/pixl.js/test/app708-mobile/app/'], 'mobile-local':['dist-mobile-local','/pixl.js/test/mobile-local/app/']};
 const mode = process.argv[2];
 if (!Object.hasOwn(targets, mode) || process.argv.length !== 3) throw new Error('Expected root, pages, test-app670, mobile or mobile-local');
 const [folder, base] = targets[mode], output = path.join(web, folder);
@@ -74,7 +75,7 @@ manifest.firmware.downloadRole = 'current-public-release';
 manifest.currentLcdRelease.path = firmwarePath;
 manifest.currentLcdRelease.bytes = firmware.length;
 manifest.currentLcdRelease.sourceUrl = connectedLcd719.publicSourceUrl;
-manifest.optionalLcdFirmware = [[lcdApp720Package,connectedLcd720],[lcdApp717Package,lcdApp717],[lcdFinal707Package,lcdFinal707],[lcdTest716Package,lcdTest716],[lcdTest708Package,lcdTest708],[previousPackage,previousRelease],[lcdTest679Package,lcdTest679],[lcdTest683Package,lcdTest683],[lcdTest684Package,lcdTest684],[lcdTest685Package,lcdTest685],[lcdTest688Package,lcdTest688],[lcdFinal680Package,lcdFinal680]].map(([entry,reference]) => {
+manifest.optionalLcdFirmware = [[lcdApp721Package,connectedLcd721],[lcdApp720Package,connectedLcd720],[lcdApp717Package,lcdApp717],[lcdFinal707Package,lcdFinal707],[lcdTest716Package,lcdTest716],[lcdTest708Package,lcdTest708],[previousPackage,previousRelease],[lcdTest679Package,lcdTest679],[lcdTest683Package,lcdTest683],[lcdTest684Package,lcdTest684],[lcdTest685Package,lcdTest685],[lcdTest688Package,lcdTest688],[lcdFinal680Package,lcdFinal680]].map(([entry,reference]) => {
     const pathName = 'firmware/' + entry.file;
     const bytes = fs.readFileSync(path.join(output,pathName));
     if (bytes.length !== entry.bytes || digest(bytes) !== entry.sha256 || entry.sha256 !== reference.otaSha256)
@@ -91,11 +92,12 @@ if (oledBytes.length !== oledApp88.otaBytes || digest(oledBytes) !== oledApp88.o
   throw new Error('OLED App88 application package differs from the signed reference');
 manifest.testOledFirmware = { ...oledApp88, id:'de4.6-oled-t8-app', path:oledFile, applicationOnly:true, downloadAvailable:true };
 manifest.testLcdFirmware = {
-  ...manifest.optionalLcdFirmware.find(pkg => pkg.id === lcdApp720Package.id),
-  applicationOnly: true, downloadAvailable: true, sourceId: connectedLcd720.sourceId,
-  applicationBinSha256: connectedLcd720.applicationBinSha256, sourceUrl: connectedLcd720.publicSourceUrl,
-  engineSha256: connectedLcd720.engineSha256, simulatorSha256: connectedLcd720.wasmSha256,
-  hardwareAcceptance: connectedLcd720.hardwareAcceptance, softwareQualification: connectedLcd720.softwareQualification
+  ...manifest.optionalLcdFirmware.find(pkg => pkg.id === lcdApp721Package.id),
+  applicationOnly: true, downloadAvailable: true, sourceId: connectedLcd721.sourceId,
+  applicationBinSha256: connectedLcd721.applicationBinSha256, sourceUrl: connectedLcd721.publicSourceUrl,
+  engineSha256: connectedLcd721.engineSha256, simulatorSha256: connectedLcd721.wasmSha256,
+  simulatorPath: 'lfs-capacity-app721.wasm', simulatorSources: 'sources/LCD_DE4_6_t4_App721_Simulatorquellen.zip',
+  hardwareAcceptance: connectedLcd721.hardwareAcceptance, softwareQualification: connectedLcd721.softwareQualification
 };
 fs.writeFileSync(path.join(output, 'release.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(JSON.stringify({mode, version:release.version, firmware:lcdReleasePackage.id, manifest:'release.json'}));

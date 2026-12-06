@@ -4,6 +4,7 @@ import { figureCompatibility } from '../src/lib/figure-compatibility.js'
 import { inspectTagStructure } from '../src/lib/figure-info.js'
 
 const app719 = '2.22.0-DE4.6-t2'
+const app721 = '2.22.0-DE4.6-t4'
 const app720 = '2.22.0-DE4.6-t3'
 const classic = '0000000000000002'
 const rider = '1f00000004c41e03'
@@ -15,8 +16,8 @@ function slot(id, size) {
   return bytes
 }
 
-test('confirmed App720 and earlier reviewed LCD builds enable the classic path', () => {
-  for (const firmwareVersion of [app720, app719, '2.22.0-DE4.6-t1', '2.22.0-DE4.5', '2.22.0-DE4.4-t14', '2.22.0-DE4.4-t11']) {
+test('confirmed App721 and earlier reviewed LCD builds enable the classic path', () => {
+  for (const firmwareVersion of [app721, app720, app719, '2.22.0-DE4.6-t1', '2.22.0-DE4.5', '2.22.0-DE4.4-t14', '2.22.0-DE4.4-t11']) {
     const inspection = inspectTagStructure(slot(classic, 540))
     const result = figureCompatibility({ id: classic, inspection, firmwareVersion, identityConfirmed:true })
     assert.equal(result.firmwareBound, true, firmwareVersion)
@@ -29,7 +30,7 @@ test('confirmed App720 and earlier reviewed LCD builds enable the classic path',
 
 test('a plausible version cannot substitute for a confirmed identity in this connection', () => {
   const inspection = inspectTagStructure(slot(classic, 540))
-  for (const firmwareVersion of [app720, app719]) {
+  for (const firmwareVersion of [app721, app720, app719]) {
     for (const identityConfirmed of [undefined, null, false, 1, 'true']) {
       const result = figureCompatibility({id:classic, inspection, firmwareVersion, identityConfirmed})
       assert.equal(result.firmwareBound, false)

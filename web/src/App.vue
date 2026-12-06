@@ -112,7 +112,7 @@
           <button type="button" @click="show_workspace('catalogue')" :aria-current="activeWorkspace === 'catalogue' ? 'page' : undefined" aria-controls="catalogue-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg></span><span><strong>{{ studio.catalogue }}</strong><small>{{ studio.catalogueBrief }}</small></span></button>
           <button type="button" @click="show_figure_import" aria-controls="catalogue-workspace"><span class="studio-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></svg></span><strong>{{ $t('workflow.startFigure') }}</strong></button>
       </div>
-      <div id="versions-downloads" ref="downloadsEntry" tabindex="-1"><VersionsDownloads :busy="busy || diagnosticsBusy || upload_diag_visible" @prepare-app720="prepare_dfu_update()" :offline-blocked="publicOfflineBusy" v-if="visitedWorkspaces.has('extras')" :delivery="archiveLinks" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :reference="currentDfuReference" :locale="language" /></div>
+      <div id="versions-downloads" ref="downloadsEntry" tabindex="-1"><VersionsDownloads :busy="busy || diagnosticsBusy || upload_diag_visible" @prepare-lcd-test="prepare_dfu_update()" :offline-blocked="publicOfflineBusy" v-if="visitedWorkspaces.has('extras')" :delivery="archiveLinks" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :reference="currentDfuReference" :locale="language" /></div>
     </section>
     <ScreenAwake :active="screenAwakeActive" :locale="language" />
     <p v-if="collectionBusy" class="background-work" role="status">{{ language === 'de_DE' ? 'Sammlungsprüfung oder Figurenübertragung läuft …' : 'Collection check or figure transfer running …' }} <button type="button" @click="show_workspace('catalogue')">{{ language === 'de_DE' ? 'Vorgang anzeigen' : 'Show operation' }}</button></p>
@@ -388,7 +388,7 @@
       <FirmwareBoardChoice v-if="visitedWorkspaces.has('update')" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language">
       <template #lcd>
       <ConnectedLcd :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
-      <CurrentLcdDownloads :busy="busy || diagnosticsBusy || upload_diag_visible" @prepare-app720="prepare_dfu_update()" :reference="currentDfuReference" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
+      <CurrentLcdDownloads :busy="busy || diagnosticsBusy || upload_diag_visible" @prepare-lcd-test="prepare_dfu_update()" :reference="currentDfuReference" :connected="connected" :version="firmwareVersion" :boot="bootInfo" :locale="language" />
       <p><a href="?workspace=extras#versions-downloads" @click.prevent="open_versions_downloads">{{ language.startsWith('de') ? 'Versionen & Downloads' : 'Versions & downloads' }}</a></p>
       <p><a :href="language.startsWith('de') ? 'guide/index.html#app719' : 'guide/en.html#app719'">{{ language.startsWith('de') ? 'App719 · Gerätekennung und Anleitung' : 'App719 · device version and guide' }}</a></p>
       <details class="tool-section"><summary>{{ language.startsWith('de') ? 'Archiv / Wiederherstellung' : 'Archive / recovery' }}</summary>
@@ -809,6 +809,7 @@ import { currentLcdDownloads, dfuReference } from "./lib/release-packages.js"
 import releases from "./data/firmware-releases.json"
 import { lcdPreviewPackages } from "../public/dfu/lcd-private-reference.mjs"
 import { lcdApp720Package } from "../public/dfu/connected-lcd720.mjs"
+import { lcdApp721Package } from "../public/dfu/connected-lcd721.mjs"
 
 
 
@@ -1355,8 +1356,8 @@ export default {
       if (!this.connected || this.connecting || this.disconnecting || this.busy || this.upload_diag_visible ||
           this.diagnosticsBusy || this.diagnosticsDialog || this.syncDialog || this.zipDialog || this.meta_diag_visible ||
           this.remoteActive || this.streamActive) throw Object.assign(new Error('File connection is busy.'),{code:'CENSUS_BUSY'});
-      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2','2.22.0-DE4.6-t3'].includes(this.firmwareVersion))
-        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716, App717, App718, App719 or App720.'),{code:'IDENTITY'});
+      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2','2.22.0-DE4.6-t3','2.22.0-DE4.6-t4'].includes(this.firmwareVersion))
+        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716, App717, App718, App719, App720 or App721.'),{code:'IDENTITY'});
       const transport=proto.get_transport_diagnostics();
       if (transport.connectionState!=='connected' || transport.activeCommand!==null || transport.queuedCommands!==0 ||
           transport.fileTransferActive!==false || transport.queuedFileTransfers!==0)
@@ -2332,7 +2333,7 @@ export default {
       }
       finally {if(generation===this.sessionGeneration)this.infoLoading=false;}
     },
-    async prepare_dfu_update(entry = lcdApp720Package) {
+    async prepare_dfu_update(entry = lcdApp721Package) {
       if (!this.connected || this.busy || this.diagnosticsBusy || this.upload_diag_visible) return;
       const generation = this.sessionGeneration;
       await this.refresh_boot_info();
@@ -2346,12 +2347,12 @@ export default {
           : 'The display and current boot details for this firmware could not be confirmed. Reconnect the matching device in Bluetooth file transfer.' });
         return;
       }
-      if (entry.id === lcdApp720Package.id) {
+      if ([lcdApp721Package.id, lcdApp720Package.id].includes(entry.id)) {
         const session = { connected: true, firmwareVersion: this.firmwareVersion };
         if (!currentLcdDownloads(entry, session, this.bootInfo).app) {
           this.$message({ type: 'warning', message: de
-            ? 'Die Bootdaten passen nicht zu App720. Erforderlich sind Bootloader Z21 und S112 7.3.0 auf einem unterstützten LCD.'
-            : 'The boot details do not match App720. It requires bootloader Z21 and S112 7.3.0 on a supported LCD.' });
+            ? `Die Bootdaten passen nicht zu App${entry.counter}. Erforderlich sind Bootloader Z21 und S112 7.3.0 auf einem unterstützten LCD.`
+            : `The boot details do not match App${entry.counter}. It requires bootloader Z21 and S112 7.3.0 on a supported LCD.` });
           return;
         }
         this.infoLoading = true;
@@ -2363,8 +2364,8 @@ export default {
           if (!layout?.mounted || layout.magic !== 827541072 || this.deviceWriteBlocked ||
               recovery?.active || recovery?.flashWriteLocked) {
             this.$message({ type: 'warning', message: de
-              ? 'App720 benötigt eingebundenes Packed LittleFS im Normalbetrieb. Prüfe den Speicher und den Recovery-Modus unter „Gerät“.'
-              : 'App720 needs mounted Packed LittleFS in normal operation. Check the storage and recovery mode under Device.' });
+              ? `App${entry.counter} benötigt eingebundenes Packed LittleFS im Normalbetrieb. Prüfe den Speicher und den Recovery-Modus unter „Gerät“.`
+              : `App${entry.counter} needs mounted Packed LittleFS in normal operation. Check the storage and recovery mode under Device.` });
             return;
           }
         } catch (error) {

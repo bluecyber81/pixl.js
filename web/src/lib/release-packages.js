@@ -1,4 +1,5 @@
 import { lcdApp720Package } from '../../public/dfu/connected-lcd720.mjs';
+import { lcdApp721Package } from '../../public/dfu/connected-lcd721.mjs';
 import {lcdApp719Package} from '../../public/dfu/connected-lcd719.mjs';
 import {lcdApp717Package} from '../../public/dfu/lcd-app717-reference.mjs';
 import {lcdTest716Package} from '../../public/dfu/lcd-app716-reference.mjs';
@@ -69,7 +70,7 @@ export function packagePresentation(entry, session = {}, boot = null) {
   else if (samePackage(lcdTest680Package)) downloadUrl = 'https://github.com/bluecyber81/pixl.js/releases/download/' + lcdTest680.releaseTag + '/' + entry.file;
   else if (samePackage(lcdTest679Package)) downloadUrl = 'https://github.com/bluecyber81/pixl.js/releases/download/' + lcdTest679.releaseTag + '/' + entry.file;
   else if (previous) downloadUrl = 'https://github.com/bluecyber81/pixl.js/raw/' + previous[1] + '/fw/releases/' + entry.file;
-  return {newer:Boolean(newer),profileMismatch,installed,releaseNotesUrl:samePackage(lcdApp720Package) ? deploymentPath('guide/index.html') + '#app720' : samePackage(lcdApp719Package) ? deploymentPath('guide/index.html') + '#app719' : samePackage(lcdApp717Package) ? deploymentPath('guide/index.html') + '#app717' : samePackage(lcdTest716Package) ? deploymentPath('guide/index.html') + '#app716' : samePackage(lcdTest690Package) ? deploymentPath('guide/APP690.txt') : ['de3.98-lcd-app', 'de3.99-lcd-app', 'de3.100-lcd-app', 'de3.101-lcd-app', 'de3.102-lcd-app', 'de4.1-lcd-app'].includes(entry.id) ? deploymentPath('guide/index.html') + '#lcd-' + entry.id.split('-')[0].replace('.', '') : entry.id === 'de3.86-lcd-test1-app'
+  return {newer:Boolean(newer),profileMismatch,installed,releaseNotesUrl:samePackage(lcdApp721Package) ? deploymentPath('guide/index.html') + '#app721' : samePackage(lcdApp720Package) ? deploymentPath('guide/index.html') + '#app720' : samePackage(lcdApp719Package) ? deploymentPath('guide/index.html') + '#app719' : samePackage(lcdApp717Package) ? deploymentPath('guide/index.html') + '#app717' : samePackage(lcdTest716Package) ? deploymentPath('guide/index.html') + '#app716' : samePackage(lcdTest690Package) ? deploymentPath('guide/APP690.txt') : ['de3.98-lcd-app', 'de3.99-lcd-app', 'de3.100-lcd-app', 'de3.101-lcd-app', 'de3.102-lcd-app', 'de4.1-lcd-app'].includes(entry.id) ? deploymentPath('guide/index.html') + '#lcd-' + entry.id.split('-')[0].replace('.', '') : entry.id === 'de3.86-lcd-test1-app'
     ? deploymentPath('guide/LCD-' + entry.version.split('-')[1] + '.txt') : 'https://github.com/bluecyber81/pixl.js/releases/tag/' + releaseTag,
     downloadUrl,dfuUrl:deploymentPath('dfu/web.html') + '?' + new URLSearchParams({ package: entry.id }) + (session?.dfuReference || '')};
 }

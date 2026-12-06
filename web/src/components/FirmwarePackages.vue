@@ -38,7 +38,7 @@ const props=defineProps({session:{type:Object,default:()=>({})},boot:{type:Objec
 const text=computed(()=>firmwarePackageText(props.locale));
 const systemGuide = computed(() => deploymentPath(props.locale.startsWith('de') ? 'guide/index.html' : 'guide/en.html') + '#android-app719');
 const packages=computed(()=>releases.packages.filter(entry => entry.board === 'LCD').map(entry=>({
-  entry, ...packagePresentation(entry, props.session, props.boot), androidUrl:[716,717,719,720].includes(entry.counter) && (!props.session.connected || !props.boot?.settingsCrcValid || !props.boot?.softDeviceValid || props.session.recoveryLocked || !props.session.dfuReference?.includes('board=LCD')) ? null : nrfDfuLink(entry)
+  entry, ...packagePresentation(entry, props.session, props.boot), androidUrl:[716,717,719,720,721].includes(entry.counter) && (!props.session.connected || !props.boot?.settingsCrcValid || !props.boot?.softDeviceValid || props.session.recoveryLocked || !props.session.dfuReference?.includes('board=LCD')) ? null : nrfDfuLink(entry)
 })));
 </script>
 <style scoped>

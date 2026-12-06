@@ -5,7 +5,7 @@
       <dt>{{ de ? 'Vom Gerät gelesene Firmware' : 'Firmware read from device' }}</dt><dd>{{ connected && version || (de ? 'Keine aktuelle Geräteverbindung' : 'No current device connection') }}</dd></dl>
     <p><a :href="delivery.portable" download>{{ de ? 'Windows-Portable (ZIP)' : 'Windows portable (ZIP)' }}</a> · {{ delivery.portableVersion }}<template v-if="!publicBuild"> · {{ de ? 'öffentliche Basis' : 'public base' }}</template>
       <template v-if="publicBuild"><br><a :href="delivery.source" download>{{ de ? 'Webquellen (ZIP)' : 'Web source (ZIP)' }}</a> · <a :href="publicDownloadPage">{{ de ? 'Alle Pakete und Prüfsummen' : 'All packages and checksums' }}</a></template></p>
-    <p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/mobile/index.html">{{ de ? 'Handy-Starter und Offline-Paket' : 'Phone launcher and offline package' }}</a><br>
+    <p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.5/mobile/index.html">{{ de ? 'Handy-Starter und Offline-Paket' : 'Phone launcher and offline package' }}</a><br>
       <a href="https://bluecyber81.github.io/pixl.js/">{{ de ? 'Android · im Browser öffnen' : 'Android · open in browser' }}</a><br>
       {{ publicBuild ? (de ? 'Auf der öffentlichen Hauptseite kannst du die Webversion nach dem ersten Online-Aufruf offline bereitstellen. Die Windows-Portable-Ausgabe startet über ihren lokalen Starter.' : 'On the public home page you can save the web version for offline use after the first online visit. The Windows portable edition runs through its local launcher.') : (de ? 'Der Link öffnet die öffentliche Website. Private Handy-Starter werden separat bereitgestellt.' : 'This link opens the public website. Private phone launchers are distributed separately.') }}</p>
     <article>
@@ -18,7 +18,7 @@
       <details><summary>SHA-256</summary><code>{{ oledApp88.otaSha256 }}</code> <button type="button" @click="copyDigest(oledApp88.otaSha256)">{{ de ? 'Prüfsumme kopieren' : 'Copy checksum' }}</button></details>
     </article>
     <FinalLcdRelease :de="de" />
-    <TestLcdRelease :de="de" :connected="connected" :busy="busy" @prepare="$emit('prepare-app720')" />
+    <TestLcdRelease :de="de" :connected="connected" :busy="busy" @prepare="$emit('prepare-lcd-test')" />
     <p><a :href="systemGuide">{{ de ? 'Z21-Komplettpaket mit App719 · Download und Voraussetzungen' : 'Z21 full package with App719 · download and requirements' }}</a><br>
       <a :href="migrationGuide">{{ de ? 'Umstellung von SPIFFS · PREP600, Raw128-Sicherung und App719' : 'SPIFFS migration · PREP600, Raw128 backup and App719' }}</a></p>
     <ConnectedLcd :connected="connected" :version="version" :boot="boot" :locale="locale" />
@@ -50,7 +50,7 @@ import { dfuReference, packagePresentation } from '../lib/release-packages.js';
 import { deploymentPath } from '../lib/deployment-path.js';
 import { lcdApp717, lcdApp717Package } from '../../public/dfu/lcd-app717-reference.mjs';
 import { lcdTest716, lcdTest716Package } from '../../public/dfu/lcd-app716-reference.mjs';
-defineEmits(['prepare-app720']);
+defineEmits(['prepare-lcd-test']);
 const props = defineProps({ busy: Boolean, offlineBlocked: Boolean, delivery: Object, connected: Boolean, version: String, reference: String, boot: Object, locale: String });
 const de = computed(() => props.locale?.startsWith('de'));
 const publicBuild = computed(() => props.delivery.distribution === 'public-beta');
