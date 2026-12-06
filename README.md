@@ -1,14 +1,22 @@
 # Allmiibo LCD and Pixl.js OLED
 
-## LCD DE4.6 Final / App719 · File Manager 3.70.0-beta.8.5
+## LCD DE4.6 Final / App719 · File Manager 3.70.0-beta.8.6
 
 File selections now survive page changes. Selected files can be backed up in their own ZIP and restored. The figure view checks the reported device identity before confirming format support.
 
 The ST7567 LCD reports `2.22.0-DE4.6-t2` and application counter 719. With Z21, S112 7.3.0 and an existing PFS1 volume, select the signed application ZIP. Eligible older devices can use the two-stage Android ZIP with S112, bootloader Z21 and App719. For a first SPIFFS migration, the file manager checks the Raw128 backup against App719’s storage engine. [Package selection and migration guide](https://bluecyber81.github.io/pixl.js/guide/en.html#littlefs)
 
-[Open the file manager](https://bluecyber81.github.io/pixl.js/) · [App719 phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [Full DFU for Android](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Migration kit and instructions](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.5/Allmiibo_Dateimanager_3_70_0-beta_8_5_Public_Portable.zip) · [Mobile installer and downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.5/en.html)
+[Open the file manager](https://bluecyber81.github.io/pixl.js/) · [App719 phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [Full DFU for Android](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Migration kit and instructions](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.6/Allmiibo_Dateimanager_3_70_0-beta_8_6_Public_Portable.zip) · [Mobile installer and downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.6/en.html)
 
-## LCD test release DE4.6-t4 / App721
+## LCD test release DE4.6-t5 / App722
+
+The signed phone ZIP updates the application on an nRF52832 ST7567 LCD with mounted Packed LittleFS (PFS1), Z21 and S112 7.3.0. Open **Settings → Firmware update** on the LCD and transfer the intact ZIP using **nRF Device Firmware Update** or the web updater. Device information should then show `2.22.0-DE4.6-t5` and application counter `722`. [Phone firmware ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_DE4_6_t5_App722_NUR_APP_TEST.zip) · [Open App722 in the web updater](https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.6-t5-lcd-app-test&lang=en#board=LCD)
+
+**Optional figure catalogue.** Download `amiidb.pxc` separately. Open Bluetooth file transfer on the LCD and select drive **E** in the file manager. Upload the file directly to the top level, at **`E:/amiidb.pxc`**. If you have your own file with this name, back it up first. Exit file transfer and open the figure catalogue on the LCD. The file adds Chinese search names and translated game notes. [Download the figure catalogue](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) · [Step-by-step guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app722)
+
+With the same 1,081 files on one LCD, the time from the start of storage initialisation to the first menu dispatch fell from 3.977 to 3.812 seconds. The upload took 8:59.122 with App722 and 8:59.549 with App721. All contents and metadata matched after restart. Under **Settings → Battery details**, press the rocker to the right to see the raw ADC reading and input voltage.
+
+## Archive · LCD test release DE4.6-t4 / App721
 
 For an ST7567 LCD already using Packed LittleFS (PFS1), bootloader Z21 and S112 7.3.0. The signed phone ZIP contains the application only. Open the original ZIP in **nRF Device Firmware Update**. After restart, device information should show `2.22.0-DE4.6-t4` and application counter `721`.
 

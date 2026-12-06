@@ -1,14 +1,22 @@
 # Allmiibo LCD und Pixl.js OLED
 
-## LCD DE4.6 Final / App719 · Dateimanager 3.70.0-beta.8.5
+## LCD DE4.6 Final / App719 · Dateimanager 3.70.0-beta.8.6
 
 Beim Blättern bleiben die Häkchen der Dateiliste erhalten. Markierte Dateien lassen sich als eigene ZIP sichern und wiederherstellen. Die Figurenansicht bestätigt den Formatpfad anhand der ausgelesenen Gerätekennung.
 
 Das ST7567-LCD meldet `2.22.0-DE4.6-t2`, App-Zähler 719. Bei installiertem Z21, S112 7.3.0 und bereits eingerichtetem PFS1 genügt die signierte App-ZIP. Für geeignete Altgeräte gibt es die zweistufige Android-ZIP mit S112, Bootloader Z21 und App719. Für die erste Umstellung von SPIFFS prüft der Dateimanager die Raw128-Sicherung mit dem Speichermodell von App719. [Anleitung zur Paketwahl und Umstellung](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs)
 
-[Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [App719 fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [Komplett-DFU fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Migrationsset mit Anleitung](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.5/Allmiibo_Dateimanager_3_70_0-beta_8_5_Public_Portable.zip) · [Handy-Starter und weitere Downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.5/)
+[Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [App719 fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [Komplett-DFU fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Migrationsset mit Anleitung](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.6/Allmiibo_Dateimanager_3_70_0-beta_8_6_Public_Portable.zip) · [Handy-Starter und weitere Downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.6/)
 
-## LCD-Testversion DE4.6-t4 / App721
+## LCD-Testversion DE4.6-t5 / App722
+
+Die signierte Firmware-ZIP fürs Handy ist für das nRF52832-LCD mit ST7567, bereits eingerichtetem Packed LittleFS (PFS1), Z21 und S112 7.3.0. Öffne am LCD **Einstellungen → Firmware-Update** und übertrage die gepackte ZIP mit **nRF Device Firmware Update** oder dem Web-Updater. Die Geräteinfo zeigt anschließend `2.22.0-DE4.6-t5` und App-Zähler `722`. [Firmware-ZIP fürs Handy](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_DE4_6_t5_App722_NUR_APP_TEST.zip) · [App722 im Web-Updater öffnen](https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.6-t5-lcd-app-test#board=LCD)
+
+**Optionaler Figurenkatalog.** Lade `amiidb.pxc` separat herunter. Öffne am LCD die Bluetooth-Dateiübertragung, wähle im Dateimanager Laufwerk **E** und lade die Datei direkt auf dessen oberste Ebene. Der vollständige Pfad muss **`E:/amiidb.pxc`** lauten. Sichere eine vorhandene eigene Datei dieses Namens zuerst. Beende die Dateiübertragung und öffne den Figurenkatalog auf dem LCD. Die Datei ergänzt chinesische Suchnamen und übersetzte Spielhinweise. [Figurenkatalog herunterladen](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) · [Schritt-für-Schritt-Anleitung](https://bluecyber81.github.io/pixl.js/guide/index.html#app722)
+
+Im Vergleich mit 1.081 Dateien sank die Zeit vom Beginn der Speicherinitialisierung bis zur ersten Menüverarbeitung von 3,977 auf 3,812 Sekunden. Der Upload dauerte 8:59,122 Minuten gegenüber 8:59,549 mit App721. Nach dem Neustart stimmten alle Inhalte und Metadaten. Unter **Einstellungen → Akkudetails** zeigt die rechte Wippe den ADC-Rohwert und die Eingangsspannung.
+
+## Archiv · LCD-Testversion DE4.6-t4 / App721
 
 Für ein ST7567-LCD mit bereits eingerichtetem Packed LittleFS (PFS1), Bootloader Z21 und S112 7.3.0. Die signierte Handy-ZIP enthält ausschließlich die Anwendung. Öffne sie unverändert in **nRF Device Firmware Update**. Nach dem Neustart meldet die Geräteinfo `2.22.0-DE4.6-t4` und App-Zähler `721`.
 
