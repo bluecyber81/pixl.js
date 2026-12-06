@@ -23,7 +23,7 @@ import { lcdTest685Package } from './lcd-app685-reference.mjs';
 import { lcdTest684Package } from './lcd-app684-reference.mjs';
 import { lcdTest679, lcdTest679Package } from './lcd-app679-reference.mjs';
 import { createScreenAwake } from './screen-awake.mjs';
-import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.70.0-beta.8.1';
+import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.70.0-beta.8.3';
 import { bluetoothAccessIssue } from './bluetooth-access.mjs';
 import { lcdPreviews, lcdPreviewPackages } from './lcd-private-reference.mjs?v=3.70.0-beta.8.1';
 import { lcdRelease } from './lcd-release-reference.mjs?v=3.70.0-beta.8.1';

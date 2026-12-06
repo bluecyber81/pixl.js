@@ -14,3 +14,19 @@ export const oledApp87 = Object.freeze({
   "otaSha256": "f061cda9080d056b17458719e872212a2879c292d38c0754ea20be9ac1029d48",
   "releaseTag": "de4.6-oled-t7"
 });
+
+export const oledApp87Package = Object.freeze({
+  id: 'de4.6-oled-t7-app',
+  version: oledApp87.firmwareVersion,
+  counter: oledApp87.applicationCounter,
+  file: 'Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip',
+  bytes: oledApp87.otaBytes,
+  sha256: oledApp87.otaSha256,
+  board: oledApp87.board,
+  storage: 'SPIFFS/LittleFS',
+  bootloader: 'OLED Secure DFU',
+  softDevice: 'S112 7.2.0',
+  applicationOnly: true,
+  migrationRequired: false,
+  channel: 'prerelease'
+});

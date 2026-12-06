@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "application": "allmiibo-dateimanager",
-  "version": "3.70.0-beta.8.2",
+  "version": "3.70.0-beta.8.3",
   "webBuildIdentity": {
     "schemaVersion": 1,
     "scope": "compiled-web-production-inputs",
     "status": "compiled",
-    "sourceId": "5b706c1510f857e5f4d80541a4e0f9b4bca80c4012c7a95c7ccc2b6c2969eec1",
-    "applicationVersion": "3.70.0-beta.8.2",
+    "sourceId": "5c20874b56d741d2b0e86b9ebb42a910d062f86824ed8f9b996feaad283840bd",
+    "applicationVersion": "3.70.0-beta.8.3",
     "inputFiles": 1030,
     "basePath": "/pixl.js/",
     "mode": "production",
@@ -18,7 +18,7 @@
   "sourceDistribution": "public-beta",
   "sourceBaseTag": "web3.70.0-beta.8",
   "channel": "prerelease",
-  "packageManifestSha256": "e9a15fec59f7648524f6fabf153ef1a76cd239794f2d6966f0d30deaa8d5855b",
+  "packageManifestSha256": "f3105dd51329098c48172eeb89d962d3a15f96740bdabebb8189af1ef3655528",
   "firmware": {
     "id": "de4.6-lcd-app",
     "version": "2.22.0-DE4.6-t2",
