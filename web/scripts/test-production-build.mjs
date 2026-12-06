@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.2/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
+const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.3/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
 const { nrfDfuLink } = await import('../public/dfu/nrf-dfu-link.mjs')
 const { connectedLcd720, lcdApp720Package } = await import('../public/dfu/connected-lcd720.mjs')
 const { connectedLcd719, lcdApp719Package } = await import('../public/dfu/connected-lcd719.mjs')
@@ -62,6 +62,9 @@ const oledTarget = {counter:87,hardware:52,softDevices:[0x0103]}
 const candidate = {archiveBytes:read(manifest.testOledFirmware.path).length,
   archiveSha256:digest(read(manifest.testOledFirmware.path)),image:{target:oledTarget}}
 assert.equal(candidate.archiveSha256, manifest.testOledFirmware.otaSha256)
+assert.equal(new URL(nrfDfuLink(oled)).searchParams.get('file'), 'https://bluecyber81.github.io/pixl.js/firmware/' + oled.file)
+for (const mutation of [{sha256:'1'.repeat(64)}, {file:'alternate.zip'}, {board:'LCD'}, {softDevice:'S112 7.3.0'}, {counter:88}])
+  assert.equal(nrfDfuLink({...oled,...mutation}), null)
 assert.equal(verifier.validatePackage(candidate,'OLED',runtimeCatalog).id,oled.id)
 assert.throws(() => verifier.validatePackage(candidate,'LCD',runtimeCatalog))
 assert.throws(() => verifier.validatePackage({...candidate,archiveSha256:'0'.repeat(64)},'OLED',runtimeCatalog))

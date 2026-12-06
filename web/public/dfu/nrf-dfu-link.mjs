@@ -1,3 +1,4 @@
+import { oledApp87Package } from './oled-app87-reference.mjs?v=3.70.0-beta.8.3';
 import {lcdApp717, lcdApp717Package} from './lcd-app717-reference.mjs';
 import {lcdTest716, lcdTest716Package} from './lcd-app716-reference.mjs';
 import {lcdTest708, lcdTest708Package} from './lcd-app708-reference.mjs';
@@ -14,12 +15,12 @@ import {connectedLcd719, lcdApp719Package} from './connected-lcd719.mjs';
 import {connectedLcd720, lcdApp720Package} from './connected-lcd720.mjs';
 
 export function nrfDfuLink(entry) {
-    const transferPackage = [[lcdApp720Package, connectedLcd720], [lcdApp719Package, connectedLcd719], [lcdApp717Package, lcdApp717], [lcdTest716Package, lcdTest716], [lcdTest708Package, lcdTest708], [lcdFinal707Package, lcdFinal707], [lcdTest688Package, lcdTest688], [lcdTest685Package, lcdTest685], [lcdTest684Package, lcdTest684], [lcdTest683Package, lcdTest683], [lcdTest679Package, lcdTest679], [lcdFinal680Package, lcdFinal680], [lcdTest680Package, lcdTest680]]
+    const transferPackage = [[oledApp87Package], [lcdApp720Package, connectedLcd720], [lcdApp719Package, connectedLcd719], [lcdApp717Package, lcdApp717], [lcdTest716Package, lcdTest716], [lcdTest708Package, lcdTest708], [lcdFinal707Package, lcdFinal707], [lcdTest688Package, lcdTest688], [lcdTest685Package, lcdTest685], [lcdTest684Package, lcdTest684], [lcdTest683Package, lcdTest683], [lcdTest679Package, lcdTest679], [lcdFinal680Package, lcdFinal680], [lcdTest680Package, lcdTest680]]
         .find(([item]) => entry?.id === item.id);
     if (transferPackage) {
         const [item, reference] = transferPackage;
         if (entry.channel !== item.channel || !Object.entries(item).every(([key, value]) => entry[key] === value)) return null;
-        const file = [lcdApp720Package,lcdApp719Package,lcdApp717Package,lcdTest716Package].includes(item) ? 'https://bluecyber81.github.io/pixl.js/firmware/' + item.file : 'https://github.com/bluecyber81/pixl.js/releases/download/' + reference.releaseTag + '/' + item.file;
+        const file = [oledApp87Package,lcdApp720Package,lcdApp719Package,lcdApp717Package,lcdTest716Package].includes(item) ? 'https://bluecyber81.github.io/pixl.js/firmware/' + item.file : 'https://github.com/bluecyber81/pixl.js/releases/download/' + reference.releaseTag + '/' + item.file;
         return 'https://www.nordicsemi.com/dfu/?' + new URLSearchParams({file});
     }
     if (entry?.board === 'OLED') {
