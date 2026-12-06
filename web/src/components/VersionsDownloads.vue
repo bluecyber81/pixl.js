@@ -8,6 +8,14 @@
     <p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/mobile/index.html">{{ de ? 'Handy-Starter und Offline-Paket' : 'Phone launcher and offline package' }}</a><br>
       <a href="https://bluecyber81.github.io/pixl.js/">{{ de ? 'Android · im Browser öffnen' : 'Android · open in browser' }}</a><br>
       {{ publicBuild ? (de ? 'Auf der öffentlichen Hauptseite kannst du die Webversion nach dem ersten Online-Aufruf offline bereitstellen. Die Windows-Portable-Ausgabe startet über ihren lokalen Starter.' : 'On the public home page you can save the web version for offline use after the first online visit. The Windows portable edition runs through its local launcher.') : (de ? 'Der Link öffnet die öffentliche Website. Private Handy-Starter werden separat bereitgestellt.' : 'This link opens the public website. Private phone launchers are distributed separately.') }}</p>
+    <article>
+      <strong>{{ de ? 'OLED-Testversion' : 'OLED test release' }} · App87 / Test 7</strong>
+      <p>SH1106 · S112 7.2.0 · SPIFFS / LittleFS</p>
+      <p><a :href="deploymentPath('firmware/Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip')" download>{{ de ? 'App87 herunterladen (ZIP)' : 'Download App87 (ZIP)' }}</a> ·
+        <a :href="guidePage + '#oled'">{{ de ? 'Anleitung und Geräteprüfung' : 'Guide and device checks' }}</a> ·
+        <a v-if="oledUpdate" :href="oledUpdate">{{ de ? 'Im OLED-Updater ansehen' : 'View in OLED updater' }}</a></p>
+      <details><summary>SHA-256</summary><code>{{ oledApp87.otaSha256 }}</code> <button type="button" @click="copyDigest(oledApp87.otaSha256)">{{ de ? 'Prüfsumme kopieren' : 'Copy checksum' }}</button></details>
+    </article>
     <FinalLcdRelease :de="de" />
     <TestLcdRelease :de="de" :connected="connected" :busy="busy" @prepare="$emit('prepare-app720')" />
     <p><a :href="systemGuide">{{ de ? 'Z21-Komplettpaket mit App719 · Download und Voraussetzungen' : 'Z21 full package with App719 · download and requirements' }}</a><br>
@@ -29,13 +37,15 @@
   </section>
 </template>
 <script setup>
+import { oledApp87 } from '../../public/dfu/oled-app87-reference.mjs';
 import TestLcdRelease from './TestLcdRelease.vue';
 import FinalLcdRelease from './FinalLcdRelease.vue';
 import PublicOffline from "./PublicOffline.vue";
 import { computed, ref } from 'vue';
 import ConnectedLcd from './ConnectedLcd.vue';
 import releases from '../data/firmware-releases.json';
-import { packagePresentation } from '../lib/release-packages.js';
+import { firmwareBoard, hasOledSystemDiagnostics, lacksOledSystemDiagnostics, oledUpdateMismatch } from '../lib/hardware-profile.js';
+import { dfuReference, packagePresentation } from '../lib/release-packages.js';
 import { deploymentPath } from '../lib/deployment-path.js';
 import { lcdApp717, lcdApp717Package } from '../../public/dfu/lcd-app717-reference.mjs';
 import { lcdTest716, lcdTest716Package } from '../../public/dfu/lcd-app716-reference.mjs';
@@ -45,6 +55,13 @@ const de = computed(() => props.locale?.startsWith('de'));
 const publicBuild = computed(() => props.delivery.distribution === 'public-beta');
 const publicDownloadPage = computed(() => publicBuild.value && props.delivery.source ? new URL(de.value ? 'index.html' : 'en.html', props.delivery.source).href : null);
 const guidePage = computed(() => deploymentPath(de.value ? 'guide/index.html' : 'guide/en.html'));
+const oledUpdate = computed(() => {
+  if (props.connected && (firmwareBoard(props.version) !== 'OLED' ||
+      !(hasOledSystemDiagnostics(props.version) || lacksOledSystemDiagnostics(props.version)) ||
+      oledUpdateMismatch(props.version, props.boot))) return null;
+  return deploymentPath('dfu/web.html') + '?package=de4.6-oled-t7-app' +
+    dfuReference(props.connected ? props.boot : null, Date.now(), oledApp87.firmwareVersion);
+});
 const systemGuide = computed(() => guidePage.value + '#android-app719');
 const migrationGuide = computed(() => guidePage.value + '#littlefs');
 const archiveUrl = computed(() => deploymentPath('dfu/web.html') + '?archive=1' + (props.connected ? props.reference || '' : ''));

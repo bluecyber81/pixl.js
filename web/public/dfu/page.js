@@ -149,6 +149,17 @@ function showSource(board, selectedVersion) {
     const oled = board === 'OLED';
     const sourceLink = document.getElementById('profile-source');
     sourceLink.hidden = !selectedVersion;
+    if (oled && selectedVersion === '2.22.0-DE4.6-OLEDt7') {
+        sourceLink.removeAttribute('aria-disabled');
+        sourceLink.href = 'https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-oled-t7';
+        setText(sourceLink, 'OLED App87 · Testpaket und Anleitung', 'OLED App87 · test package and guide');
+        return;
+    }
+    if (oled && selectedVersion !== '2.22.0-DE3.87-OLEDt6') {
+        sourceLink.hidden = true;
+        sourceLink.removeAttribute('href');
+        return;
+    }
     if (!oled && selectedVersion === connectedLcd720.firmwareVersion) {
         sourceLink.removeAttribute('aria-disabled');
         sourceLink.href = connectedLcd720.publicSourceUrl;
@@ -414,6 +425,11 @@ function profileInfo() {
     const oled = boardSelect.value === 'OLED';
     const systemGuide = document.getElementById('lcd-system-guide');
     systemGuide.hidden = oled;
+    document.getElementById('lcd-stable-intro').hidden = oled;
+    document.getElementById('oled-guide').href = choose('../guide/index.html#oled', '../guide/en.html#oled');
+    setText(document.getElementById('firmware-file-help'),
+        oled ? 'Wähle die signierte Anwendungs-ZIP für dein OLED.' : 'Wähle hier eine Nur-App-ZIP. Das zweiphasige Z21-Komplettpaket installierst du mit nRF Device Firmware Update auf Android.',
+        oled ? 'Choose the signed OLED application ZIP.' : 'Choose an application-only ZIP here. The two-stage Z21 system package is installed in nRF Device Firmware Update on Android.');
     document.getElementById('lcd-downloads').hidden = oled;
     document.getElementById('oled-downloads').hidden = !oled;
     document.getElementById('oled-guide-row').hidden = !oled;
@@ -421,9 +437,9 @@ function profileInfo() {
         oled ? 'OLED-Firmware übertragen' : 'LCD-Firmware übertragen',
         oled ? 'Update OLED firmware' : 'Update LCD firmware');
     setText(document.getElementById('profile-description'),
-        oled ? 'OLED SH1106 · S112 7.2.0 · vorhandenes SPIFFS oder natives LittleFS. Fernbedienung und Displayfoto wurden auf einem OLED bestätigt.'
+        oled ? 'OLED SH1106 · S112 7.2.0 · vorhandenes SPIFFS oder natives LittleFS. App87 ist eine Testversion. Die Prüfung am OLED steht aus.'
             : 'LCD · PFS1 · S112 7.3.0. Wähle eine App für deinen Bootloader.',
-        oled ? 'OLED SH1106 · S112 7.2.0 · existing SPIFFS or native LittleFS. Remote control and screen capture were confirmed on one OLED.'
+        oled ? 'OLED SH1106 · S112 7.2.0 · existing SPIFFS or native LittleFS. App87 is a test release. Physical OLED acceptance is pending.'
             : 'LCD · PFS1 · S112 7.3.0. Choose an application for your bootloader.');
     setText(bundledInfo,
         oled ? 'Veröffentlichte OLED-App für SH1106 und S112 7.2.0 wählen.' : defaultBundledInfo,
@@ -443,15 +459,16 @@ function populateCatalog(id) {
         const option = document.createElement('option');
         option.value = entry.id;
         const size = (entry.bytes / 1024).toFixed(1) + ' KiB';
+        const label = entry.board === 'OLED' ? (entry.counter === 87 ? 'Test 7 / App87' : 'Archiv / Archive · App' + entry.counter) + ' · ' : '';
         const preview = entry.channel === 'prerelease';
-        setText(option, `${entry.version} · ${preview ? 'Testversion' : entry === current ? 'Stabile Ausgabe' : 'Frühere stabile Ausgabe'} · ${entry.bootloader} · ${size}`,
-            `${entry.version} · ${preview ? 'test release' : entry === current ? 'stable release' : 'earlier stable release'} · ${entry.bootloader} · ${size}`);
+        setText(option, `${label}${entry.version} · ${preview ? 'Testversion' : entry === current ? 'Stabile Ausgabe' : 'Frühere stabile Ausgabe'} · ${entry.bootloader} · ${size}`,
+            `${label}${entry.version} · ${preview ? 'test release' : entry === current ? 'stable release' : 'earlier stable release'} · ${entry.bootloader} · ${size}`);
         bundledSelect.appendChild(option);
     }
     const installed = recentBootReference();
     const recommended = installed?.app > lcdApp719Package.counter
         ? entries.find(entry => entry.counter === installed.app)?.id : lcdApp719Package.id;
-    const selectedId = id === undefined && boardSelect.value === 'LCD' ? recommended : id;
+    const selectedId = id === undefined ? (boardSelect.value === 'OLED' ? 'de4.6-oled-t7-app' : recommended) : id;
     const selected = entries.find(entry => entry.id === selectedId);
     const manualPreset = manualPresets.find(entry => entry.id === id);
     if (!selected && manualPreset && boardSelect.value === 'LCD' && privateTestPackages.some(entry => entry.counter === manualPreset.counter)) {

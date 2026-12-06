@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.1/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
+const builds = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.2/mobile/app/'],  root: ['dist', '/'], main: ['dist-main', '/pixl.js/'], pages: ['dist-beta-pages', '/pixl.js/test/app716/'] }
 const { nrfDfuLink } = await import('../public/dfu/nrf-dfu-link.mjs')
 const { connectedLcd720, lcdApp720Package } = await import('../public/dfu/connected-lcd720.mjs')
 const { connectedLcd719, lcdApp719Package } = await import('../public/dfu/connected-lcd719.mjs')
@@ -51,10 +51,26 @@ const {lcdPreviewPackages} = await import(new URL('../' + folder + '/dfu/lcd-pri
 const shippedCatalog = context.AllmiiboFirmwareReleases
 assert.equal(JSON.stringify(shippedCatalog), JSON.stringify(catalog))
 const combined = {...shippedCatalog,packages:[...shippedCatalog.packages,...lcdPreviewPackages]}
-assert.equal(combined.packages.length,43)
-assert.equal(new Set(combined.packages.map(row=>row.id)).size,43)
+assert.equal(combined.packages.length,44)
+assert.equal(new Set(combined.packages.map(row=>row.id)).size,44)
 const runtimeCatalog=verifier.validateCatalog(combined)
 assert.equal(runtimeCatalog.packages[0].id,'de4.6-lcd-app')
+const oled = runtimeCatalog.packages.find(entry => entry.id === 'de4.6-oled-t7-app')
+assert.equal(runtimeCatalog.packages.find(entry => entry.board === 'OLED').id, oled.id)
+assert.ok(runtimeCatalog.packages.some(entry => entry.id === 'de3.87-oled-t6-app'))
+const oledTarget = {counter:87,hardware:52,softDevices:[0x0103]}
+const candidate = {archiveBytes:read(manifest.testOledFirmware.path).length,
+  archiveSha256:digest(read(manifest.testOledFirmware.path)),image:{target:oledTarget}}
+assert.equal(candidate.archiveSha256, manifest.testOledFirmware.otaSha256)
+assert.equal(verifier.validatePackage(candidate,'OLED',runtimeCatalog).id,oled.id)
+assert.throws(() => verifier.validatePackage(candidate,'LCD',runtimeCatalog))
+assert.throws(() => verifier.validatePackage({...candidate,archiveSha256:'0'.repeat(64)},'OLED',runtimeCatalog))
+for (const target of [{counter:86},{hardware:51},{softDevices:[0x0126]},{softDevices:[0x0103,0x0126]}])
+  assert.throws(() => verifier.validatePackage({...candidate,image:{target:{...oledTarget,...target}}},'OLED',runtimeCatalog))
+for (const mutation of [{sha256:'1'.repeat(64)},{version:'2.22.0-DE4.6-OLEDt8'},{board:'LCD'},{channel:undefined}])
+  assert.throws(() => verifier.validateCatalog({schema:1,packages:[{...oled,...mutation}]}))
+for (const path of ['guide/ANLEITUNG_Allmiibo_OLED_App87_Test7_DE.txt','guide/GUIDE_Allmiibo_OLED_App87_Test7_EN.txt'])
+  assert.ok(read(path).toString().includes(oled.sha256))
 assert.throws(()=>verifier.validateCatalog({...combined,packages:[...combined.packages,combined.packages[0]]}))
 const changed = structuredClone(catalog)
 changed.packages[0].sha256 = '0'.repeat(64)

@@ -5,7 +5,7 @@
 }(typeof globalThis!=='undefined'?globalThis:this,function(DfuValidationError){
     'use strict';
     const MAX_BYTES=2*1024*1024;
-    const MAX_PACKAGES=43; // 35 bundled packages and eight retained LCD catalogue entries.
+    const MAX_PACKAGES=44; // 36 bundled packages and eight retained LCD catalogue entries.
     const keys=['id','version','counter','file','bytes','sha256','board','storage','bootloader','softDevice','applicationOnly','migrationRequired'];
     const need=(ok,de,en)=>{if(!ok)throw new DfuValidationError(de,en);};
     function validateCatalog(input){
@@ -14,6 +14,27 @@
         const packages=input.packages.map(item=>{
             const fields = item?.channel === 'prerelease' ? [...keys, 'channel'] : keys;
             need(item&&Object.keys(item).sort().join(',')===[...fields].sort().join(','),'Unvollständiger Firmware-Eintrag.', 'Incomplete firmware entry.');
+            if (item.id === 'de4.6-oled-t7-app' || item.version === '2.22.0-DE4.6-OLEDt7') {
+                const expected = {
+                    "id": "de4.6-oled-t7-app",
+                    "version": "2.22.0-DE4.6-OLEDt7",
+                    "counter": 87,
+                    "file": "Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip",
+                    "bytes": 255229,
+                    "sha256": "f061cda9080d056b17458719e872212a2879c292d38c0754ea20be9ac1029d48",
+                    "board": "OLED",
+                    "storage": "SPIFFS/LittleFS",
+                    "bootloader": "OLED Secure DFU",
+                    "softDevice": "S112 7.2.0",
+                    "applicationOnly": true,
+                    "migrationRequired": false,
+                    "channel": "prerelease"
+                };
+                need(!seen.has(item.id) && Object.entries(expected).every(([key, value]) => item[key] === value),
+                    'Unpassendes OLED-App87-Testpaket.', 'Incorrect OLED App87 test package.');
+                seen.add(item.id);
+                return Object.freeze({...item});
+            }
             const de41 = item.version === '2.22.0-DE4.1';
             if (de41) need(item.id === 'de4.1-lcd-app' && item.board === 'LCD' && item.counter === 678 &&
                 item.file === 'Allmiibo_LCD_DE4_1_678_NUR_APP.zip' && !item.channel && item.bootloader === 'Z21',

@@ -335,6 +335,21 @@
       "channel": "prerelease"
     },
     {
+      "id": "de4.6-oled-t7-app",
+      "version": "2.22.0-DE4.6-OLEDt7",
+      "counter": 87,
+      "file": "Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip",
+      "bytes": 255229,
+      "sha256": "f061cda9080d056b17458719e872212a2879c292d38c0754ea20be9ac1029d48",
+      "board": "OLED",
+      "storage": "SPIFFS/LittleFS",
+      "bootloader": "OLED Secure DFU",
+      "softDevice": "S112 7.2.0",
+      "applicationOnly": true,
+      "migrationRequired": false,
+      "channel": "prerelease"
+    },
+    {
       "id": "de3.87-oled-t6-app",
       "version": "2.22.0-DE3.87-OLEDt6",
       "counter": 86,

@@ -22,7 +22,7 @@
     <nav class="choices" aria-labelledby="choose"><h2 id="choose">Was möchtest du machen?</h2>
       <ul><li><a href="#app719"><b>LCD-App aktualisieren</b><span>Aktuelle LCD-Ausgabe DE4.6 Final / App719.</span></a></li>
         <li><a href="#app720"><b>LCD-Testversion App720</b><span>Anwendungs-ZIP für Web und Android.</span></a></li>
-        <li><a href="#oled"><b>OLED-Testversion installieren</b><span>DE3.87-OLEDt6 für SH1106 und S112 7.2.0.</span></a></li>
+        <li><a href="#oled"><b>OLED-Testversion installieren</b><span>DE4.6-OLEDt7 für SH1106 und S112 7.2.0.</span></a></li>
         <li><a href="#littlefs"><b>LCD auf Packed LittleFS umstellen</b><span>Vorbereitung, Sicherung und Wiederherstellung für LCD.</span></a></li>
         <li><a href="#bootloader"><b>Komplettpaket für LCD prüfen</b><span>S112 7.3.0, Bootloader Z21 und DE4.6 Final / App719 installieren.</span></a></li></ul>
     </nav>
@@ -176,26 +176,17 @@
         <h3>Figur mit TagMo auf Android prüfen</h3><p>Eine eigene entbehrliche Figurendatei sichern und eine Kopie auf dem LCD aktivieren. Diese Kopie mit TagMo lesen und speichern. Eine erkennbare Änderung an den unterstützten Nutzdaten auf die aktive Kopie schreiben. Die Figur erneut öffnen und mit TagMo frisch einlesen. Die geänderten Daten vergleichen und die Erkennung in einem kompatiblen Spiel prüfen. Firmware, TagMo-Version und Ergebnis für jeden Schritt getrennt aufschreiben.</p>
         </section>
         <section id="oled">
-          <h2>OLED-Testversion DE3.84 installieren</h2>
-          <p>Für Pixl.js OLED mit nRF52832, SH1106 (128 × 64), kompatiblem DFU-Bootloader und S112 7.2.0 (FWID <code>0x0103</code>). Referenzversionen sind cylin577 OLED v2.21.0 und v2.27.11. Die App verwendet dein vorhandenes SPIFFS oder natives LittleFS auf unterstützten Flashchips mit 2, 4, 8 oder 16 MiB.</p>
-          <p>Sichere deine Sammlung, prüfe den Bestand und bewahre die bisherige OLED-App-ZIP auf.</p>
-          <h3 id="oled-webdfu">Am Computer im Browser flashen</h3>
-          <ol class="steps">
-            <li><h3>OLED-Paket öffnen und prüfen</h3><p>Öffne die <a href="../dfu/web.html?package=de3.87-oled-t6-app#board=OLED">OLED-Web-DFU-Seite</a> in Chrome oder Edge auf einem Computer mit Bluetooth und Web-Bluetooth-Unterstützung. Unter <b>Display deines Geräts</b> muss <b>OLED</b> stehen. Prüfe <b>DE3.87 OLED Test 6 / App86</b> und die oben genannten Geräte- und S112-Angaben. Wähle <b>Paket laden und prüfen</b>.</p></li>
-            <li><h3>DFU-Gerät auswählen und übertragen</h3><p>Trenne die Dateiübertragung und andere Apps, die mit dem OLED verbunden sind. Öffne am Gerät <b>Einstellungen → Firmware-Update</b>. Klicke auf <b>DFU-Gerät auswählen und übertragen</b> und wähle <b>pixl dfu</b>. LCD- und OLED-Geräte können denselben DFU-Namen verwenden. Wähle deshalb das zuvor am Gerät geprüfte OLED. Halte es in Reichweite und lasse den Browser bis zum Abschluss geöffnet.</p></li>
-            <li><h3>Neustart abwarten</h3><p>Warte nach der Übertragung, bis das OLED wieder sein Menü zeigt. Verbinde die Bluetooth-Dateiübertragung erneut und prüfe die Version wie unten beschrieben.</p></li>
-          </ol>
-          <h3>Am Handy flashen</h3>
-          <p><a href="https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/Allmiibo_OLED_DE3_87_Test6_APP.zip">OLED-App DE3.87 Test 6 herunterladen (ZIP)</a>. Trenne den Dateimanager und öffne am Gerät <b>Einstellungen → Firmware-Update</b>. Wähle die gepackte ZIP in <b>nRF Device Firmware Update</b> und verbinde dich mit <b>pixl dfu</b>. Das Paket enthält die OLED-App.</p>
-          <h3>Nach dem Neustart prüfen</h3>
-          <p>Erwartet werden <b>2.22.0-DE3.87-OLEDt6</b> und App-Zähler 86. Probiere Deutsch und Englisch, Aufwachen, deine Dateien und eine bekannte Figur an der Konsole. <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6">Testanleitung (Deutsch und Englisch)</a>.</p>
-          <p>Öffne <b>Gerät &amp; Diagnose</b> und lies die Diagnose. Unter Firmwarekennung sollte das Board <b>OLED</b> erscheinen. Prüfe beim Spielen beide Displayausrichtungen und die äußeren Pixelreihen. Melde für die Fernbedienung den genauen Schritt, an dem sie reagiert oder hängen bleibt.</p>
-          <h3 id="oled-remote">Fernbedienung verbinden</h3>
-          <p>Beende am wachen Gerät die Dateiübertragung und AmiiboLink. Aktiviere <b>Einstellungen → Fernsteuern → bis Aus</b> und kehre ins Hauptmenü zurück. Wähle im Dateimanager unter <b>Fernbedienung</b> das Profil <b>Allmiibo DE</b> und im Bluetooth-Fenster <b>Pixl.Remote</b>. Drücke einmal <b>Rechts</b> und prüfe, ob die Markierung am Gerät weiterwandert.</p>
-          <p>Am 18. November 2026 bestätigte ein Nutzer die Verbindung zur Fernbedienung und den Abruf des Displayfotos auf einem OLED mit Test 6. Die Displayfotos zeigen beide Kontrast-Sollwerte (5 % und 100 %). Wie deutlich sich die Helligkeit am Panel änderte, blieb offen.</p>
-          <p>Für den Vergleich am echten OLED dasselbe Pixelmuster bei 5 % und 100 % ansehen. Bei zwei Fotos Abstand, Beleuchtung und Kamera-Belichtung gleich lassen. Gerät, Firmwareversion und sichtbaren Unterschied festhalten.</p>
-          <p>Ein Nutzer meldete einen erfolgreichen Start von <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.81-oled-t1">Test 1</a>.</p>
-        <p>Wähle für die Fernbedienung <b>Pixl.Remote</b> oder <b>Pixl.Rem</b>. <a href="https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/ANLEITUNG_OLED_Test6_DE.txt">Deutsche Anleitung für Test 6</a>. Frühere Testversionen: <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.85-oled-t5">Test 5</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.84-oled-t4">Test 4</a>.</p>
+          <h2>OLED-Testversion 7 / App87 installieren</h2>
+          <p>Für das Dreitasten-Gerät mit SH1106-OLED (128 × 64), nRF52832, kompatiblem OLED-DFU-Bootloader und bereits installiertem S112 7.2.0 (FWID 0x0103). App87 verwendet das vorhandene SPIFFS oder native LittleFS.</p>
+          <h3 id="oled-webdfu">Firmware übertragen</h3>
+          <ol><li>Sichere deine Dateien und Einstellungen. Trenne den Dateimanager.</li>
+          <li>Öffne den <a href="../dfu/web.html?package=de4.6-oled-t7-app#board=OLED">OLED-Web-Updater für App87</a> in einem Browser mit Web Bluetooth. Prüfe „OLED“, „Test 7 / App87“ und wähle „Paket laden und prüfen“.</li>
+          <li>Öffne am OLED unter Einstellungen das Firmware-Update. Wähle im Updater dein Gerät im DFU-Modus und warte auf die Bestätigung und den Neustart.</li></ol>
+          <p>Am Handy kannst du die <a href="../firmware/Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip" download>signierte App87-ZIP</a> direkt in nRF Device Firmware Update auswählen. Lass die ZIP gepackt.</p>
+          <h3 id="oled-remote">Nach dem Neustart prüfen</h3>
+          <p>Die Geräteinfo soll <b>2.22.0-DE4.6-OLEDt7</b> und App-Zähler <b>87</b> zeigen. Prüfe die drei Tasten, Rückkehr, Helligkeit, 180°-Drehung und eine bekannte Datei. Aktiviere die Fernsteuerung, um das Displayfoto im Dateimanager abzurufen.</p>
+          <p>Zwei unabhängige Bauten, die Signatur und das Einlesen mit Nordics Android-Bibliothek sind geprüft. Die Abnahme dieser Version auf einem echten OLED steht aus. <a href="ANLEITUNG_Allmiibo_OLED_App87_Test7_DE.txt">Testanleitung mit Prüfsumme</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-oled-t7">GitHub Release</a>.</p>
+          <p>Archiv · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6">Test 6 / App86</a>. Für App86 wurden Fernverbindung und Displayfoto auf einem OLED bestätigt.</p>
         </section>
         <section id="littlefs">
           <h2>LCD von SPIFFS auf Packed LittleFS umstellen</h2>
@@ -279,7 +270,7 @@
             <li><a href="../dfu/web.html">Web-DFU für die App</a></li>
             <li><a href="../firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip" download>Öffentliche LCD-App DE4.6 Final / App719 fürs Handy (ZIP)</a></li>
             <li><a href="../firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip" download>LCD-Komplettpaket DE4.6 Final / App719, Z21 und S112 7.3.0 (ZIP)</a> · <a href="#bootloader">Voraussetzungen und Anleitung</a></li>
-            <li><a href="https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/Allmiibo_OLED_DE3_87_Test6_APP.zip">OLED-App DE3.87 Test 6 / 86 (ZIP)</a></li>
+            <li><a href="../firmware/Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip">OLED App87 / Test 7 (ZIP)</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6">Archiv · App86</a></li>
             <li><a href="#littlefs">DE3.30-PREP / 600 · SPIFFS-Vorbereitung und Sicherung</a></li>
             <li><a href="https://play.google.com/store/apps/details?id=no.nordicsemi.android.dfu">Nordic DFU für Android</a></li>
             <li><a href="https://github.com/nordicsemi/Android-DFU-Library/#application">Nordics Anleitung zur App</a></li>

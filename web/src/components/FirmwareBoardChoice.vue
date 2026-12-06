@@ -9,18 +9,18 @@
     </div>
     <slot v-if="selected === 'LCD'" name="lcd" />
     <article v-if="selected === 'OLED'" class="oled-trial">
-      <h4>DE3.87 OLED · Test 6</h4>
-      <p>{{ de ? 'Für Pixl.js mit nRF52832, SH1106 (128 × 64), kompatiblem DFU-Bootloader und S112 7.2.0 (FWID 0x0103). Fernverbindung und Displayfoto wurden mit App86 auf einem OLED bestätigt.' : 'For Pixl.js with nRF52832, SH1106 (128 × 64), a compatible DFU bootloader and S112 7.2.0 (FWID 0x0103). A tester confirmed the remote connection and screen capture on one OLED running App86.' }}</p>
+      <h4>DE4.6 OLED · Test 7 / App87</h4>
+      <p>{{ de ? 'Für Pixl.js mit nRF52832, SH1106 (128 × 64), kompatiblem DFU-Bootloader und S112 7.2.0 (FWID 0x0103). Zwei Firmware-Bauten und die Paketsignatur sind geprüft. Die Abnahme auf einem echten OLED steht aus.' : 'For Pixl.js with nRF52832, SH1106 (128 × 64), a compatible DFU bootloader and S112 7.2.0 (FWID 0x0103). Two firmware builds and the package signature were checked. Physical OLED acceptance is pending.' }}</p>
       <p>{{ de ? 'Die App nutzt dein vorhandenes SPIFFS oder natives LittleFS. Sichere deine Dateien und halte die bisherige OLED-App bereit. Du kannst das Update am Computer direkt im Browser starten oder die gepackte ZIP am Handy in nRF Device Firmware Update öffnen.' : 'The app uses your existing SPIFFS or native LittleFS. Back up your files and keep your previous OLED app available. Start the update directly in your computer browser, or open the intact ZIP on your phone in nRF Device Firmware Update.' }}</p>
-      <p>{{ de ? 'Die Fernbedienung kann in der Geräteauswahl Pixl.Remote oder Pixl.Rem heißen.' : 'The remote may appear as Pixl.Remote or Pixl.Rem in the device picker.' }}</p>
-      <p v-if="differentOledTrial" role="status">{{ de ? 'Für deine gemeldete OLED-Version ist der Updatepfad zu Test 6 ungeprüft.' : 'The update path from your reported OLED version to Test 6 is unverified.' }}</p>
+      <p v-if="differentOledTrial" role="status">{{ de ? 'Für deine gemeldete OLED-Version ist der Updatepfad zu Test 7 ungeprüft.' : 'The update path from your reported OLED version to Test 7 is unverified.' }}</p>
       <p v-else-if="profileMismatch" role="status">{{ de ? 'Die gelesenen Gerätedaten passen nicht zu diesem OLED-Paket.' : 'The reported device details are incompatible with this OLED package.' }}</p>
       <slot v-if="!differentOledTrial && !profileMismatch" name="oled-controls" />
       <div class="trial-links">
         <a v-if="!differentOledTrial && !profileMismatch" class="dfu-page-link" :href="browserUpdate" target="_blank" rel="noopener noreferrer">{{ de ? 'OLED im Browser flashen' : 'Flash OLED in browser' }}</a>
         <a v-if="!differentOledTrial && !profileMismatch" :href="appDownload">{{ de ? 'OLED-App-ZIP herunterladen' : 'Download OLED app ZIP' }}</a>
         <a :href="guideAsset">{{ de ? 'Testanleitung herunterladen' : 'Download test guide' }}</a>
-        <a :href="release">GitHub Release</a>
+        <a :href="release">GitHub Release · App87</a>
+        <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6">{{ de ? 'Archiv · Test 6 / App86' : 'Archive · Test 6 / App86' }}</a>
         <a :href="guide">{{ de ? 'OLED-Anleitung' : 'OLED guide' }}</a>
       </div>
     </article>
@@ -29,29 +29,22 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { firmwareBoard, hasOledSystemDiagnostics, lacksOledSystemDiagnostics } from '../lib/hardware-profile.js';
+import { firmwareBoard, oledUpdateMismatch, hasOledSystemDiagnostics, lacksOledSystemDiagnostics } from '../lib/hardware-profile.js';
 import { deploymentPath } from '../lib/deployment-path.js';
 import { dfuReference } from '../lib/release-packages.js';
 const props = defineProps({ connected: Boolean, version: String, boot: Object, locale: String });
 const de = computed(() => props.locale?.startsWith('de'));
 const guide = computed(() => deploymentPath(de.value ? 'guide/index.html' : 'guide/en.html') + '#oled');
-const appDownload = 'https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/Allmiibo_OLED_DE3_87_Test6_APP.zip';
-const browserUpdate = computed(() => deploymentPath('dfu/web.html') + '?package=de3.87-oled-t6-app' +
-  dfuReference(props.connected ? props.boot : null, Date.now(), '2.22.0-DE3.87-OLEDt6'));
+const appDownload = deploymentPath('firmware/Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip');
+const browserUpdate = computed(() => deploymentPath('dfu/web.html') + '?package=de4.6-oled-t7-app' +
+  dfuReference(props.connected ? props.boot : null, Date.now(), '2.22.0-DE4.6-OLEDt7'));
 const choice = ref(null);
 const detected = computed(() => props.connected ? firmwareBoard(props.version) : null);
 const selected = computed(() => detected.value || choice.value);
-const release = 'https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6';
-const guideAsset = computed(() => 'https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/' + (de.value ? 'ANLEITUNG_OLED_Test6_DE.txt' : 'GUIDE_OLED_Test6_EN.txt'));
+const release = 'https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-oled-t7';
+const guideAsset = computed(() => deploymentPath('guide/' + (de.value ? 'ANLEITUNG_Allmiibo_OLED_App87_Test7_DE.txt' : 'GUIDE_Allmiibo_OLED_App87_Test7_EN.txt')));
 const differentOledTrial = computed(() => detected.value === 'OLED' && !hasOledSystemDiagnostics(props.version) && !lacksOledSystemDiagnostics(props.version));
-const profileMismatch = computed(() => props.connected && props.boot && (
-  props.boot.addressConflict ||
-  (props.boot.softDeviceValid && (props.boot.softDeviceFwid !== 0x0103 || props.boot.softDeviceVariant !== 112 || props.boot.softDeviceVersion !== 7002000)) ||
-  (props.boot.geometryValid && props.boot.chipPart !== 0x52832) ||
-  (props.boot.settingsCrcValid && (props.boot.applicationCounter > 86 ||
-    (props.version === '2.22.0-DE3.87-OLEDt6' && props.boot.applicationCounter !== 86) ||
-    (props.version === '2.22.0-DE3.85-OLEDt5' && props.boot.applicationCounter !== 85)))
-));
+const profileMismatch = computed(() => props.connected && oledUpdateMismatch(props.version, props.boot));
 watch(() => [props.connected, props.version], ([connected], [wasConnected, version]) => {
   if (connected && !wasConnected) choice.value = null;
   if (!connected && wasConnected && firmwareBoard(version)) choice.value = firmwareBoard(version);
