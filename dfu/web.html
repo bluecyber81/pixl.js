@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="../app-icon.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Allmiibo DFU 3.70.0-beta.8.1</title>
+  <title>Allmiibo DFU 3.70.0-beta.8.2</title>
   <link rel="stylesheet" href="updater.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
   <a data-en="← Back to the file manager" href="../" class="back-link">← Zurück zum Dateimanager</a>
   <p id="oled-guide-row" hidden><a data-en="OLED installation and test guide" id="oled-guide" href="../guide/index.html#oled">OLED-Anleitung für Installation und Prüfung</a></p>
   <div id="lcd-updater">
-  <p class="eyebrow">ALLMIIBO · LCD / OLED · <span data-en="FILE MANAGER">DATEIMANAGER</span> 3.70.0-beta.8.1</p>
+  <p class="eyebrow">ALLMIIBO · LCD / OLED · <span data-en="FILE MANAGER">DATEIMANAGER</span> 3.70.0-beta.8.2</p>
   <h1 id="profile-title" data-en="Update LCD firmware">LCD-Firmware übertragen</h1>
   <p><a data-en="Guide to firmware, the bootloader and LittleFS" id="guide-link" href="../guide/index.html" target="_blank" rel="noopener noreferrer">Anleitung für Firmware, Bootloader und LittleFS</a></p>
   <p class="notice" id="profile-description" data-en="LCD · PFS1 · S112 7.3.0. Choose an application for your bootloader.">LCD · PFS1 · S112 7.3.0. Wähle eine App für deinen Bootloader.</p>
@@ -32,7 +32,7 @@
     <p id="manual-preset-hint" hidden></p>
     <p id="lcd-candidate-status" role="status" hidden></p>
     <p id="selected-sha" hidden>SHA-256 · <code id="selected-digest"></code> <button type="button" id="copy-digest" data-en="Copy checksum">Prüfsumme kopieren</button> <span id="copy-result" role="status"></span></p>
-    <p data-en="Current stable LCD firmware: DE4.6 Final / App719 (device version 2.22.0-DE4.6-t2). The signed application ZIP is available here.">Aktuelle stabile LCD-Firmware: DE4.6 Final / App719 (Gerätekennung 2.22.0-DE4.6-t2). Die signierte Anwendungs-ZIP ist hier erhältlich.</p>
+    <p id="lcd-stable-intro" data-en="Current stable LCD firmware: DE4.6 Final / App719 (device version 2.22.0-DE4.6-t2). The signed application ZIP is available here.">Aktuelle stabile LCD-Firmware: DE4.6 Final / App719 (Gerätekennung 2.22.0-DE4.6-t2). Die signierte Anwendungs-ZIP ist hier erhältlich.</p>
     <p id="app720-download" hidden><button type="button" id="load-app720" disabled data-en="Select and check App720 (test release)">App720 auswählen und prüfen (Testversion)</button> <a href="../firmware/Allmiibo_LCD_DE4_6_t3_App720_NUR_APP_TEST.zip" download data-en="Download App720 application ZIP">App720 als Anwendungs-ZIP herunterladen</a> · <span data-en="For ST7567 LCD devices with Packed LittleFS, Z21 and S112 7.3.0.">Für ST7567-LCD mit Packed LittleFS, Z21 und S112 7.3.0.</span></p>
     <p id="lcd-preview-download" hidden><button id="load-lcd-preview" type="button" disabled data-en="Load and check App719 directly">App719 direkt laden und prüfen</button> <a href="../firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip" download data-en="Download LCD firmware DE4.6 Final / App719">LCD-Firmware DE4.6 Final / App719 herunterladen</a> · <span data-en="Application update for an LCD with existing Packed LittleFS; no new storage migration is required.">App-Update für LCD mit vorhandenem Packed LittleFS; keine erneute Speicherumstellung erforderlich.</span></p>
     <p data-en="Load a bundled package or select a compatible application ZIP from your computer or phone.">Das mitgelieferte Paket laden oder eine passende Anwendungs-ZIP von deinem Computer oder Handy wählen.</p>
@@ -40,7 +40,8 @@
     <input id="file" type="file" accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream" aria-describedby="firmware-file-help">
     <p id="firmware-file-help" data-en="Choose an application-only ZIP here. The two-stage Z21 system package is installed in nRF Device Firmware Update on Android.">Wähle hier eine Nur-App-ZIP. Das zweiphasige Z21-Komplettpaket installierst du mit nRF Device Firmware Update auf Android.</p>
     <div id="oled-downloads" hidden>
-      <p><a data-en="Download OLED DE3.87 Test 6 / App86" href="https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/Allmiibo_OLED_DE3_87_Test6_APP.zip" download>OLED DE3.87 Test 6 / App86 herunterladen</a> · <span data-en="SH1106, S112 7.2.0, SPIFFS or native LittleFS.">SH1106, S112 7.2.0, SPIFFS oder natives LittleFS.</span></p>
+      <p><a href="../firmware/Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip" download data-en="Download OLED Test 7 / App87 (ZIP)">OLED Test 7 / App87 herunterladen (ZIP)</a></p>
+      <p><a data-en="Archive · OLED DE3.87 Test 6 / App86" href="https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/Allmiibo_OLED_DE3_87_Test6_APP.zip" download>Archiv · OLED DE3.87 Test 6 / App86</a> · <span data-en="SH1106, S112 7.2.0, SPIFFS or native LittleFS.">SH1106, S112 7.2.0, SPIFFS oder natives LittleFS.</span></p>
     </div>
     <p id="lcd-system-guide"><a href="../guide/index.html#android-app719" data-en="S112 7.3.0 + Z21 + App719 · full Android package and requirements">S112 7.3.0 + Z21 + App719 · Android-Komplettpaket und Voraussetzungen</a> · <a href="../guide/index.html#littlefs" data-en="First migration from SPIFFS to Packed LittleFS">Erstumstellung von SPIFFS auf Packed LittleFS</a></p>
     <details id="lcd-downloads"><summary data-en="Archive / recovery">Archiv / Wiederherstellung</summary>
@@ -90,14 +91,14 @@
 </main>
 <script src="vendor/crc32.js"></script>
 <script src="vendor/jszip-3.10.2.min.js"></script>
-<script src="secure-dfu.js?v=3.70.0-beta.8.1"></script>
-<script src="validation-error.js?v=3.70.0-beta.8.1"></script>
-<script src="package.js?v=3.70.0-beta.8.1"></script>
-<script src="updater.js?v=3.70.0-beta.8.1"></script>
-<script src="../firmware/releases.js?v=3.70.0-beta.8.1"></script>
-<script src="bundled-packages.js?v=3.70.0-beta.8.1"></script>
-<script src="../language-preference.js?v=3.70.0-beta.8.1"></script>
-<script src="phase-labels.js?v=3.70.0-beta.8.1"></script>
-<script type="module" src="page.js?v=3.70.0-beta.8.1"></script>
+<script src="secure-dfu.js?v=3.70.0-beta.8.2"></script>
+<script src="validation-error.js?v=3.70.0-beta.8.2"></script>
+<script src="package.js?v=3.70.0-beta.8.2"></script>
+<script src="updater.js?v=3.70.0-beta.8.2"></script>
+<script src="../firmware/releases.js?v=3.70.0-beta.8.2"></script>
+<script src="bundled-packages.js?v=3.70.0-beta.8.2"></script>
+<script src="../language-preference.js?v=3.70.0-beta.8.2"></script>
+<script src="phase-labels.js?v=3.70.0-beta.8.2"></script>
+<script type="module" src="page.js?v=3.70.0-beta.8.2"></script>
 </body>
 </html>

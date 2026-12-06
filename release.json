@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "application": "allmiibo-dateimanager",
-  "version": "3.70.0-beta.8.1",
+  "version": "3.70.0-beta.8.2",
   "webBuildIdentity": {
     "schemaVersion": 1,
     "scope": "compiled-web-production-inputs",
     "status": "compiled",
-    "sourceId": "8840ecdb5731cc78015099fdadce128cb0410faa375ab956430f27d567abb11b",
-    "applicationVersion": "3.70.0-beta.8.1",
-    "inputFiles": 1026,
+    "sourceId": "5b706c1510f857e5f4d80541a4e0f9b4bca80c4012c7a95c7ccc2b6c2969eec1",
+    "applicationVersion": "3.70.0-beta.8.2",
+    "inputFiles": 1030,
     "basePath": "/pixl.js/",
     "mode": "production",
     "buildLabel": "Color Studio · Öffentliche Beta"
@@ -18,7 +18,7 @@
   "sourceDistribution": "public-beta",
   "sourceBaseTag": "web3.70.0-beta.8",
   "channel": "prerelease",
-  "packageManifestSha256": "46f16b1ed38d94c3350729aad00a6782d2bf88cb5bcdb05d73fb8f90ccd2d73c",
+  "packageManifestSha256": "e9a15fec59f7648524f6fabf153ef1a76cd239794f2d6966f0d30deaa8d5855b",
   "firmware": {
     "id": "de4.6-lcd-app",
     "version": "2.22.0-DE4.6-t2",
@@ -227,6 +227,26 @@
       "sourceTag": "de4.2"
     }
   ],
+  "testOledFirmware": {
+    "firmwareVersion": "2.22.0-DE4.6-OLEDt7",
+    "applicationCounter": 87,
+    "board": "OLED",
+    "chipPart": 337970,
+    "applicationBytes": 350988,
+    "applicationBinSha256": "863c9d4c228e7bccfe7e80f8e76f882052af36716269dad5037050eb9a3e15ad",
+    "sourceId": "31fb3656b416c2c76931385cc657e03dbb7e94bfdd65b62e13fdfffdf96f7d55",
+    "artifactStatus": "experimental-signed-application",
+    "hardwareAcceptance": "pending",
+    "softwareQualification": "passed",
+    "productionInputFiles": 738,
+    "otaBytes": 255229,
+    "otaSha256": "f061cda9080d056b17458719e872212a2879c292d38c0754ea20be9ac1029d48",
+    "releaseTag": "de4.6-oled-t7",
+    "id": "de4.6-oled-t7-app",
+    "path": "firmware/Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip",
+    "applicationOnly": true,
+    "downloadAvailable": true
+  },
   "testLcdFirmware": {
     "id": "de4.6-t3-lcd-app-test",
     "version": "2.22.0-DE4.6-t3",
