@@ -1,0 +1,13 @@
+OLED Test 7 · App87 · 2.22.0-DE4.6-OLEDt7
+
+This public test build is for the three-button Allmiibo/Pixl.js with a 128 × 64 SH1106 OLED, nRF52832, a compatible OLED DFU bootloader and S112 7.2.0 already installed (FWID 0x0103). It updates the application. ST7567 LCD devices have their own packages. Physical OLED acceptance of App87 was pending at publication.
+
+1. Back up your files and settings. App87 uses existing SPIFFS or native LittleFS volumes without a storage conversion.
+2. Download Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip and select that ZIP in your DFU app without extracting it. GitHub's automatically generated source archives are not DFU packages.
+3. Disconnect the file manager, enter Firmware Update in the OLED Settings menu, then select your device in update mode in the Nordic DFU app. Wait for update confirmation and restart.
+4. Check for 2.22.0-DE4.6-OLEDt7 / App87 on the version screen. Try the three physical buttons, Back, brightness and 180° rotation. Open a known file. To test a screenshot, enable remote control on the device and use the file manager. Please report your board, previous version and what you observed.
+
+ZIP size 255,229 bytes. ZIP SHA-256
+f061cda9080d056b17458719e872212a2879c292d38c0754ea20be9ac1029d48
+
+Two independent builds produced the same 350,988-byte application. The signature and reading the complete package with Nordic's Android DFU library were verified.
