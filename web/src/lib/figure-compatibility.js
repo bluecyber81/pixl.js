@@ -2,7 +2,7 @@ import { figureId } from './figure-info.js'
 import { LCD_Z21_COUNTERS, requiresBoundStorageIdentity } from './hardware-profile.js'
 
 // Only LCD builds with reviewed figure generation and loading code qualify here.
-const figureSourceCounters = new Set([705, 706, 707, 708, 717, 718, 719, 720, 721])
+const figureSourceCounters = new Set([705, 706, 707, 708, 717, 718, 719, 720, 721, 722])
 export function hasFigureReference(version) {
   return requiresBoundStorageIdentity(version) && figureSourceCounters.has(LCD_Z21_COUNTERS[version])
 }

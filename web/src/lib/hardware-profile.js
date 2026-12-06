@@ -2,6 +2,7 @@ import { oledApp88 } from '../../public/dfu/oled-app88-reference.mjs';
 import { oledApp87 } from '../../public/dfu/oled-app87-reference.mjs';
 import { connectedLcd720 } from '../../public/dfu/connected-lcd720.mjs';
 import { connectedLcd721 } from '../../public/dfu/connected-lcd721.mjs';
+import { connectedLcd722 } from '../../public/dfu/connected-lcd722.mjs';
 import { connectedLcd719 as lcdTest719 } from '../../public/dfu/connected-lcd719.mjs';
 import { connectedLcd718 as lcdTest718 } from '../../public/dfu/connected-lcd718.mjs';
 import { UPDATE_TARGET } from './update-target.js';
@@ -97,6 +98,7 @@ export const LCD_Z21_COUNTERS = Object.freeze({
   [lcdTest718.firmwareVersion]: lcdTest718.applicationCounter,
   [connectedLcd720.firmwareVersion]: connectedLcd720.applicationCounter,
   [connectedLcd721.firmwareVersion]: connectedLcd721.applicationCounter,
+  [connectedLcd722.firmwareVersion]: connectedLcd722.applicationCounter,
   [lcdTest719.firmwareVersion]: lcdTest719.applicationCounter,
   [lcdApp717.firmwareVersion]: lcdApp717.applicationCounter,
   [lcdTest716.firmwareVersion]: lcdTest716.applicationCounter,
@@ -132,6 +134,7 @@ const boundStorageProfiles = new Map([
   [lcdTest718.firmwareVersion, {reference:lcdTest718, target:{layout:{...APP717_MIGRATION_CAPACITY_TARGET.layout, engineSha256:lcdTest718.engineSha256}}}],
   [connectedLcd720.firmwareVersion, {reference:connectedLcd720, target:{layout:{...APP717_MIGRATION_CAPACITY_TARGET.layout, engineSha256:connectedLcd720.engineSha256}}}],
   [connectedLcd721.firmwareVersion, {reference:connectedLcd721, target:{layout:{...APP717_MIGRATION_CAPACITY_TARGET.layout, engineSha256:connectedLcd721.engineSha256}}}],
+  [connectedLcd722.firmwareVersion, {reference:connectedLcd722, target:{layout:{...APP717_MIGRATION_CAPACITY_TARGET.layout, engineSha256:connectedLcd722.engineSha256}}}],
   [lcdTest719.firmwareVersion, {reference:lcdTest719, target:{layout:{...APP717_MIGRATION_CAPACITY_TARGET.layout, engineSha256:lcdTest719.engineSha256}}}],
   [lcdApp717.firmwareVersion, {reference:lcdApp717, target:APP717_MIGRATION_CAPACITY_TARGET}],
   [lcdTest716.firmwareVersion, {reference:lcdTest716, target:APP716_MIGRATION_CAPACITY_TARGET}],

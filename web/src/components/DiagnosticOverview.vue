@@ -236,6 +236,10 @@ const power = data => {
     [pick('LiPo-Modus / Ladeanzeige', 'LiPo mode / charge indication'), `${data.sampleCollected ? yesNo(data.lipoMode) : t.value.absent} / ${data.voltageValid && data.lipoMode ? yesNo(data.chargingActive) : t.value.absent}`],
     [pick('Herkunft der Einstellungen', 'Settings origin'),presentation.settingsLabel],
     ...(data.sampling ? [[presentation.rawVoltageLabel, formatBatteryVoltage(data.sampling.rawMillivolts, props.locale) ?? t.value.absent],
+      ...(data.schemaVersion === 4 ? [
+        [pick('ADC-Rohcode (10 Bit)', 'Raw ADC code (10-bit)'), data.sampling.adcCounts ?? t.value.absent],
+        [pick('ADC-Eingang, nominal', 'Nominal ADC input'), formatBatteryVoltage(data.sampling.adcInputMillivolts, props.locale) ?? t.value.absent],
+      ] : []),
       [pick('ADC-Messversuche seit Start', 'ADC attempts since boot'), number(data.sampling.attempts)],
       [pick('Im Leerlauf ausgelassen', 'Idle samples skipped'), number(data.sampling.idleSkips)],
       [pick('Anteil ausgelassener Messungen seit Start', 'Share of skipped measurements since boot'), formatSamplingSkipPercent(data, props.locale) ?? t.value.absent],

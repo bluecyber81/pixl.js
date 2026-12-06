@@ -810,6 +810,7 @@ import releases from "./data/firmware-releases.json"
 import { lcdPreviewPackages } from "../public/dfu/lcd-private-reference.mjs"
 import { lcdApp720Package } from "../public/dfu/connected-lcd720.mjs"
 import { lcdApp721Package } from "../public/dfu/connected-lcd721.mjs"
+import { lcdApp722Package } from "../public/dfu/connected-lcd722.mjs"
 
 
 
@@ -1356,8 +1357,8 @@ export default {
       if (!this.connected || this.connecting || this.disconnecting || this.busy || this.upload_diag_visible ||
           this.diagnosticsBusy || this.diagnosticsDialog || this.syncDialog || this.zipDialog || this.meta_diag_visible ||
           this.remoteActive || this.streamActive) throw Object.assign(new Error('File connection is busy.'),{code:'CENSUS_BUSY'});
-      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2','2.22.0-DE4.6-t3','2.22.0-DE4.6-t4'].includes(this.firmwareVersion))
-        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716, App717, App718, App719, App720 or App721.'),{code:'IDENTITY'});
+      if (!['2.22.0-DE4.4-t11','2.22.0-DE4.4-t12','2.22.0-DE4.4-t13','2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2','2.22.0-DE4.6-t3','2.22.0-DE4.6-t4','2.22.0-DE4.6-t5'].includes(this.firmwareVersion))
+        throw Object.assign(new Error('This capture requires LCD App705, App706, App707, App708, App709, App710, App711, App712, App713, App714, App715, App716, App717, App718, App719, App720, App721 or App722.'),{code:'IDENTITY'});
       const transport=proto.get_transport_diagnostics();
       if (transport.connectionState!=='connected' || transport.activeCommand!==null || transport.queuedCommands!==0 ||
           transport.fileTransferActive!==false || transport.queuedFileTransfers!==0)
@@ -2333,7 +2334,7 @@ export default {
       }
       finally {if(generation===this.sessionGeneration)this.infoLoading=false;}
     },
-    async prepare_dfu_update(entry = lcdApp721Package) {
+    async prepare_dfu_update(entry = lcdApp722Package) {
       if (!this.connected || this.busy || this.diagnosticsBusy || this.upload_diag_visible) return;
       const generation = this.sessionGeneration;
       await this.refresh_boot_info();
@@ -2347,7 +2348,7 @@ export default {
           : 'The display and current boot details for this firmware could not be confirmed. Reconnect the matching device in Bluetooth file transfer.' });
         return;
       }
-      if ([lcdApp721Package.id, lcdApp720Package.id].includes(entry.id)) {
+      if ([lcdApp722Package.id, lcdApp721Package.id, lcdApp720Package.id].includes(entry.id)) {
         const session = { connected: true, firmwareVersion: this.firmwareVersion };
         if (!currentLcdDownloads(entry, session, this.bootInfo).app) {
           this.$message({ type: 'warning', message: de

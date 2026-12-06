@@ -16,6 +16,21 @@
       "migrationRequired": false
     },
     {
+      "id": "de4.6-t5-lcd-app-test",
+      "version": "2.22.0-DE4.6-t5",
+      "counter": 722,
+      "file": "Allmiibo_LCD_DE4_6_t5_App722_NUR_APP_TEST.zip",
+      "bytes": 262833,
+      "sha256": "c7a5633b88277f3de631dd3adfc4dd660216a7e9827e6edcb9e388f6128c514c",
+      "board": "LCD",
+      "storage": "PFS1",
+      "bootloader": "Z21",
+      "softDevice": "S112 7.3.0",
+      "applicationOnly": true,
+      "migrationRequired": false,
+      "channel": "prerelease"
+    },
+    {
       "id": "de4.6-t4-lcd-app-test",
       "version": "2.22.0-DE4.6-t4",
       "counter": 721,
