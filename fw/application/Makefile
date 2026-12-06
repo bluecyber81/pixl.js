@@ -654,7 +654,9 @@ LIB_FILES += \
 ifneq ($(RELEASE), 1)
 OPT = -O2 -g3
 else
-OPT = -Os -ffunction-sections -fdata-sections
+# s140 leaves ~42 kB less flash than s112; keep unwind tables out, use -Oz and
+# rely on the log-off + -flto CFLAGS below so default-flags builds (CI) fit.
+OPT = -Oz -ffunction-sections -fdata-sections -fno-unwind-tables -fno-asynchronous-unwind-tables
 endif
 # Uncomment the line below to enable link time optimization
 # OPT += -flto
@@ -730,7 +732,11 @@ LDFLAGS += -mfloat-abi=hard -mfpu=fpv4-sp-d16
 LDFLAGS += -Wl,--gc-sections
 # use newlib in nano version
 LDFLAGS += --specs=nano.specs
+# float printf is only reachable from NRF_LOG backends, which are compiled out
+# in release builds; pulling it in costs ~10 kB of the s140 flash window.
+ifneq ($(RELEASE), 1)
 LDFLAGS += -u _printf_float
+endif
 
 pixljs: CFLAGS += -D__HEAP_SIZE=512
 pixljs: CFLAGS += -D__STACK_SIZE=8192

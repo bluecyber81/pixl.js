@@ -12,8 +12,6 @@ jobs:
   build:
     strategy:
       matrix:
-        board: ["LCD", "OLED"]
-        lite: [false]
         include:
           - board: LCD
             lite: true
@@ -149,8 +147,8 @@ jobs:
           - Since 2.27.13 the firmware runs the s140 SoftDevice. OTA zips built by this workflow require s140 on the device. To move an older s112 device over BLE, use the `pixljs_ota_sd_bl_*.zip` migration package from the same archive (best effort; build it yourself with `make -C fw/application ota_sd_bl` if absent), or flash `pixljs_all.hex` over SWD.
 
           ## Files
-          - `${{ github.ref_name }}_LCD.zip`, `${{ github.ref_name }}_OLED.zip` — full builds
           - `${{ github.ref_name }}_LCD_Lite_EN.zip`, `${{ github.ref_name }}_LCD_Lite_CN.zip`, `${{ github.ref_name }}_OLED_Lite_EN.zip`, `${{ github.ref_name }}_OLED_Lite_CN.zip` — Lite builds
+          - Since 2.27.13 the firmware runs the s140 SoftDevice, which leaves ~42 kB less flash. The full (LITE=0) app set no longer fits and releases ship the Lite set only (the LegLamiibo, video player and game apps are excluded); `LITE=1` is the make default.
 
           ## ChameleonUltra app
           - New app to control a ChameleonUltra over BLE: read an HF or LF card through the CU reader into Pixl storage or a CU slot, push a 540 byte `.bin` to a CU slot, change the CU animation style and sleep timeout. The Amiibo database detail menu has a "Push to CU" entry.
