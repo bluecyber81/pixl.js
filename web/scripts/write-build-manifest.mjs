@@ -1,4 +1,4 @@
-import { oledApp87 } from '../public/dfu/oled-app87-reference.mjs';
+import { oledApp88 } from '../public/dfu/oled-app88-reference.mjs';
 import {connectedLcd720, lcdApp720Package} from '../public/dfu/connected-lcd720.mjs';
 import {connectedLcd719, lcdApp719Package as lcdReleasePackage} from '../public/dfu/connected-lcd719.mjs';
 import {lcdTest716, lcdTest716Package} from '../public/dfu/lcd-app716-reference.mjs';
@@ -20,7 +20,7 @@ import {lcdTest679, lcdTest679Package} from '../public/dfu/lcd-app679-reference.
 import {lcdFinal680, lcdFinal680Package} from '../public/dfu/lcd-app680-reference.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
-const targets = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.3/mobile/app/'], root:['dist','/'], main:['dist-main','/pixl.js/'], pages:['dist-beta-pages','/pixl.js/test/app716/'], 'test-app670':['dist-test-app670','/pixl.js/test/app670/'], mobile:['dist-mobile','/pixl.js/test/app708-mobile/app/'], 'mobile-local':['dist-mobile-local','/pixl.js/test/mobile-local/app/']};
+const targets = {'public-mobile': ['dist-public-mobile', '/pixl.js/downloads/web3.70.0-beta.8.4/mobile/app/'], root:['dist','/'], main:['dist-main','/pixl.js/'], pages:['dist-beta-pages','/pixl.js/test/app716/'], 'test-app670':['dist-test-app670','/pixl.js/test/app670/'], mobile:['dist-mobile','/pixl.js/test/app708-mobile/app/'], 'mobile-local':['dist-mobile-local','/pixl.js/test/mobile-local/app/']};
 const mode = process.argv[2];
 if (!Object.hasOwn(targets, mode) || process.argv.length !== 3) throw new Error('Expected root, pages, test-app670, mobile or mobile-local');
 const [folder, base] = targets[mode], output = path.join(web, folder);
@@ -85,11 +85,11 @@ manifest.optionalLcdFirmware = [[lcdApp720Package,connectedLcd720],[lcdApp717Pac
             sourceId:reference.sourceId, engineSha256:reference.engineSha256, simulatorSha256:reference.wasmSha256,
             deviceAcceptance:reference.hardwareAcceptance} : {})};
 });
-const oledFile = 'firmware/Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip';
+const oledFile = 'firmware/Allmiibo_OLED_DE4_6_Test8_App88_NUR_APP_TEST.zip';
 const oledBytes = fs.readFileSync(path.join(output, oledFile));
-if (oledBytes.length !== oledApp87.otaBytes || digest(oledBytes) !== oledApp87.otaSha256)
-  throw new Error('OLED App87 application package differs from the signed reference');
-manifest.testOledFirmware = { ...oledApp87, id:'de4.6-oled-t7-app', path:oledFile, applicationOnly:true, downloadAvailable:true };
+if (oledBytes.length !== oledApp88.otaBytes || digest(oledBytes) !== oledApp88.otaSha256)
+  throw new Error('OLED App88 application package differs from the signed reference');
+manifest.testOledFirmware = { ...oledApp88, id:'de4.6-oled-t8-app', path:oledFile, applicationOnly:true, downloadAvailable:true };
 manifest.testLcdFirmware = {
   ...manifest.optionalLcdFirmware.find(pkg => pkg.id === lcdApp720Package.id),
   applicationOnly: true, downloadAvailable: true, sourceId: connectedLcd720.sourceId,

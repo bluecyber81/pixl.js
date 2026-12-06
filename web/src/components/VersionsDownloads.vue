@@ -9,12 +9,13 @@
       <a href="https://bluecyber81.github.io/pixl.js/">{{ de ? 'Android · im Browser öffnen' : 'Android · open in browser' }}</a><br>
       {{ publicBuild ? (de ? 'Auf der öffentlichen Hauptseite kannst du die Webversion nach dem ersten Online-Aufruf offline bereitstellen. Die Windows-Portable-Ausgabe startet über ihren lokalen Starter.' : 'On the public home page you can save the web version for offline use after the first online visit. The Windows portable edition runs through its local launcher.') : (de ? 'Der Link öffnet die öffentliche Website. Private Handy-Starter werden separat bereitgestellt.' : 'This link opens the public website. Private phone launchers are distributed separately.') }}</p>
     <article>
-      <strong>{{ de ? 'OLED-Testversion' : 'OLED test release' }} · App87 / Test 7</strong>
+      <strong>{{ de ? 'OLED-Testversion' : 'OLED test release' }} · App88 / Test 8</strong>
       <p>SH1106 · S112 7.2.0 · SPIFFS / LittleFS</p>
-      <p><a :href="deploymentPath('firmware/Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip')" download>{{ de ? 'App87 herunterladen (ZIP)' : 'Download App87 (ZIP)' }}</a> ·
+      <p><a :href="deploymentPath('firmware/Allmiibo_OLED_DE4_6_Test8_App88_NUR_APP_TEST.zip')" download>{{ de ? 'App88 herunterladen (ZIP)' : 'Download App88 (ZIP)' }}</a> ·
         <a :href="guidePage + '#oled'">{{ de ? 'Anleitung und Geräteprüfung' : 'Guide and device checks' }}</a> ·
+        <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-oled-t7">{{ de ? 'Archiv · App87' : 'Archive · App87' }}</a> ·
         <a v-if="oledUpdate" :href="oledUpdate">{{ de ? 'Im OLED-Updater ansehen' : 'View in OLED updater' }}</a></p>
-      <details><summary>SHA-256</summary><code>{{ oledApp87.otaSha256 }}</code> <button type="button" @click="copyDigest(oledApp87.otaSha256)">{{ de ? 'Prüfsumme kopieren' : 'Copy checksum' }}</button></details>
+      <details><summary>SHA-256</summary><code>{{ oledApp88.otaSha256 }}</code> <button type="button" @click="copyDigest(oledApp88.otaSha256)">{{ de ? 'Prüfsumme kopieren' : 'Copy checksum' }}</button></details>
     </article>
     <FinalLcdRelease :de="de" />
     <TestLcdRelease :de="de" :connected="connected" :busy="busy" @prepare="$emit('prepare-app720')" />
@@ -37,7 +38,7 @@
   </section>
 </template>
 <script setup>
-import { oledApp87 } from '../../public/dfu/oled-app87-reference.mjs';
+import { oledApp88 } from '../../public/dfu/oled-app88-reference.mjs';
 import TestLcdRelease from './TestLcdRelease.vue';
 import FinalLcdRelease from './FinalLcdRelease.vue';
 import PublicOffline from "./PublicOffline.vue";
@@ -59,8 +60,8 @@ const oledUpdate = computed(() => {
   if (props.connected && (firmwareBoard(props.version) !== 'OLED' ||
       !(hasOledSystemDiagnostics(props.version) || lacksOledSystemDiagnostics(props.version)) ||
       oledUpdateMismatch(props.version, props.boot))) return null;
-  return deploymentPath('dfu/web.html') + '?package=de4.6-oled-t7-app' +
-    dfuReference(props.connected ? props.boot : null, Date.now(), oledApp87.firmwareVersion);
+  return deploymentPath('dfu/web.html') + '?package=de4.6-oled-t8-app' +
+    dfuReference(props.connected ? props.boot : null, Date.now(), oledApp88.firmwareVersion);
 });
 const systemGuide = computed(() => guidePage.value + '#android-app719');
 const migrationGuide = computed(() => guidePage.value + '#littlefs');

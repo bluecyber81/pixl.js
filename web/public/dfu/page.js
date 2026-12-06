@@ -1,3 +1,5 @@
+import {oledApp88} from './oled-app88-reference.mjs';
+import {oledApp87} from './oled-app87-reference.mjs';
 import {connectedLcd720, lcdApp720Package} from './connected-lcd720.mjs';
 import {connectedLcd719, lcdApp719Package} from './connected-lcd719.mjs';
 import {connectedLcd718} from './connected-lcd718.mjs';
@@ -23,7 +25,7 @@ import { lcdTest685Package } from './lcd-app685-reference.mjs';
 import { lcdTest684Package } from './lcd-app684-reference.mjs';
 import { lcdTest679, lcdTest679Package } from './lcd-app679-reference.mjs';
 import { createScreenAwake } from './screen-awake.mjs';
-import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.70.0-beta.8.3';
+import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.70.0-beta.8.4';
 import { bluetoothAccessIssue } from './bluetooth-access.mjs';
 import { lcdPreviews, lcdPreviewPackages } from './lcd-private-reference.mjs?v=3.70.0-beta.8.1';
 import { lcdRelease } from './lcd-release-reference.mjs?v=3.70.0-beta.8.1';
@@ -149,10 +151,12 @@ function showSource(board, selectedVersion) {
     const oled = board === 'OLED';
     const sourceLink = document.getElementById('profile-source');
     sourceLink.hidden = !selectedVersion;
-    if (oled && selectedVersion === '2.22.0-DE4.6-OLEDt7') {
+    const oledRelease = oled && [oledApp88, oledApp87].find(item => item.firmwareVersion === selectedVersion);
+    if (oledRelease) {
         sourceLink.removeAttribute('aria-disabled');
-        sourceLink.href = 'https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-oled-t7';
-        setText(sourceLink, 'OLED App87 · Testpaket und Anleitung', 'OLED App87 · test package and guide');
+        sourceLink.href = 'https://github.com/bluecyber81/pixl.js/releases/tag/' + oledRelease.releaseTag;
+        setText(sourceLink, 'OLED App' + oledRelease.applicationCounter + ' · Testpaket und Anleitung',
+            'OLED App' + oledRelease.applicationCounter + ' · test package and guide');
         return;
     }
     if (oled && selectedVersion !== '2.22.0-DE3.87-OLEDt6') {
@@ -437,9 +441,9 @@ function profileInfo() {
         oled ? 'OLED-Firmware übertragen' : 'LCD-Firmware übertragen',
         oled ? 'Update OLED firmware' : 'Update LCD firmware');
     setText(document.getElementById('profile-description'),
-        oled ? 'OLED SH1106 · S112 7.2.0 · vorhandenes SPIFFS oder natives LittleFS. App87 ist eine Testversion. Die Prüfung am OLED steht aus.'
+        oled ? 'OLED SH1106 · S112 7.2.0 · vorhandenes SPIFFS oder natives LittleFS. App88 ist eine Testversion. Die Prüfung am OLED steht aus.'
             : 'LCD · PFS1 · S112 7.3.0. Wähle eine App für deinen Bootloader.',
-        oled ? 'OLED SH1106 · S112 7.2.0 · existing SPIFFS or native LittleFS. App87 is a test release. Physical OLED acceptance is pending.'
+        oled ? 'OLED SH1106 · S112 7.2.0 · existing SPIFFS or native LittleFS. App88 is a test release. Physical OLED acceptance is pending.'
             : 'LCD · PFS1 · S112 7.3.0. Choose an application for your bootloader.');
     setText(bundledInfo,
         oled ? 'Veröffentlichte OLED-App für SH1106 und S112 7.2.0 wählen.' : defaultBundledInfo,
@@ -459,7 +463,7 @@ function populateCatalog(id) {
         const option = document.createElement('option');
         option.value = entry.id;
         const size = (entry.bytes / 1024).toFixed(1) + ' KiB';
-        const label = entry.board === 'OLED' ? (entry.counter === 87 ? 'Test 7 / App87' : 'Archiv / Archive · App' + entry.counter) + ' · ' : '';
+        const label = entry.board === 'OLED' ? (entry.counter === 88 ? 'Test 8 / App88' : 'Archiv / Archive · App' + entry.counter) + ' · ' : '';
         const preview = entry.channel === 'prerelease';
         setText(option, `${label}${entry.version} · ${preview ? 'Testversion' : entry === current ? 'Stabile Ausgabe' : 'Frühere stabile Ausgabe'} · ${entry.bootloader} · ${size}`,
             `${label}${entry.version} · ${preview ? 'test release' : entry === current ? 'stable release' : 'earlier stable release'} · ${entry.bootloader} · ${size}`);
@@ -468,7 +472,7 @@ function populateCatalog(id) {
     const installed = recentBootReference();
     const recommended = installed?.app > lcdApp719Package.counter
         ? entries.find(entry => entry.counter === installed.app)?.id : lcdApp719Package.id;
-    const selectedId = id === undefined ? (boardSelect.value === 'OLED' ? 'de4.6-oled-t7-app' : recommended) : id;
+    const selectedId = id === undefined ? (boardSelect.value === 'OLED' ? 'de4.6-oled-t8-app' : recommended) : id;
     const selected = entries.find(entry => entry.id === selectedId);
     const manualPreset = manualPresets.find(entry => entry.id === id);
     if (!selected && manualPreset && boardSelect.value === 'LCD' && privateTestPackages.some(entry => entry.counter === manualPreset.counter)) {

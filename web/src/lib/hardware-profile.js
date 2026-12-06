@@ -1,3 +1,4 @@
+import { oledApp88 } from '../../public/dfu/oled-app88-reference.mjs';
 import { oledApp87 } from '../../public/dfu/oled-app87-reference.mjs';
 import { connectedLcd720 } from '../../public/dfu/connected-lcd720.mjs';
 import { connectedLcd719 as lcdTest719 } from '../../public/dfu/connected-lcd719.mjs';
@@ -174,15 +175,17 @@ export function supportsFolderPublication(version, engine, confirmedPrivateDevic
 export const OLED_PARITY_VERSION = '2.22.0-DE3.84-OLEDt4';
 export const OLED_TEST5_VERSION = '2.22.0-DE3.85-OLEDt5';
 export const OLED_TEST6_VERSION = '2.22.0-DE3.87-OLEDt6';
+export const OLED_TEST8_VERSION = oledApp88.firmwareVersion;
 export const OLED_TEST7_VERSION = oledApp87.firmwareVersion;
 export function hasOledSystemDiagnostics(version) {
-  return version === '2.22.0-DE3.81-OLEDt3' || version === OLED_PARITY_VERSION || version === OLED_TEST5_VERSION || version === OLED_TEST6_VERSION || version === OLED_TEST7_VERSION;
+  return version === '2.22.0-DE3.81-OLEDt3' || version === OLED_PARITY_VERSION || version === OLED_TEST5_VERSION || version === OLED_TEST6_VERSION || version === OLED_TEST7_VERSION || version === OLED_TEST8_VERSION;
 }
 export function oledUpdateMismatch(version, boot) {
   return Boolean(boot && (boot.addressConflict ||
   (boot.softDeviceValid && (boot.softDeviceFwid !== 0x0103 || boot.softDeviceVariant !== 112 || boot.softDeviceVersion !== 7002000)) ||
   (boot.geometryValid && boot.chipPart !== 0x52832) ||
-  (boot.settingsCrcValid && (boot.applicationCounter > 87 ||
+  (boot.settingsCrcValid && (boot.applicationCounter > 88 ||
+    (version === OLED_TEST8_VERSION && boot.applicationCounter !== 88) ||
     (version === '2.22.0-DE4.6-OLEDt7' && boot.applicationCounter !== 87) ||
     (version === '2.22.0-DE3.87-OLEDt6' && boot.applicationCounter !== 86) ||
     (version === '2.22.0-DE3.85-OLEDt5' && boot.applicationCounter !== 85)))));

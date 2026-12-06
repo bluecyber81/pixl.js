@@ -1,10 +1,10 @@
-import { LCD_Z21_COUNTERS, OLED_PARITY_VERSION, OLED_TEST5_VERSION, OLED_TEST6_VERSION, OLED_TEST7_VERSION } from './hardware-profile.js';
+import { LCD_Z21_COUNTERS, OLED_PARITY_VERSION, OLED_TEST5_VERSION, OLED_TEST6_VERSION, OLED_TEST7_VERSION, OLED_TEST8_VERSION } from './hardware-profile.js';
 
 // PXBI is a firmware declaration; it does not hash the running application.
 export const LCD_BUILD_DIAGNOSTICS_VERSION = '2.22.0-DE3.89';
 export function buildDiagnosticBoard(version) {
   if (LCD_Z21_COUNTERS[version] >= 657) return 'LCD';
-  if (version === OLED_PARITY_VERSION || version === OLED_TEST5_VERSION || version === OLED_TEST6_VERSION || version === OLED_TEST7_VERSION) return 'OLED';
+  if (version === OLED_PARITY_VERSION || version === OLED_TEST5_VERSION || version === OLED_TEST6_VERSION || version === OLED_TEST7_VERSION || version === OLED_TEST8_VERSION) return 'OLED';
   return null;
 }
 const kinds = ['none', 'nordic-sdk', 'hardfault', 'libc-exit'];

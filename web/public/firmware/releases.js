@@ -336,6 +336,21 @@ globalThis.AllmiiboFirmwareReleases = {
       "channel": "prerelease"
     },
     {
+      "id": "de4.6-oled-t8-app",
+      "version": "2.22.0-DE4.6-OLEDt8",
+      "counter": 88,
+      "file": "Allmiibo_OLED_DE4_6_Test8_App88_NUR_APP_TEST.zip",
+      "bytes": 255446,
+      "sha256": "0b729415f9c841614dbed14562c20d06dc5f37220527edfd57a3c17411878b9a",
+      "board": "OLED",
+      "storage": "SPIFFS/LittleFS",
+      "bootloader": "OLED Secure DFU",
+      "softDevice": "S112 7.2.0",
+      "applicationOnly": true,
+      "migrationRequired": false,
+      "channel": "prerelease"
+    },
+    {
       "id": "de4.6-oled-t7-app",
       "version": "2.22.0-DE4.6-OLEDt7",
       "counter": 87,

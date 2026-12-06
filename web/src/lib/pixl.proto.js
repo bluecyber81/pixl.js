@@ -637,7 +637,7 @@ export function get_lcd_build_diagnostics(firmwareVersion) {
     const board = buildDiagnosticBoard(firmwareVersion);
     if (!board) return Promise.resolve(null);
     const generation = transport_generation;
-    const extended=['2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2','2.22.0-DE4.6-t3', '2.22.0-DE4.6-OLEDt7'].includes(firmwareVersion);
+    const extended=['2.22.0-DE4.4-t14','2.22.0-DE4.4-t15','2.22.0-DE4.4-t16','2.22.0-DE4.4-t17','2.22.0-DE4.4-t18','2.22.0-DE4.4-t19','2.22.0-DE4.4-t20','2.22.0-DE4.4-t21','2.22.0-DE4.4-t22','2.22.0-DE4.5','2.22.0-DE4.6-t1','2.22.0-DE4.6-t2','2.22.0-DE4.6-t3', '2.22.0-DE4.6-OLEDt7', '2.22.0-DE4.6-OLEDt8'].includes(firmwareVersion);
     return op_queue_push(0x0c, b => {if(extended)b.writeUint8(1);}, b => {
         const report=parseBuildDiagnostics(b.readBytes(b.remaining()).toArrayBuffer(), board);
         if(report.schemaVersion!==(extended?2:1))throw Object.assign(Error('Unexpected PXBI version'),{code:'RESPONSE_INVALID'});

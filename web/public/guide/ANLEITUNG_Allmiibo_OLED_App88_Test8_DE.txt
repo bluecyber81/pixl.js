@@ -1,0 +1,12 @@
+Allmiibo OLED Test 8 · App88 · 2.22.0-DE4.6-OLEDt8
+
+Für dreitastige Allmiibo/Pixl.js mit SH1106-OLED (128 × 64), nRF52832, kompatiblem OLED-Secure-DFU-Bootloader und bereits installiertem S112 7.2.0 (FWID 0x0103). Dieses Paket aktualisiert die Anwendung. Sie verwendet vorhandene SPIFFS- oder native LittleFS-Datenträger. Die Geräteabnahme von App88 auf einem echten OLED steht bei Veröffentlichung noch aus.
+
+1. Sichere deine Dateien und Einstellungen. Prüfe Modell, Funksoftware und vorhandenen Bootloader. Falls du die Funksoftware über den Dateimanager ausliest, muss die FWID 0x0103 sein. Der Bluetooth-Name allein verrät die Displayvariante nicht.
+2. Lade Allmiibo_OLED_DE4_6_Test8_App88_NUR_APP_TEST.zip aus den Release-Downloads aufs Handy. Wähle genau diese Datei ungeöffnet in der Nordic-App „nRF Device Firmware Update“. Die von GitHub automatisch erzeugten Quellarchive dienen zum Herunterladen des Auslieferungsbaums.
+3. Trenne die Dateimanager-Verbindung. Öffne am OLED unter Einstellungen das Firmware-Update und wähle in der DFU-App dein Gerät im Update-Modus. Lass die App die Übertragung bestätigen und das Gerät neu starten.
+4. Prüfe die Versionsanzeige auf 2.22.0-DE4.6-OLEDt8. Öffne eine vorhandene Figur und vergleiche die Einstellungen mit deiner Sicherung. Probiere einen langen Listennamen und Tiny Invaders aus. Gib die Fernsteuerung am Gerät frei und nimm im Dateimanager ein Displayfoto auf. Falls der Start der Fernsteuerung fehlschlägt, zeigt der Gerätetest die Phase und den Fehlercode. Für eine Rückmeldung helfen Gerätemodell, Vorversion und beobachtetes Ergebnis.
+
+ZIP-Größe 255.446 Byte
+SHA-256 der ZIP
+0b729415f9c841614dbed14562c20d06dc5f37220527edfd57a3c17411878b9a

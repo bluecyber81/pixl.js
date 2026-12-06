@@ -1,3 +1,4 @@
+import { oledApp88 } from '../../public/dfu/oled-app88-reference.mjs';
 import { oledApp87 } from '../../public/dfu/oled-app87-reference.mjs';
 import { connectedLcd720 } from '../../public/dfu/connected-lcd720.mjs';
 import { connectedLcd719 as lcdTest719 } from '../../public/dfu/connected-lcd719.mjs';
@@ -249,7 +250,7 @@ const app662 = Object.freeze({
   "releaseTag": "de3.89"
 });
 
-const references = [connectedLcd720, lcdTest719, lcdSigned718, lcdApp717, lcdTest716, lcdTest715, lcdTest714, lcdTest713, lcdTest712, lcdTest711, lcdTest710, lcdTest709, lcdTest708, lcdTest707, lcdTest706, lcdTest705, lcdTest704, lcdTest703, lcdTest702, lcdTest701, lcdTest700, lcdTest697, lcdTest696, lcdTest695, lcdTest693, lcdTest691, lcdTest690, lcdTest689, lcdTest688, lcdTest685, lcdTest684, lcdTest683, lcdFinal680, lcdRelease, lcdTest679, lcdTest677, lcdTest676, app675, app674, app673, app672, app671, ...lcdPreviews, app662, app661, app660, app659, app658, TEST_FIRMWARE_REFERENCE, app645, app646, app647, app648, app649, app650, app652, app653, app654, app655, app656, app657, oledTest1, oledTest2, oledTest3, oledTest4, oledTest5, oledTest6, oledApp87];
+const references = [connectedLcd720, lcdTest719, lcdSigned718, lcdApp717, lcdTest716, lcdTest715, lcdTest714, lcdTest713, lcdTest712, lcdTest711, lcdTest710, lcdTest709, lcdTest708, lcdTest707, lcdTest706, lcdTest705, lcdTest704, lcdTest703, lcdTest702, lcdTest701, lcdTest700, lcdTest697, lcdTest696, lcdTest695, lcdTest693, lcdTest691, lcdTest690, lcdTest689, lcdTest688, lcdTest685, lcdTest684, lcdTest683, lcdFinal680, lcdRelease, lcdTest679, lcdTest677, lcdTest676, app675, app674, app673, app672, app671, ...lcdPreviews, app662, app661, app660, app659, app658, TEST_FIRMWARE_REFERENCE, app645, app646, app647, app648, app649, app650, app652, app653, app654, app655, app656, app657, oledTest1, oledTest2, oledTest3, oledTest4, oledTest5, oledTest6, oledApp87, oledApp88];
 const word = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
 export function diagnosticBuildIdentity({ firmwareVersion, boot, build } = {}) {
   const version = typeof firmwareVersion === 'string' && /^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]{1,48})?$/.test(firmwareVersion) ? firmwareVersion : null;
