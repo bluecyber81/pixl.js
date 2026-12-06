@@ -11,7 +11,7 @@ export const offlineFirmware = file => migrationFiles.has(file);
 export function publicAsset(file) {
   if(typeof file!=='string' || /[?#%:\\\u0000-\u001f]/.test(file) ||
     !file.split('/').every(part=>/^[A-Za-z0-9_@.+ -]+$/.test(part) && !part.startsWith('.')))return false;
-  return offlineFirmware(file) || file.startsWith('licenses/') || /^firmware\/releases\.(?:js|json)$/.test(file) ||
+  return file === 'downloads/lcd-app722/amiidb.pxc' || file === 'firmware/Allmiibo_LCD_DE4_6_t5_App722_NUR_APP_TEST.zip' || offlineFirmware(file) || file.startsWith('licenses/') || /^firmware\/releases\.(?:js|json)$/.test(file) ||
     /^(assets|guide|dfu)\/.+\.(?:js|mjs|css|html|json|wasm|svg|png|jpe?g|webp|gif|woff2?|ttf|txt|md)$/i.test(file) ||
     /^(?:index\.html|app-icon\.svg|(?:language|theme)-preference\.js|(?:release|web-build-identity|remote-[a-z0-9-]+)\.json|lfs-capacity[-.a-z0-9]*\.wasm|offline-core\.mjs)$/.test(file);
 }
