@@ -5,7 +5,7 @@
 }(typeof globalThis!=='undefined'?globalThis:this,function(DfuValidationError){
     'use strict';
     const MAX_BYTES=2*1024*1024;
-    const MAX_PACKAGES=44; // 36 bundled packages and eight retained LCD catalogue entries.
+    const MAX_PACKAGES=45; // 37 bundled packages and eight retained LCD catalogue entries.
     const keys=['id','version','counter','file','bytes','sha256','board','storage','bootloader','softDevice','applicationOnly','migrationRequired'];
     const need=(ok,de,en)=>{if(!ok)throw new DfuValidationError(de,en);};
     function validateCatalog(input){
@@ -14,24 +14,18 @@
         const packages=input.packages.map(item=>{
             const fields = item?.channel === 'prerelease' ? [...keys, 'channel'] : keys;
             need(item&&Object.keys(item).sort().join(',')===[...fields].sort().join(','),'Unvollständiger Firmware-Eintrag.', 'Incomplete firmware entry.');
-            if (item.id === 'de4.6-oled-t7-app' || item.version === '2.22.0-DE4.6-OLEDt7') {
-                const expected = {
-                    "id": "de4.6-oled-t7-app",
-                    "version": "2.22.0-DE4.6-OLEDt7",
-                    "counter": 87,
-                    "file": "Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip",
-                    "bytes": 255229,
-                    "sha256": "f061cda9080d056b17458719e872212a2879c292d38c0754ea20be9ac1029d48",
-                    "board": "OLED",
-                    "storage": "SPIFFS/LittleFS",
-                    "bootloader": "OLED Secure DFU",
-                    "softDevice": "S112 7.2.0",
-                    "applicationOnly": true,
-                    "migrationRequired": false,
-                    "channel": "prerelease"
-                };
-                need(!seen.has(item.id) && Object.entries(expected).every(([key, value]) => item[key] === value),
-                    'Unpassendes OLED-App87-Testpaket.', 'Incorrect OLED App87 test package.');
+            const oledTest = {
+                '2.22.0-DE4.6-OLEDt7': {id:'de4.6-oled-t7-app', counter:87, file:'Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip',
+                    bytes:255229, sha256:'f061cda9080d056b17458719e872212a2879c292d38c0754ea20be9ac1029d48'},
+                '2.22.0-DE4.6-OLEDt8': {id:'de4.6-oled-t8-app', counter:88, file:'Allmiibo_OLED_DE4_6_Test8_App88_NUR_APP_TEST.zip',
+                    bytes:255446, sha256:'0b729415f9c841614dbed14562c20d06dc5f37220527edfd57a3c17411878b9a'},
+            };
+            const oledProfile = Object.hasOwn(oledTest, item.version) ? oledTest[item.version] : null;
+            if (oledProfile || item.id === 'de4.6-oled-t7-app' || item.id === 'de4.6-oled-t8-app') {
+                const expected = { ...oledProfile, board:'OLED', storage:'SPIFFS/LittleFS', bootloader:'OLED Secure DFU',
+                    softDevice:'S112 7.2.0', applicationOnly:true, migrationRequired:false, channel:'prerelease' };
+                need(oledProfile && !seen.has(item.id) && Object.entries(expected).every(([key, value]) => item[key] === value),
+                    'Unpassendes OLED-Testpaket.', 'Incorrect OLED test package.');
                 seen.add(item.id);
                 return Object.freeze({...item});
             }
