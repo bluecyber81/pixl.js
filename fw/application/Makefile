@@ -761,6 +761,13 @@ ifeq ($(RELEASE),1)
 pixljs: CFLAGS += -DNRF_LOG_DEFAULT_LEVEL=2 -DNRF_LOG_BUFSIZE=512
 endif
 endif
+ifeq ($(BOARD),OLED)
+ifeq ($(RELEASE),1)
+# cylin577 reproduced the OLED RAM overflow and verified the 512-byte log on two boards.
+pixljs: CFLAGS += -DNRF_LOG_DEFAULT_LEVEL=2 -DNRF_LOG_BUFSIZE=512
+pixljs: CFLAGS += -DPIXL_OLED_SPIFFS_POOLED_BUFFERS
+endif
+endif
 pixljs: ASMFLAGS += -D__HEAP_SIZE=512
 pixljs: ASMFLAGS += -D__STACK_SIZE=8192
 

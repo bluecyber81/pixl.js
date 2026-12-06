@@ -39,8 +39,20 @@ static void reset_writer_tracking(void) {
 #endif
 }
 static u8_t spiffs_work_buf[LOG_PAGE_SIZE * 2];
+#ifdef PIXL_OLED_SPIFFS_POOLED_BUFFERS
+/* SPIFFS retains these pointers after unmount for explicit format. Reserve
+ * once per boot, after geometry validation, as in the original static layout.
+ * The application allocator is initialized before settings mount the drive. */
+static struct {
+    u8_t fds[32 * IFS_MAX_FD];
+    u8_t cache[(LOG_PAGE_SIZE + 32) * 4];
+} *spiffs_buffers;
+#define spiffs_fds (spiffs_buffers->fds)
+#define spiffs_cache_buf (spiffs_buffers->cache)
+#else
 static u8_t spiffs_fds[32 * IFS_MAX_FD];
 static u8_t spiffs_cache_buf[(LOG_PAGE_SIZE + 32) * 4];
+#endif
 
 typedef struct {
     spiffs_DIR d;
@@ -190,6 +202,12 @@ int32_t vfs_spiffs_mount() {
         return VFS_ERR_UNSUPT;
     }
 
+#ifdef PIXL_OLED_SPIFFS_POOLED_BUFFERS
+    if (!spiffs_buffers) {
+        spiffs_buffers = mui_mem_malloc(sizeof(*spiffs_buffers));
+        if (!spiffs_buffers) return VFS_ERR_NOMEM;
+    }
+#endif
     spiffs_config cfg;
     cfg.phys_size = flash_info.block_count * flash_info.block_size;
     cfg.phys_addr = 0;                            // start spiffs at start of spi flash
