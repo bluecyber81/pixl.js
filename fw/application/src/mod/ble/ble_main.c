@@ -363,6 +363,17 @@ static void ble_evt_handler(ble_evt_t const *p_ble_evt, void *p_context) {
     char device_name[35];
     uint32_t device_name_len = 35;
 
+    /* Central links belong to the ChameleonUltra client app (mod/cu); leave
+     * the peripheral-side bookkeeping (m_conn_handle, sleep timeout) alone. */
+    if (p_ble_evt->header.evt_id == BLE_GAP_EVT_CONNECTED &&
+        p_ble_evt->evt.gap_evt.params.connected.role == BLE_GAP_ROLE_CENTRAL) {
+        return;
+    }
+    if (p_ble_evt->header.evt_id == BLE_GAP_EVT_DISCONNECTED &&
+        p_ble_evt->evt.gap_evt.conn_handle != m_conn_handle) {
+        return; /* not our peripheral link (e.g. a central link of the CU client app) */
+    }
+
     switch (p_ble_evt->header.evt_id) {
     case BLE_GAP_EVT_CONNECTED:
         NRF_LOG_INFO("Connected");

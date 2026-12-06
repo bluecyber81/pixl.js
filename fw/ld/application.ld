@@ -5,10 +5,11 @@ GROUP(-lgcc -lc -lnosys)
 
 MEMORY
 {
-  FLASH (rx) : ORIGIN = 0x19000, LENGTH = 0x5B000
+  /* s140 7.2.0 occupies 0x00000000-0x00026FFF; bootloader lives at 0x77000. */
+  FLASH (rx) : ORIGIN = 0x27000, LENGTH = 0x4D000
   RAM (rwx) :  ORIGIN = 0x20003600, LENGTH = 0xCA00
-  /* Put a noinit region at RAM  */
-  NOINIT (rwx) : ORIGIN = 0x20002bd0, LENGTH = 0xA30
+  /* Put a noinit region just above the s140 RAM reservation */
+  NOINIT (rwx) : ORIGIN = 0x20002c00, LENGTH = 0xA00
 }
 
 SECTIONS

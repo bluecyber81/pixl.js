@@ -1,5 +1,6 @@
 fw/.settings
 fw/_build
+fw/_build_lcd
 fw/.idea
 
 fw/application/.idea

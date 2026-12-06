@@ -1,0 +1,8 @@
+ADD_SCENE(cu, main, MAIN)
+ADD_SCENE(cu, read_type, READ_TYPE)
+ADD_SCENE(cu, read_result, READ_RESULT)
+ADD_SCENE(cu, slot_select, SLOT_SELECT)
+ADD_SCENE(cu, file_browser, FILE_BROWSER)
+ADD_SCENE(cu, anim_list, ANIM_LIST)
+ADD_SCENE(cu, sleep_list, SLEEP_LIST)
+ADD_SCENE(cu, progress, PROGRESS)

@@ -181,20 +181,11 @@ void lcd_clear(void) {
     lcd_show_pic(0, 0, LCD_X_SIZE, LCD_Y_SIZE, (uint8_t *)m_display_content);
 }
 
-void show_char_0608(uint8_t x, uint8_t y, uint8_t chr) {
-    chr -= ' ';
-    lcd_show_pic(x, y, 6, 8, figure_6x8_str[chr]);
-}
-
 void lcd_show_char(uint8_t x, uint8_t y, uint8_t chr) {
-    chr -= ' ';
-    lcd_show_pic(x, y, 8, 16, ascii_1608[chr]);
-}
-
-void show_str_0608(uint8_t x, uint8_t y, uint8_t *data, uint8_t len) {
-    for (uint8_t i = 0; i < len; i++) {
-        show_char_0608(x + i * 6, y, *(data + i));
-    }
+    if (chr < ' ' || chr > 126) return;
+    uint8_t idx = ascii_1608_map[chr - ' '];
+    if (idx == 0xFF) return;
+    lcd_show_pic(x, y, 8, 16, ascii_1608[idx]);
 }
 
 void show_str_1608(uint8_t x, uint8_t y, uint8_t *data, uint8_t len) {
@@ -203,12 +194,13 @@ void show_str_1608(uint8_t x, uint8_t y, uint8_t *data, uint8_t len) {
     }
 }
 
-void lcd_show_font(uint8_t x, uint8_t y, uint8_t t_x, uint8_t t_y, uint8_t *font) {
-    for (uint8_t i = 0; i < ((uint8_t)(t_y + 7) / 8); i++) {
-        lcd_show_pic(x, y + i * 8, t_x, 8, &font[i * t_x]);
-    }
-}
-
-void lcd_draw_str_0608(uint8_t x, uint8_t y, char *str) { show_str_0608(x, y, (uint8_t *)str, strlen(str)); }
-
 void lcd_draw_str_1608(uint8_t x, uint8_t y, char *str) { show_str_1608(x, y, (uint8_t *)str, strlen(str)); }
+
+/* 6x8 text and its font were dropped for the s140 build: the extra bitmap
+ * pushed the bootloader past its 0x7000-byte FLASH region. Only the 16x8
+ * splash text used by main.c is kept. */
+void lcd_draw_str_0608(uint8_t x, uint8_t y, char *str) {
+    (void)x;
+    (void)y;
+    (void)str;
+}

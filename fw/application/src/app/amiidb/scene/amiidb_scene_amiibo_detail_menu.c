@@ -19,11 +19,14 @@
 
 #include "amiidb_api_slot.h"
 
+#include <string.h>
+
 enum amiidb_detail_menu_t {
     AMIIDB_DETAIL_MENU_RAND_UID,
     AMIIDB_DETAIL_MENU_AUTO_RAND_UID,
     AMIIDB_DETAIL_MENU_READ_ONLY,
     AMIIDB_DETAIL_MENU_SHOW_QRCODE,
+    AMIIDB_DETAIL_MENU_PUSH_CU,
     AMIIDB_DETAIL_MENU_FAVORITE,
     AMIIDB_DETAIL_MENU_SAVE_AS,
     AMIIDB_DETAIL_MENU_BACK_AMIIBO_DETAIL,
@@ -128,6 +131,17 @@ static void amiidb_scene_amiibo_detail_menu_on_selected(mui_list_view_event_t ev
         mui_scene_dispatcher_previous_scene(app->p_scene_dispatcher);
     } break;
 
+    case AMIIDB_DETAIL_MENU_PUSH_CU: {
+        /* Hand the amiibo dump to the ChameleonUltra app via the cache.
+         * p_retain_data is only 312B, so pass a pointer to the dump inside
+         * cache_data_t.ntag instead of copying it into retain_data. */
+        cache_data_t *p_cache = cache_get_data();
+        memcpy(p_cache->ntag.data, app->ntag.data, NTAG_DATA_SIZE);
+        p_cache->ntag.type = NTAG_215;
+        cache_save();
+        mini_app_launcher_run_with_retain_data(mini_app_launcher(), MINI_APP_ID_CU, p_cache->ntag.data);
+    } break;
+
     case AMIIDB_DETAIL_MENU_FAVORITE: {
         mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, AMIIDB_SCENE_FAV_SELECT);
     } break;
@@ -158,6 +172,9 @@ void amiidb_scene_amiibo_detail_menu_on_enter(void *user_data) {
     snprintf(txt, sizeof(txt), "%s", p_settings->qrcode_enabled ? getLangString(_L_ON_F) : getLangString(_L_OFF_F));
     mui_list_view_add_item_ext(app->p_list_view, 0xe006, getLangString(_L_SHOW_QRCODE), txt,
                                (void *)AMIIDB_DETAIL_MENU_SHOW_QRCODE);
+
+    mui_list_view_add_item(app->p_list_view, 0xe1db, getLangString(_L_APP_CU_PUSH_AMIIBO),
+                           (void *)AMIIDB_DETAIL_MENU_PUSH_CU);
 
     if (app->prev_scene_id == AMIIDB_SCENE_DATA_LIST){
         mui_list_view_add_item_ext(app->p_list_view, 0xe007, getLangString(_L_READ_ONLY),
