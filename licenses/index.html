@@ -1,10 +1,18 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title data-en="Allmiibo 3.70.0-beta.8.9 – Sources and licenses">Allmiibo 3.70.0-beta.8.9 – Quellen und Lizenzen</title>
-<script defer src="../language-preference.js"></script><script defer src="language.js"></script></head><body>
-<main><a href="../"><span data-en="Back to the file manager">Zurück zum Dateimanager</span></a><h1><span data-en="Sources and licenses">Quellen und Lizenzen</span> · 3.70.0-beta.8.9</h1>
-<p><a href="https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0-beta.22.1"><span data-en="Public base beta.22.1">Öffentliche Basis beta.22.1</span></a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.4"><span data-en="LCD and OLED firmware">LCD- und OLED-Firmware</span></a></p>
-<p><span data-en="The file manager includes the libraries listed here and storage simulators.">Der Dateimanager enthält die hier aufgeführten Bibliotheken und die Speicher-Simulatoren.</span></p>
-<p><a href="../guide/WEB369.txt"><span data-en="File manager 3.70.0-beta.8.9: release notes">Dateimanager 3.70.0-beta.8.9: Versionshinweise</span></a></p>
+<title data-en="Allmiibo 3.70.0 – Sources and licenses">Allmiibo 3.70.0 – Quellen und Lizenzen</title>
+<link rel="stylesheet" href="../guide/guide.css"><script src="../theme-preference.js"></script><script defer src="../language-preference.js"></script><script defer src="language.js"></script></head><body>
+<main class="notices"><a href="../"><span data-en="Back to the file manager">Zurück zum Dateimanager</span></a><h1><span data-en="Sources and licenses">Quellen und Lizenzen</span> · 3.70.0</h1>
+<p>Color Studio · 3.70.0 · <span data-en="Public release">Öffentliche Ausgabe</span> · <a href="../guide/WEB369.txt"><span data-en="Release notes">Versionshinweise</span></a></p>
+<h2><span data-en="Current source packages">Aktuelle Quellpakete</span></h2>
+<ul>
+<li><a href="../downloads/web3.70.0/Allmiibo_Dateimanager_3_70_0_Quellcode.zip" download><span data-en="Complete web source">Vollständiger Webquellcode</span> · 3.70.0 (ZIP)</a></li>
+<li><a href="../downloads/web3.70.0/Allmiibo_LCD_App730_Erweitert_Quellcode.zip" download>LCD App730 Final · <span data-en="Firmware sources with catalogue generator">Firmwarequellen mit Kataloggenerator</span> (ZIP)</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730">de4.6-app730</a></li>
+<li><a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-oled-t8"><span data-en="OLED test release 8 / App88">OLED-Testversion 8 / App88</span></a></li>
+</ul>
+<p><span data-en="The LCD application still reports 2.22.0-DE4.6-t13 and counter 730. Its font uses glyphs from WenQuanYi Bitmap Song and ProFont. The firmware source archive includes the associated notices.">Die LCD-Anwendung meldet weiterhin 2.22.0-DE4.6-t13 und Zähler 730. Die Schrift enthält Zeichen aus WenQuanYi Bitmap Song und ProFont. Die zugehörigen Hinweise liegen im Firmware-Quellarchiv.</span></p>
+<p><a href="../guide/#app730"><span data-en="Install App730">App730 installieren</span></a> · <a href="../guide/#littlefs"><span data-en="Migrate SPIFFS with App719">SPIFFS mit App719 umstellen</span></a> · <a href="../guide/#android-app730"><span data-en="Check the Android full package">Android-Komplettpaket prüfen</span></a></p>
+<details><summary><span data-en="Storage simulators, earlier firmware and web versions">Speicher-Simulatoren, frühere Firmware und Webstände</span></summary>
+<p><a href="https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0-beta.22.1"><span data-en="Web base archive 3.69.0-beta.22.1">Archiv der Webbasis 3.69.0-beta.22.1</span></a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.4">DE4.4 / App707</a></p>
 <ul>
 <li><a href="../sources/LCD_DE4_4_t22_App716_Simulatorquellen.zip" download><span data-en="App716 · capacity and recovery simulator source">App716 · Quellen des Kapazitäts- und Recovery-Simulators</span></a></li>
 
@@ -31,12 +39,10 @@
 <li><a href="https://github.com/bluecyber81/pixl.js/tree/de3.85-oled-t5">OLED Test 5</a></li>
 <li><a href="https://github.com/bluecyber81/pixl.js/tree/de3.84-oled-t4"><span data-en="Source code for the DE3.84 OLED Test 4 firmware">Quellstand der OLED-Testfirmware DE3.84 Test 4</span></a></li>
 <li><a href="https://github.com/bluecyber81/pixl.js/tree/de3.75"><span data-en="Archived source code for LCD release DE3.75/648">Archivierter Quellstand der LCD-Firmware DE3.75/648</span></a></li></ul>
-<p><span data-en="The DE3.89 LCD app requires PFS1, Z21, and S112 7.3.0. The Android full package contains DE3.89, Z21 and S112 7.3.0.">Die LCD-App DE3.89 setzt PFS1, Z21 und S112 7.3.0 voraus. Das Android-Komplettpaket enthält DE3.89, Z21 und S112 7.3.0.</span></p>
+</details>
 <p><span data-en="Current libraries and sources">Aktuelle Bibliotheken und Quellen</span> · <a href="third-party/npm/SOURCES.json">npm/SOURCES.json</a>.
 <span data-en="The list below also includes historical notices.">Die Liste unten enthält auch historische Lizenzhinweise.</span>
 <a href="../dfu/LICENSE.txt"><span data-en="DFU license">DFU-Lizenz</span></a> · <a href="../dfu/vendor/SOURCES.json"><span data-en="DFU library sources">DFU-Bibliotheksnachweise</span></a></p>
-<p>Color Studio · 3.70.0-beta.8.9 · <span data-en="The matching source archive is supplied with the local candidate packages.">Das zugehörige Quellarchiv liegt bei den lokalen Prüfpaketen.</span> <code>Allmiibo_Dateimanager_3_70_0-beta_8_9_Quellcode.zip</code></p>
-<p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.9/Allmiibo_Dateimanager_3_70_0-beta_8_9_Quellcode.zip" download>Color Studio · 3.70.0-beta.8.9 · <span data-en="complete web source">vollständiger Webquellcode</span></a></p>
 <h2><span data-en="Bundled license and source notices">Mitgelieferte Lizenz- und Quellenhinweise</span></h2><ul><li><a href="LICENSE">LICENSE</a></li>
 <li><a href="third-party/amiiboapi/LICENSE">third-party/amiiboapi/LICENSE</a></li>
 <li><a href="third-party/amiiboapi/SOURCE.txt">third-party/amiiboapi/SOURCE.txt</a></li>

@@ -34,7 +34,7 @@
                 item.file === 'Allmiibo_LCD_DE4_1_678_NUR_APP.zip' && !item.channel && item.bootloader === 'Z21',
                 'Unpassendes LCD-App678-Profil.', 'Incorrect LCD App678 profile.');
             const transfers = {
-                '2.22.0-DE4.6-t13': {"counter": 730, "id": "de4.6-t13-lcd-app-test", "file": "Allmiibo_LCD_App730_NUR_APP.zip", "bytes": 253417, "sha256": "3696edb003a0b05eb0752ed7194d48df70db74c0a2a2687a14bf5e59478bb02e"},
+                '2.22.0-DE4.6-t13': {"counter": 730, "id": "de4.6-app730-lcd-app", "file": "Allmiibo_LCD_App730_NUR_APP.zip", "bytes": 253417, "sha256": "3696edb003a0b05eb0752ed7194d48df70db74c0a2a2687a14bf5e59478bb02e"},
                 '2.22.0-DE4.6-t5': {"counter": 722, "id": "de4.6-t5-lcd-app-test", "file": "Allmiibo_LCD_DE4_6_t5_App722_NUR_APP_TEST.zip", "bytes": 262833, "sha256": "c7a5633b88277f3de631dd3adfc4dd660216a7e9827e6edcb9e388f6128c514c"},
                 '2.22.0-DE4.6-t4': {"counter": 721, "id": "de4.6-t4-lcd-app-test", "file": "Allmiibo_LCD_DE4_6_t4_App721_NUR_APP_TEST.zip", "bytes": 266268, "sha256": "723047f690437466ef995d1fc8d29f076b634efe0abb49e962c31187b1bd8236"},
                 '2.22.0-DE4.6-t3': {"counter": 720, "id": "de4.6-t3-lcd-app-test", "file": "Allmiibo_LCD_DE4_6_t3_App720_NUR_APP_TEST.zip", "bytes": 266231, "sha256": "c73a00f79d6988f38c4db69615727abf8d55dbe4f22b68287d63add96d472670"},
@@ -55,7 +55,7 @@
             if (transfer) {
                 need(!seen.has(item.id) && Object.entries(transfer).every(([key,value]) => item[key] === value) &&
                     item.board === 'LCD' && item.storage === 'PFS1' && item.bootloader === 'Z21' && item.softDevice === 'S112 7.3.0' &&
-                    ([680,707,717,719].includes(transfer.counter) ? !item.channel : item.channel === 'prerelease') && item.applicationOnly === true && item.migrationRequired === false,
+                    ([680,707,717,719,730].includes(transfer.counter) ? !item.channel : item.channel === 'prerelease') && item.applicationOnly === true && item.migrationRequired === false,
                     `Das Paket passt nicht zum signierten LCD-App${transfer.counter}.`, `The package does not match the signed LCD App${transfer.counter} release.`);
                 seen.add(item.id);
                 return Object.freeze({...item});
