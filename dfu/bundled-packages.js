@@ -5,7 +5,7 @@
 }(typeof globalThis!=='undefined'?globalThis:this,function(DfuValidationError){
     'use strict';
     const MAX_BYTES=2*1024*1024;
-    const MAX_PACKAGES=47; // 39 bundled packages and eight retained LCD catalogue entries.
+    const MAX_PACKAGES=48; // 40 bundled packages and eight retained LCD catalogue entries.
     const keys=['id','version','counter','file','bytes','sha256','board','storage','bootloader','softDevice','applicationOnly','migrationRequired'];
     const need=(ok,de,en)=>{if(!ok)throw new DfuValidationError(de,en);};
     function validateCatalog(input){
@@ -34,6 +34,7 @@
                 item.file === 'Allmiibo_LCD_DE4_1_678_NUR_APP.zip' && !item.channel && item.bootloader === 'Z21',
                 'Unpassendes LCD-App678-Profil.', 'Incorrect LCD App678 profile.');
             const transfers = {
+                '2.22.0-DE4.6-t13': {"counter": 730, "id": "de4.6-t13-lcd-app-test", "file": "Allmiibo_LCD_App730_NUR_APP.zip", "bytes": 253417, "sha256": "3696edb003a0b05eb0752ed7194d48df70db74c0a2a2687a14bf5e59478bb02e"},
                 '2.22.0-DE4.6-t5': {"counter": 722, "id": "de4.6-t5-lcd-app-test", "file": "Allmiibo_LCD_DE4_6_t5_App722_NUR_APP_TEST.zip", "bytes": 262833, "sha256": "c7a5633b88277f3de631dd3adfc4dd660216a7e9827e6edcb9e388f6128c514c"},
                 '2.22.0-DE4.6-t4': {"counter": 721, "id": "de4.6-t4-lcd-app-test", "file": "Allmiibo_LCD_DE4_6_t4_App721_NUR_APP_TEST.zip", "bytes": 266268, "sha256": "723047f690437466ef995d1fc8d29f076b634efe0abb49e962c31187b1bd8236"},
                 '2.22.0-DE4.6-t3': {"counter": 720, "id": "de4.6-t3-lcd-app-test", "file": "Allmiibo_LCD_DE4_6_t3_App720_NUR_APP_TEST.zip", "bytes": 266231, "sha256": "c73a00f79d6988f38c4db69615727abf8d55dbe4f22b68287d63add96d472670"},
@@ -105,6 +106,13 @@
             privatePreview: reference.artifactStatus !== 'stable-signed-application'}
             : catalog.packages.find(item => item.sha256 === candidate.archiveSha256 && item.bytes === candidate.archiveBytes);
         const targetCounter = candidate.image?.target?.counter;
+        if (targetCounter >= 723 && targetCounter <= 729) {
+            need(reference?.board === 'LCD' && reference.applicationCounter === targetCounter &&
+                reference.artifactStatus === 'experimental-signed-application' &&
+                Array.isArray(candidate.image.target.softDevices) && candidate.image.target.softDevices.length === 1,
+                `Wähle die unveränderte private LCD-ZIP für App${targetCounter}.`,
+                `Select the original private LCD ZIP for App${targetCounter}.`);
+        }
         if (targetCounter === 718) {
             need(reference?.board === 'LCD' && reference.applicationCounter === 718 &&
                 reference.firmwareVersion === '2.22.0-DE4.6-t1' && reference.softwareQualification === 'passed' &&
@@ -112,8 +120,8 @@
                 'App718 erfordert das geprüfte, signierte LCD-Prüfpaket.',
                 'App718 requires the qualified, signed LCD test package.');
         }
-        if (board === 'LCD' && [679,680,683,684,685,688,690,707,708,709,710,711,712,713,714,715,716,717,719,720,721,722].includes(targetCounter)) {
-            const required = {679:'2.22.0-DE4.2-b1',680:'2.22.0-DE4.2-b2',683:'2.22.0-DE4.3-b2',684:'2.22.0-DE4.3-b3',685:'2.22.0-DE4.3-b4',688:'2.22.0-DE4.3-b7',690:'2.22.0-DE4.3-o5',707:'2.22.0-DE4.4-t13',708:'2.22.0-DE4.4-t14',709:'2.22.0-DE4.4-t15',710:'2.22.0-DE4.4-t16',711:'2.22.0-DE4.4-t17',712:'2.22.0-DE4.4-t18',713:'2.22.0-DE4.4-t19',714:'2.22.0-DE4.4-t20',715:'2.22.0-DE4.4-t21',716:'2.22.0-DE4.4-t22',717:'2.22.0-DE4.5',719:'2.22.0-DE4.6-t2',720:'2.22.0-DE4.6-t3',721:'2.22.0-DE4.6-t4',722:'2.22.0-DE4.6-t5'}[targetCounter];
+        if (board === 'LCD' && [679,680,683,684,685,688,690,707,708,709,710,711,712,713,714,715,716,717,719,720,721,722,730].includes(targetCounter)) {
+            const required = {679:'2.22.0-DE4.2-b1',680:'2.22.0-DE4.2-b2',683:'2.22.0-DE4.3-b2',684:'2.22.0-DE4.3-b3',685:'2.22.0-DE4.3-b4',688:'2.22.0-DE4.3-b7',690:'2.22.0-DE4.3-o5',707:'2.22.0-DE4.4-t13',708:'2.22.0-DE4.4-t14',709:'2.22.0-DE4.4-t15',710:'2.22.0-DE4.4-t16',711:'2.22.0-DE4.4-t17',712:'2.22.0-DE4.4-t18',713:'2.22.0-DE4.4-t19',714:'2.22.0-DE4.4-t20',715:'2.22.0-DE4.4-t21',716:'2.22.0-DE4.4-t22',717:'2.22.0-DE4.5',719:'2.22.0-DE4.6-t2',720:'2.22.0-DE4.6-t3',721:'2.22.0-DE4.6-t4',722:'2.22.0-DE4.6-t5',730:'2.22.0-DE4.6-t13'}[targetCounter];
             need(entry?.version === required && Array.isArray(candidate.image.target.softDevices) && candidate.image.target.softDevices.length === 1,
                 `Wähle für App${targetCounter} die passende signierte LCD-ZIP.`, `For App${targetCounter}, select the matching signed LCD ZIP.`);
         }

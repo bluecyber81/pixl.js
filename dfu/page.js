@@ -3,6 +3,8 @@ import {oledApp87} from './oled-app87-reference.mjs';
 import {connectedLcd720, lcdApp720Package} from './connected-lcd720.mjs';
 import {connectedLcd721, lcdApp721Package} from './connected-lcd721.mjs';
 import {connectedLcd722, lcdApp722Package} from './connected-lcd722.mjs';
+import {connectedLcd730, lcdApp730Package} from './connected-lcd730.mjs';
+import {manualLcdReferences} from './manual-lcd.mjs';
 import {connectedLcd719, lcdApp719Package} from './connected-lcd719.mjs';
 import {connectedLcd718} from './connected-lcd718.mjs';
 import {lcdApp717, lcdApp717Package} from './lcd-app717-reference.mjs?v=3.70.0-beta.8.1';
@@ -27,7 +29,7 @@ import { lcdTest685Package } from './lcd-app685-reference.mjs';
 import { lcdTest684Package } from './lcd-app684-reference.mjs';
 import { lcdTest679, lcdTest679Package } from './lcd-app679-reference.mjs';
 import { createScreenAwake } from './screen-awake.mjs';
-import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.70.0-beta.8.6';
+import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.70.0-beta.8.9';
 import { bluetoothAccessIssue } from './bluetooth-access.mjs';
 import { lcdPreviews, lcdPreviewPackages } from './lcd-private-reference.mjs?v=3.70.0-beta.8.1';
 import { lcdRelease } from './lcd-release-reference.mjs?v=3.70.0-beta.8.1';
@@ -38,7 +40,7 @@ const progressBar = document.getElementById('progress'), capabilityText = docume
 const bundledSelect = document.getElementById('bundled'), loadBundled = document.getElementById('load-bundled');
 const cancelBundled = document.getElementById('cancel-bundled'), bundledInfo = document.getElementById('bundled-info');
 const loadPreview = document.getElementById('load-lcd-preview');
-const loadApp722 = document.getElementById('load-app722');
+const loadApp730 = document.getElementById('load-app730');
 const transferReason = document.getElementById('transfer-reason');
 const deviceCheckRow = document.getElementById('device-check-row');
 const androidHandoff = document.getElementById('android-handoff'), androidLink = document.getElementById('android-dfu-link');
@@ -84,12 +86,14 @@ function refreshCapability() {
 refreshCapability();
 // Private references are accepted only for a manually supplied exact ZIP.
 // These derived transfer guards are deliberately not public catalogue entries.
-const privateReferences = [lcdTest709, lcdTest710, lcdTest711, lcdTest712, lcdTest713, lcdTest714, lcdTest715];
-const privateTestPackages = [lcdTest709Package, lcdTest710Package, lcdTest711Package, lcdTest712Package, lcdTest713Package, lcdTest714Package, lcdTest715Package]
+const privateReferences = [lcdTest709, lcdTest710, lcdTest711, lcdTest712, lcdTest713, lcdTest714, lcdTest715, ...manualLcdReferences];
+const privateTestPackages = [lcdTest709Package, lcdTest710Package, lcdTest711Package, lcdTest712Package, lcdTest713Package, lcdTest714Package, lcdTest715Package,
+    ...manualLcdReferences.map(ref => ({board:ref.board, counter:ref.applicationCounter,
+        sha256:ref.otaSha256, bytes:ref.otaBytes, applicationOnly:true}))]
     .map((entry, index) => Object.freeze({...entry,
         version: privateReferences[index].firmwareVersion,
         bootloader: 'Z21', softDevice: 'S112 7.3.0', privatePreview: true}));
-const guardedTests = [...privateTestPackages, lcdApp722Package, lcdApp721Package, lcdApp720Package, lcdApp719Package, lcdApp717Package, lcdTest716Package, lcdTest708Package, lcdTest690Package,
+const guardedTests = [...privateTestPackages, lcdApp730Package, lcdApp722Package, lcdApp721Package, lcdApp720Package, lcdApp719Package, lcdApp717Package, lcdTest716Package, lcdTest708Package, lcdTest690Package,
     lcdTest688Package, lcdTest685Package, lcdTest684Package, lcdTest683Package,
     {counter:718, board:'LCD', version:connectedLcd718.firmwareVersion, bootloader:'Z21', softDevice:'S112 7.3.0', privatePreview:true}];
 const manual716 = { ...lcdTest716Package, id:'de4.4-t22-lcd-app-test', version:lcdTest716.firmwareVersion,
@@ -131,7 +135,7 @@ function targetDescription(target) {
         const {app, bl, sd} = ref;
         lines.push(choose(`Zuletzt im Dateimanager gelesen · App-Zähler ${app} · Bootloader-Zähler ${bl} · SoftDevice ${hexId(sd)}.`,
             `Last read in the file manager · application counter ${app} · bootloader counter ${bl} · SoftDevice ${hexId(sd)}.`));
-        if ([679, 680, 683, 684, 685, 688, 690, 707, 708, 709, 710, 711, 712, 713, 714, 715, 716, 717, 718, 719, 720, 721, 722].includes(target.counter) && (bl !== 21 || sd !== 0x0126 || app > target.counter)) {
+        if ((guardedTests.some(entry => entry.counter === target.counter) || [679,680,707].includes(target.counter)) && (bl !== 21 || sd !== 0x0126 || app > target.counter)) {
             lines.push(choose(`Diese Webseite gibt App${target.counter} nur für LCD, Z21, S112 7.3.0 und einen gelesenen App-Zähler bis ${target.counter} frei.`, `This website allows App${target.counter} only for LCD, Z21, S112 7.3.0 and a reported application counter of ${target.counter} or lower.`));
         } else if (app > target.counter) lines.push(boardSelect.value === 'OLED'
             ? choose('Die ausgewählte OLED-Anwendung ist älter als der ausgelesene Stand. Wähle ein aktuelleres OLED-Paket.', 'The selected OLED application is older than the version read from the device. Choose a newer OLED package.')
@@ -166,7 +170,7 @@ function showSource(board, selectedVersion) {
         sourceLink.removeAttribute('href');
         return;
     }
-    const lcdTest = !oled && [connectedLcd722, connectedLcd721, connectedLcd720].find(item => item.firmwareVersion === selectedVersion);
+    const lcdTest = !oled && [connectedLcd730, connectedLcd722, connectedLcd721, connectedLcd720].find(item => item.firmwareVersion === selectedVersion);
     if (lcdTest) {
         sourceLink.removeAttribute('aria-disabled');
         sourceLink.href = lcdTest.publicSourceUrl;
@@ -232,7 +236,8 @@ function controls() {
     const invalidGuardedTarget = guardedTarget && (boardSelect.value !== 'LCD' || target.hardware !== 52 ||
         !Array.isArray(target.softDevices) || target.softDevices.length !== 1 || target.softDevices[0] !== 0x0126);
     const missingApp718Package = target?.counter === 718 && !transferCandidate;
-    const recoveryBlocks = entry => recoveryLocked && [716,717,719,720,721,722].includes(entry?.counter);
+    const recoveryBlocks = entry => recoveryLocked && ([716,717,719,720,721,722,730].includes(entry?.counter) ||
+        manualLcdReferences.some(ref => ref.applicationCounter === entry?.counter));
     let reason = null;
     if (boardConflict) reason = ['Das gewählte Display weicht vom Gerätelink ab. Öffne den Updater aus dem Dateimanager für das richtige Gerät.', 'The selected display differs from the device link. Open the updater from the file manager for the correct device.'];
     else if (recoveryBlocks(target)) reason = ['Der Recovery-Schreibschutz ist aktiv. Starte das LCD im Normalbetrieb und lies die Gerätedaten erneut.', 'Recovery write protection is active. Start the LCD in normal mode and read its device details again.'];
@@ -257,7 +262,9 @@ function controls() {
         !bundled?.catalog.packages.some(entry => entry.board === boardSelect.value);
     const selected = bundled?.catalog.packages.find(entry => entry.id === bundledSelect.value);
     const localPreset = !selected && boardSelect.value === 'LCD' ? manualPresets.find(entry => entry.id === bundledSelect.value) : null;
-    const displayed = localPreset || selected;
+    const privateTarget = privateTestPackages.find(entry => entry.counter === target?.counter &&
+        entry.sha256 === latestState.archiveSha256 && entry.bytes === latestState.archiveBytes);
+    const displayed = privateTarget || localPreset || selected;
     const reading = document.getElementById('device-reading');
     if (ref) setText(reading, 'Im Dateimanager gelesen · App' + ref.app + ' · Bootloader ' + ref.bl + ' · ' + hexId(ref.sd),
         'Read in the file manager · App' + ref.app + ' · bootloader ' + ref.bl + ' · ' + hexId(ref.sd));
@@ -279,8 +286,8 @@ function controls() {
         const scope = displayed.board + ' · ' + displayed.bootloader + ' · ' + displayed.softDevice;
         const name = displayed.version + ' / App' + displayed.counter;
         setText(candidateStatus,
-            (stable ? 'DE4.6 Final / App719' : test ? 'Experimentelle Testausgabe' : 'Archiv') + ' · ' + name + ' · ' + scope + ' · ' + displayed.bytes + ' Byte',
-            (stable ? 'DE4.6 Final / App719' : test ? 'Experimental test release' : 'Archive') + ' · ' + name + ' · ' + scope + ' · ' + displayed.bytes + ' bytes');
+            (privateTarget ? 'Privates LCD-Prüfpaket' : stable ? 'DE4.6 Final / App719' : test ? 'Experimentelle Testausgabe' : 'Archiv') + ' · ' + name + ' · ' + scope + ' · ' + displayed.bytes + ' Byte',
+            (privateTarget ? 'Private LCD test package' : stable ? 'DE4.6 Final / App719' : test ? 'Experimental test release' : 'Archive') + ' · ' + name + ' · ' + scope + ' · ' + displayed.bytes + ' bytes');
     }
     const showStable = selected?.id === lcdApp719Package.id && !(ref && ref.app > selected.counter);
     document.getElementById('lcd-preview-download').hidden = !showStable;
@@ -290,15 +297,14 @@ function controls() {
     const returnParams = new URLSearchParams({workspace:'update'});
     if (loaded) returnParams.set('dfuPackage', loaded.id);
     document.getElementById('device-check-link').setAttribute('href', '../?' + returnParams);
-    const privateTarget = privateTestPackages.find(entry => entry.counter === target?.counter);
     showSource(boardSelect.value, privateTarget?.version || loaded?.version || latestState.previewVersion || displayed?.version);
     const mismatch = selectedProfileMismatch(selected);
     const downgrade = selected && recentBootReference()?.app > selected.counter;
     const packageBlocked = entry => Boolean(boardConflict || bundledSelect.disabled || !entry ||
         entry.board !== boardSelect.value || selectedProfileMismatch(entry) || ref && ref.app > entry.counter);
-    const app722 = bundled?.catalog.packages.find(entry => entry.id === lcdApp722Package.id);
-    document.getElementById('app722-download').hidden = boardSelect.value !== 'LCD' || !app722;
-    loadApp722.disabled = packageBlocked(app722);
+    const app730 = bundled?.catalog.packages.find(entry => entry.id === lcdApp730Package.id);
+    document.getElementById('app730-download').hidden = boardSelect.value !== 'LCD' || !app730;
+    loadApp730.disabled = packageBlocked(app730);
     loadBundled.disabled = packageBlocked(selected);
     loadPreview.disabled = !showStable || packageBlocked(bundled?.catalog.packages.find(entry => entry.id === lcdApp719Package.id));
     if (downgrade) setText(bundledInfo, 'Die gelesene Anwendung hat einen höheren Zähler. Wähle eine gleich neue oder neuere Version.', 'The installed application has a higher counter. Choose the same or a newer version.');
@@ -529,7 +535,7 @@ boardSelect.addEventListener('change', () => {
 controls();
 const requestedPackages = new URLSearchParams(location.search).getAll('package');
 const bootReading = recentBootReference();
-if (requestedPackages.length === 1 && [lcdApp722Package.id, lcdApp721Package.id, lcdApp720Package.id].includes(requestedPackages[0]) &&
+if (requestedPackages.length === 1 && [lcdApp730Package.id, lcdApp722Package.id, lcdApp721Package.id, lcdApp720Package.id].includes(requestedPackages[0]) &&
     bundledSelect.value === requestedPackages[0] && handoffBoard === 'LCD' &&
     bootReading?.board === 'LCD' && !recoveryLocked && !loadBundled.disabled) {
     void loadSelectedPackage();
@@ -559,10 +565,10 @@ document.getElementById('copy-digest').addEventListener('click', async () => {
     }
 });
 loadBundled.addEventListener('click', loadSelectedPackage);
-loadApp722.addEventListener('click', () => {
+loadApp730.addEventListener('click', () => {
     controls();
-    if (loadApp722.disabled) return;
-    bundledSelect.value = lcdApp722Package.id;
+    if (loadApp730.disabled) return;
+    bundledSelect.value = lcdApp730Package.id;
     profileInfo();
     return loadSelectedPackage();
 });
