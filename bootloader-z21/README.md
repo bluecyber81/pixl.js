@@ -8,6 +8,10 @@
 
 ## Archiv und SPIFFS-Umstellung mit App719
 
+Für die Umstellung von SPIFFS auf PFS1 dient das [Migrationsset für App719](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip). Entpacke das Set und folge der Anleitung. Die darin enthaltenen DFU-ZIPs bleiben gepackt. Das Komplettpaket für App730 setzt ein bereits eingerichtetes PFS1 voraus.
+
+For the initial SPIFFS conversion, extract the [App719 migration kit](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) and follow its instructions. Keep the DFU ZIPs inside it intact. The App730 combined package requires an existing PFS1 volume.
+
 [Komplett-DFU mit S112, Z21 und App719](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Signierte Systemphase S112 und Z21](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip) · [Voraussetzungen und Paketwahl](../docs/INSTALLATION.md)
 
 Z21 zeigt auf dem Allmiibo LCD bei einer fortgesetzten DFU-Übertragung wieder „Receiving...“ an. Ein Handy kann nach einem Verbindungsabbruch das bereits angenommene Init-Paket weiterverwenden. In diesem Fall wechselt die Anzeige beim ersten bestätigten Datenobjekt von „Ready“ auf „Receiving...“. Weitere Objektmeldungen lösen keinen erneuten Bildaufbau aus. Fehlertexte und Abschlussanzeigen bleiben erhalten.

@@ -8,7 +8,11 @@
 
 ## Archiv und SPIFFS-Umstellung mit App719
 
-Für berechtigte Altgeräte steht das zweistufige Paket mit der signierten App719 bereit. Für Geräte mit vorhandenem Z21 und S112 7.3.0 genügt das App-Update. [Komplett-DFU](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [S112 und Z21](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip) · [Paketwahl](INSTALLATION.md)
+Für die Umstellung von SPIFFS auf PFS1 dient das [Migrationsset für App719](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip). Entpacke das Set und folge der Anleitung. Die darin enthaltenen DFU-ZIPs bleiben gepackt. Das Komplettpaket für App730 setzt ein bereits eingerichtetes PFS1 voraus.
+
+For the initial SPIFFS conversion, extract the [App719 migration kit](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) and follow its instructions. Keep the DFU ZIPs inside it intact. The App730 combined package requires an existing PFS1 volume.
+
+Für die Umstellung zuerst die Raw128-Sicherung vergleichen und die Platzprüfung für App719 abschließen. [Komplett-DFU mit App719](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [S112 und Z21](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip) · [Paketwahl](INSTALLATION.md)
 
 ## LCD DE3.89 / App662 mit Z21 und S112 7.3.0
 
