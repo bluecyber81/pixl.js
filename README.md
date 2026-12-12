@@ -1,20 +1,28 @@
 # Allmiibo LCD and Pixl.js OLED
 
-## LCD DE4.6 Final / App719 · File Manager 3.70.0-beta.8.9
+## LCD App730 Final · Color Studio 3.70.0
 
-File selections now survive page changes. Selected files can be backed up in their own ZIP and restored. The figure view checks the reported device identity before confirming format support. If the connection drops or changes while opening transfer diagnostics, the file manager indicates whether a new report was created.
+**The display still reports `2.22.0-DE4.6-t13` and counter 730.** The signed application is byte-for-byte identical to the tested App730. If it is installed, just reopen the [file manager](https://bluecyber81.github.io/pixl.js/).
 
-The ST7567 LCD reports `2.22.0-DE4.6-t2` and application counter 719. With Z21, S112 7.3.0 and an existing PFS1 volume, select the signed application ZIP. Eligible older devices can use the two-stage Android ZIP with S112, bootloader Z21 and App719. For a first SPIFFS migration, the file manager checks the Raw128 backup against App719’s storage engine. [Package selection and migration guide](https://bluecyber81.github.io/pixl.js/guide/en.html#littlefs)
+[Phone firmware ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip) · [Update and DFU guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app730) · [Windows, mobile starter and sources](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/en.html) · [GitHub release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730)
 
-[Open the file manager](https://bluecyber81.github.io/pixl.js/) · [App719 phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [Full DFU for Android](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Migration kit and instructions](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.9/Allmiibo_Dateimanager_3_70_0-beta_8_9_Public_Portable.zip) · [Mobile installer and downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.9/en.html)
+- **ST7567 LCD with PFS1, Z21 and S112 7.3.0**. Back up drive E and check the connected LCD in the file manager before opening Web DFU from there. Alternatively open the intact application ZIP in nRF Device Firmware Update on Android. On the matching LCD select Settings → Firmware update, then select “pixl dfu” on the phone or computer. Reopen Bluetooth file transfer after restart and check diagnostics.
+- **Older bootloader with PFS1**. Only use the [two-stage Android package](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_730_KOMPLETT.zip) on eligible pre-Z21 devices with the matching project key and memory layout. [Requirements and both stages](https://bluecyber81.github.io/pixl.js/guide/en.html#android-app730). Software tests covered the archive and signatures. No pre-Z21 LCD was available for a physical installation.
+- **SPIFFS**. Complete the [PREP600 and App719 migration](https://bluecyber81.github.io/pixl.js/guide/en.html#littlefs), including Raw128 verification, restore and comparison, before installing App730. Stop on unknown storage or incomplete restore. Do not initialize existing PFS1 again.
+- **Catalogue**. Upload the [optional file](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) to `E:/amiidb.pxc`. The compact font ships with App730. Keep `E:/battery.cal` specific to the calibrated unit.
 
-## LCD test release DE4.6-t13 / App730
+App730 improves staging and startup. On one ST7567, uploading 1,081 files took **6 min 31.215 s** compared with 8 min 59.122 s for App722. All 1,081 file contents and Raw128 metadata matched after restart. From storage startup to first dispatch with that load we measured **3.802 s**. Times depend on the device, link and storage use.
 
-App730 optimises startup with many files and saving to the staging folder. The compact font is back. On supported 2M PHY Bluetooth links the device requests a 15 ms interval once in file transfer mode. The phone or computer decides whether to accept it. Back up drive E before updating. For SPIFFS, complete migration with App719 first. [Installation and optional figure catalogue](https://bluecyber81.github.io/pixl.js/guide/en.html#app730)
+The web report compares the LCD identity, Z21, S112 and PFS1 with expected values. It shows startup time, the negotiated Bluetooth interval, battery filtering and the watchdog flag at boot when available. App730 requests 15 ms once on eligible 2M links. The peer can choose a different interval.
 
-The signed phone ZIP updates the application on an nRF52832 ST7567 LCD with mounted Packed LittleFS (PFS1), Z21 and S112 7.3.0. Disconnect Bluetooth file transfer. Open **Settings → Firmware update** on the LCD and transfer the intact ZIP using **nRF Device Firmware Update** or the web updater. Device information should then show `2.22.0-DE4.6-t13` and application counter `730`. [Phone firmware ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip) · [Open App730 in the web updater](https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.6-t13-lcd-app-test&lang=en#board=LCD) · [App730 firmware sources (ZIP)](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.9/Allmiibo_LCD_App730_Erweitert_Quellcode.zip)
+### SHA-256
 
-**Device test with 1,081 files.** Upload took 6 min 31.215 s on one ST7567 LCD running App730 and 8 min 59.122 s in the earlier App722 run. All files and their 128 bytes of test metadata per file matched after restart. With the test files present, startup from storage initialization to first dispatch took 3.802 s, essentially level with App722 (3.812 s). Each run used the same files in the same order. Web versions, radio conditions and initial free space differed. The App730 benchmark used Web Beta 8.8. Public Beta 8.9 was tested separately.
+- [App730 ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip) · `3696edb003a0b05eb0752ed7194d48df70db74c0a2a2687a14bf5e59478bb02e`
+- [Android · Z21 + S112 + App730](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_730_KOMPLETT.zip) · `9c389f1c2328c87b50df569c7e546423ed49b541ec0b66235f0598d6f2b9e409`
+- [App730 source ZIP](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_LCD_App730_Erweitert_Quellcode.zip) · `eb88412d6ebfac62cc953bed47d82e510d0307533dc90e509119a4df52e9ab55`
+- [SHA256SUMS.txt](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/SHA256SUMS.txt)
+
+Das unveränderte Quellarchiv hält die ursprünglichen Bauangaben fest. Die Freigabe als Finalversion erfolgte nach dem LCD-Test. The unchanged source archive records the original build status before final qualification.
 
 ## Archive · LCD test release DE4.6-t5 / App722
 
@@ -82,7 +90,7 @@ The owner confirmed **DE4.2-b2 / App680** on an nRF52832 ST7567 LCD with PFS1, Z
 
 ## OLED and older LCD devices
 
-**DE3.87 Test 6 / App86** is the separate release for the three-button SH1106 OLED. The historical two-stage Android package includes App662 for compatible older LCDs with a bootloader counter below 21. After completing both stages and confirming Z21 and S112 7.3.0, install the separate App717 LCD application. [OLED test release](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6) · [Installation requirements and storage migration](docs/INSTALLATION.md)
+**OLED App88 / Test 8** remains a separate release for three-button SH1106 OLED devices with S112 7.2.0. [OLED guide](https://bluecyber81.github.io/pixl.js/guide/GUIDE_Allmiibo_OLED_App88_Test8_EN.txt) · [OLED App88](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_OLED_DE4_6_Test8_App88_NUR_APP_TEST.zip). Never install an LCD package on OLED.
 
 ## Archive: LCD DE3.89 / App662
 

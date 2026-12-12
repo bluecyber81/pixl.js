@@ -1,5 +1,22 @@
 # Allmiibo since DE3.10
 
+## LCD App730 Final · Color Studio 3.70.0
+
+**The display still reports `2.22.0-DE4.6-t13` and counter 730.** The signed application is byte-for-byte identical to the tested App730. If it is installed, just reopen the [file manager](https://bluecyber81.github.io/pixl.js/).
+
+[Phone firmware ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip) · [Update and DFU guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app730) · [Windows, mobile starter and sources](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/en.html) · [GitHub release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730)
+
+- **ST7567 LCD with PFS1, Z21 and S112 7.3.0**. Back up drive E and check the connected LCD in the file manager before opening Web DFU from there. Alternatively open the intact application ZIP in nRF Device Firmware Update on Android. On the matching LCD select Settings → Firmware update, then select “pixl dfu” on the phone or computer. Reopen Bluetooth file transfer after restart and check diagnostics.
+- **Older bootloader with PFS1**. Only use the [two-stage Android package](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_730_KOMPLETT.zip) on eligible pre-Z21 devices with the matching project key and memory layout. [Requirements and both stages](https://bluecyber81.github.io/pixl.js/guide/en.html#android-app730). Software tests covered the archive and signatures. No pre-Z21 LCD was available for a physical installation.
+- **SPIFFS**. Complete the [PREP600 and App719 migration](https://bluecyber81.github.io/pixl.js/guide/en.html#littlefs), including Raw128 verification, restore and comparison, before installing App730. Stop on unknown storage or incomplete restore. Do not initialize existing PFS1 again.
+- **Catalogue**. Upload the [optional file](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) to `E:/amiidb.pxc`. The compact font ships with App730. Keep `E:/battery.cal` specific to the calibrated unit.
+
+App730 improves staging and startup. On one ST7567, uploading 1,081 files took **6 min 31.215 s** compared with 8 min 59.122 s for App722. All 1,081 file contents and Raw128 metadata matched after restart. From storage startup to first dispatch with that load we measured **3.802 s**. Times depend on the device, link and storage use.
+
+The web report compares the LCD identity, Z21, S112 and PFS1 with expected values. It shows startup time, the negotiated Bluetooth interval, battery filtering and the watchdog flag at boot when available. App730 requests 15 ms once on eligible 2M links. The peer can choose a different interval.
+
+## Earlier releases
+
 Highlights through LCD DE4.6 / App719 and File Manager 3.70.0-beta.5. [Deutsch](PROJEKTUEBERBLICK.md)
 
 - **App719.** [Installation and storage migration](https://bluecyber81.github.io/pixl.js/guide/en.html#littlefs).

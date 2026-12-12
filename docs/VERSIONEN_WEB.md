@@ -1,6 +1,21 @@
 # Versionsverlauf des Allmiibo-Dateimanagers
 
-## LCD DE4.6 Final / App719 · Dateimanager 3.70.0-beta.5
+## LCD App730 Final · Color Studio 3.70.0
+
+**Die Geräteanzeige bleibt bei `2.22.0-DE4.6-t13` und Zähler 730.** Die bereits getestete App730 ist bytegleich mit der Finalversion. Ist sie installiert, reicht es, den [Dateimanager](https://bluecyber81.github.io/pixl.js/) neu zu öffnen.
+
+[App730 fürs Handy](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip) · [Anleitung für Update und DFU](https://bluecyber81.github.io/pixl.js/guide/index.html#app730) · [Windows, Handy-Starter und Quellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/) · [GitHub-Release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730)
+
+- **ST7567-LCD mit PFS1, Z21 und S112 7.3.0**. Laufwerk E sichern, das Gerät im Dateimanager prüfen und den Web-Updater von dort öffnen. Unter Android die signierte Nur-App-ZIP unverändert in nRF Device Firmware Update öffnen. Am passenden LCD „Einstellungen → Firmware-Update“ wählen und „pixl dfu“ auswählen. Nach dem Neustart die Bluetooth-Dateiübertragung öffnen und die Diagnose prüfen.
+- **Älterer Bootloader auf PFS1**. Das [zweistufige Android-Komplettpaket](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_730_KOMPLETT.zip) ist ausschließlich für nachweislich passende Geräte vor Z21 mit Projektschlüssel und kompatiblem Speicherlayout vorgesehen. [Voraussetzungen und beide Schritte](https://bluecyber81.github.io/pixl.js/guide/index.html#android-app730). Die Archiv- und Signaturprüfung erfolgte per Software. Ein entsprechendes Altgerät stand für den Flash-Test nicht zur Verfügung.
+- **SPIFFS**. Die [Erstumstellung mit PREP600 und App719](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs) inklusive Raw128-Vergleich, Wiederherstellung und Prüfung abschließen. Erst dann App730 als Nur-App installieren. Bei unbekanntem Speicher oder unvollständiger Wiederherstellung anhalten. Kein erneutes Formatieren eines eingerichteten PFS1.
+- **Figurenkatalog**. Die [optionale Datei](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) direkt als `E:/amiidb.pxc` ablegen. Die kompakte Schrift steckt schon in App730. Eine vorhandene `E:/battery.cal` gehört zum jeweils kalibrierten Gerät.
+
+App730 beschleunigt das Speichern im Zwischenordner und den Start bei vielen Dateien. Auf einem ST7567 dauerten 1.081 Dateien **6 min 31,215 s** gegenüber 8 min 59,122 s mit App722. Nach dem Neustart stimmten Inhalte und Raw128-Metadaten aller 1.081 Dateien. Vom Speicherstart bis zur ersten Menüverarbeitung vergingen bei dieser Belegung **3,802 s**. Die Dauer hängt von Gerät, Verbindung und Belegung ab.
+
+Die neue Webdiagnose vergleicht LCD-Kennung, Z21, S112 und PFS1 mit der erwarteten Konfiguration. Sie zeigt Startzeit, tatsächliches Bluetooth-Intervall, Akku-Glättung und Watchdog-Flag beim Start, soweit das Gerät sie meldet. Bei passenden 2M-Verbindungen fragt App730 einmalig 15 ms an. Das Gegenstück bestimmt mit, ob dieses Intervall zustande kommt.
+
+## Archiv · App719
 
 Das ST7567-LCD meldet `2.22.0-DE4.6-t2`, App-Zähler 719. Bei installiertem Z21, S112 7.3.0 und bereits eingerichtetem PFS1 genügt die signierte App-ZIP. Für geeignete Altgeräte gibt es die zweistufige Android-ZIP mit S112, Bootloader Z21 und App719. Für die erste Umstellung von SPIFFS prüft der Dateimanager die Raw128-Sicherung mit dem Speichermodell von App719. [Anleitung zur Paketwahl und Umstellung](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs)
 

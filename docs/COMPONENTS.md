@@ -1,18 +1,19 @@
 # Component identity and update boundaries
 
-The table lists the independently versioned components as of **5 December 2026**.
+The table lists the independently versioned components as of **12 December 2026**.
 
 **[Installation](INSTALLATION.md) · [Bootloader and SoftDevice history](BOOTLOADER_SOFTDEVICE_CHANGES.md) · [Separate component downloads](COMPONENT_DOWNLOADS.md) · [S112 reference distribution](../softdevice-s112/README.md)**
 
 | Layer | Current project baseline | Identity |
 | --- | --- | --- |
-| Regular LCD release | [DE4.6 Final / App719](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) | ST7567 LCD, PFS1, Z21 and S112 7.3.0. Runtime version 2.22.0-DE4.6-t2. |
+| Regular LCD release | [App730 Final](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip) | ST7567 · PFS1 · 2.22.0-DE4.6-t13 · counter 730 · [source](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_LCD_App730_Erweitert_Quellcode.zip) |
+| Migration | [App719](MIGRATION_PFS1.md) | SPIFFS via PREP600 |
 | Archived LCD release | [DE4.2 / App680](https://github.com/bluecyber81/pixl.js/releases/tag/de4.2) | ST7567 LCD with PFS1, Z21 and S112 7.3.0. The installed firmware reports 2.22.0-DE4.2-b2. [Application ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.2/Allmiibo_LCD_DE4_2_App680_NUR_APP.zip) · [Qualification](validation/DE4_2.json) |
 | Previous regular LCD release | [DE4.1 / App678](https://github.com/bluecyber81/pixl.js/releases/tag/de4.1) | [App678 release notes](DE4_1_RELEASE.md). |
 | Earlier regular LCD release | [DE3.102 / App675](https://github.com/bluecyber81/pixl.js/releases/tag/de3.102) | [App675 device readback](validation/DE3_102_LCD_READBACK.json). The intervening [App677 test release](https://github.com/bluecyber81/pixl.js/releases/tag/de3.104-lcd-test1) includes the owner’s LCD report. |
 | Historical LCD previews | [App660](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-lcd-test1) · [App661](https://github.com/bluecyber81/pixl.js/releases/tag/de3.88-lcd-test1) | Earlier ST7567 application-only builds for PFS1, Z21 and S112 7.3.0. [App661 transfer comparison](validation/APP661_FOLDER_BENCHMARK.json) |
 | Archived LCD release | [2.22.0-DE3.75](https://github.com/bluecyber81/pixl.js/releases/tag/de3.75) | Application-only DFU, counter 648. One owner confirmed list return and wake in both apps, and Switch recognition of a known figure. [Release notes](RELEASE_DE3_75.md) |
-| OLED test application | [DE3.87 Test 6 / App86](https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6) | App-only prerelease for three-button SH1106 devices with S112 7.2.0 (FWID `0x0103`) and existing SPIFFS or native LittleFS. On 18 November 2026, a tester confirmed the remote connection and screen capture on one OLED running Test 6. [App ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/Allmiibo_OLED_DE3_87_Test6_APP.zip) · [English guide](https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/GUIDE_OLED_Test6_EN.txt) |
+| OLED test application | [App88 Test 8](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_OLED_DE4_6_Test8_App88_NUR_APP_TEST.zip) | SH1106 · S112 7.2.0 |
 | Earlier LCD preview | [DE3.80 / App653](https://github.com/bluecyber81/pixl.js/releases/tag/de3.80) | Temporary eight-page mount cache with a four-page fallback. The Android package also installs Z20 and Nordic S112 7.3.0. [Build and test evidence](validation/DE3_80.json) |
 | Earlier LCD preview | [DE3.79 / App652 application ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de3.79/Allmiibo_LCD_DE3_79_652_NUR_APP.zip) | Cached external flash JEDEC diagnosis. Physical readback on DE3.79 is pending. [Build and host checks](validation/DE3_79.json) |
 | Earlier LCD preview | [DE3.77 / App650 application ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de3.77/Allmiibo_LCD_DE3_77_650_NUR_APP.zip) | Larger voltage digits, an eight-segment battery and a charging indicator. Physical LCD acceptance is pending. [Build and display checks](validation/DE3_77.json) |
@@ -26,17 +27,17 @@ The table lists the independently versioned components as of **5 December 2026**
 | Earlier LCD test application | [2.22.0-DE3.68](https://github.com/bluecyber81/pixl.js/releases/tag/de3.68) | Application-only DFU, counter 640. Returning to the main menu reselects the last opened app when visible. |
 | Earlier LCD test application | [2.22.0-DE3.67](https://github.com/bluecyber81/pixl.js/releases/tag/de3.67) | Application-only DFU, counter 639. German game hints and QR scanning were verified on an LCD. [Release and readback](RELEASE_DE3_67.md) |
 | Earlier LCD test application | [2.22.0-DE3.66](https://github.com/bluecyber81/pixl.js/releases/tag/de3.66) | Application-only DFU, counter 638, hardware field 52. Build and model tests passed. Installation, display capture and backup resume over Windows Bluetooth were verified on one LCD. [Device checks](validation/DE3_66_LCD_READBACK.md). [Evidence](validation/DE3_66.json) |
-| File manager | [3.70.0-beta.5](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/en.html) | [Hosted manager](https://bluecyber81.github.io/pixl.js/) · [Windows portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/Allmiibo_Dateimanager_3_70_0-beta_5_Public_Portable.zip) |
+| File manager | [Color Studio 3.70.0](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/en.html) | [Web](https://bluecyber81.github.io/pixl.js/) · [Mobile](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/mobile/index.html) |
 | Previous file manager | [3.68.0-beta.4](https://github.com/bluecyber81/pixl.js/releases/tag/web3.68.0-beta.4) | [Hosted manager](https://bluecyber81.github.io/pixl.js/) · [Windows portable ZIP](https://github.com/bluecyber81/pixl.js/releases/download/web3.68.0-beta.4/Allmiibo_Dateimanager_3_68_0-beta_4_Portable.zip) |
-| Current LCD bootloader | [Z21](../bootloader-z21/) | [S112 and Z21 component](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip) · [Full DFU including App719](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Installation](INSTALLATION.md) |
+| Current LCD bootloader | [Z21](../bootloader-z21/) | [Android package with App730](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_730_KOMPLETT.zip) · [requirements](INSTALLATION.md) |
 | Historical LCD bootloader | [Z19](../bootloader-z19/README.md) | Counter 19. The same 28 KiB boot region was read back with [App636](validation/Z19_APP636_BASELINE.json), [App637](validation/DE3_65_LCD_READBACK.json) and [App638](validation/DE3_66_LCD_READBACK.md). |
 | Previous bootloader | Z17 | Counter 17, observed in the device export for App634 |
 | Previously installed reference | Z15 | Counter 15; region SHA-256 below |
 | Older reference bootloader | BL8 | Historical corresponding source retained; counters depend on packaging |
 | LCD SoftDevice | Nordic S112 7.3.0 | FWID `0x0126`. Nordic supplies the binary. |
-| OLED SoftDevice | Nordic S112 7.2.0 | FWID `0x0103`. OLED Test 6 uses the installed version. |
+| OLED SoftDevice | Nordic S112 7.2.0 | FWID `0x0103`. OLED App88 / Test 8 uses the installed version. |
 | LCD filesystem | Packed LittleFS (PFS1) | Uses the same packed layout as previous LCD PFS1 releases. |
-| OLED filesystem | SPIFFS or native LittleFS | OLED Test 6 opens the existing supported filesystem. |
+| OLED filesystem | SPIFFS or native LittleFS | OLED App88 / Test 8 opens the existing supported filesystem. |
 
 The owner’s 19 November LCD diagnostic records App662, Z21 and S112 7.3.0. [App662 readback](validation/DE3_89_LCD_READBACK.json) · [Two-stage package verification](validation/DE3_89_COMBO.json)
 
@@ -46,7 +47,7 @@ On 7 November 2026 the LCD device reported App637, Z19 and S112 7.3.0. The Z19 b
 
 The earlier DE3.60 readback after the Z15 update reported counter 15. Its full 28 KiB region hashed to `c3200211a846a2912a57c7e4f194d05185e08735df342bd549a201739286bade`. [DE3.61 validation](validation/DE3_61.json) records admission of the signed 633 application by the Z15 ARM code and rejection of an invalid signature or incompatible SoftDevice. Z15 also permits an older correctly signed application.
 
-Use the SoftDevice version specified for the board and release. The OLED Test 6 package declares only `0x0103`. An application-only ZIP contains the device application. The LCD combined ZIP also includes a bootloader and SoftDevice.
+Use the SoftDevice version specified for the board and release. The OLED App88 / Test 8 package declares only `0x0103`. An application-only ZIP contains the device application. The LCD combined ZIP also includes a bootloader and SoftDevice.
 
 BL8 code has been packaged with more than one monotonic bootloader counter (including 9 and 11). These counters are not the BL8 source version. The expected padded 28 KiB region SHA-256 is:
 

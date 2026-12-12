@@ -4,9 +4,11 @@ This guide distinguishes an application update from a storage conversion. It doe
 
 Step-by-step in the file manager: [Deutsch: Speicher umstellen](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs) · [English: migrate storage](https://bluecyber81.github.io/pixl.js/guide/en.html#littlefs).
 
+After a verified App719 restore, use the [App730 application only](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip). If App730 is already installed on PFS1, keep it. Never downgrade to run the migration assistant.
+
 ## Identify the current layout first
 
-| Current device storage | Current LCD application update (DE4.6 / App719) |
+| Current device storage | LCD App730 Final · SPIFFS via App719 |
 | --- | --- |
 | This fork's Packed LittleFS, identifier **PFS1**, migration completed | Application-only update on matching LCD hardware. Preserve existing files; do not format again. |
 | **SPIFFS**, including the old public DE3.16 | Separate migration required. Complete the verified Raw128 backup before converting the volume and restoring its contents. |
@@ -17,7 +19,7 @@ Read storage information in the file manager's **Backup & restoration → Little
 
 ## Existing PFS1 device
 
-Save a current backup, disconnect file transfer, then install the matching application OTA. App719 keeps the PFS1 layout and existing storage partitions. There is no reason to repeat initialization or restoration for this application update. If an earlier restoration is still incomplete, resume it with its original saved ZIP and matching device/receipt; merely mounting PFS1 does not prove completion.
+Save a current backup, disconnect file transfer, then install the matching application OTA. App730 keeps the PFS1 layout and existing storage partitions. There is no reason to repeat initialization or restoration for this application update. If an earlier restoration is still incomplete, resume it with its original saved ZIP and matching device/receipt; merely mounting PFS1 does not prove completion.
 
 Do not downgrade a PFS1 device to an old SPIFFS preparation build to make an optional query work. Use the connected device’s storage information and the [installation guide](INSTALLATION.md) to select the appropriate path.
 
@@ -28,7 +30,7 @@ A complete migration is a separate workflow, with a verified backup outside the 
 The required stages are:
 
 1. Read the original device using compatible firmware. Save all intended files, directories and Raw128 metadata to a ZIP on the computer. A download request is not enough: select the saved ZIP again and validate that it can be read. Keep the original backup separately.
-2. Select the saved ZIP in the same browser and verify the complete Raw128 source against the device. Keep the verification receipt on this origin. Check the target hardware, storage geometry and exact firmware/engine profile. For a new migration select **DE4.6 Final / App719** in Color Studio 3.70.0-beta.5. The simulator uses App719's exact PackedFS engine and geometry. Wait for the positive capacity result before changing firmware.
+2. Select the saved ZIP in the same browser and verify the complete Raw128 source against the device. Keep the verification receipt on this origin. Check the target hardware, storage geometry and exact firmware/engine profile. For a new migration select **DE4.6-t2 / 719 · SPIFFS → PFS1** in Color Studio 3.70.0. The simulator uses App719's exact PackedFS engine and geometry. Wait for the positive capacity result before changing firmware.
 3. With Z21 and S112 7.3.0 installed, select the [signed App719 ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip). For an eligible older bootloader, [the full Android DFU](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) installs S112/Z21 and then App719. Complete both phases, return to file transfer and freshly check the device, target counter, geometry and storage engine. Explicit initialization **erases E:**. Initialize once, after the source comparison and capacity test pass. [Bootloader, key and counter prerequisites](INSTALLATION.md)
 4. Restore from the saved archive. The transfer checks protocol acknowledgements and conflicts without fully rereading every file immediately. A disconnected operation can resume using the same archive, device and matching recovery state.
 5. Perform the **one final complete comparison** of files and Raw128 metadata, then acknowledge completion. A copied-file counter or a mounted target by itself is not the final verification. Restart and test navigation and a known tag.
@@ -47,11 +49,13 @@ No figure dumps, private backups, device addresses or signing keys are included 
 
 ## Deutsch
 
-Bei eingerichtetem PFS1, Z21 und S112 7.3.0 genügt auf dem ST7567-LCD die [App719-ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip). Eine unterbrochene Wiederherstellung setzt du mit der ursprünglichen Sicherung, demselben Browserprofil und dem zum Beleg passenden Firmwarestand fort.
+Bei eingerichtetem PFS1, Z21 und S112 7.3.0 genügt auf dem ST7567-LCD die [App730-ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip). Eine unterbrochene Wiederherstellung setzt du mit der ursprünglichen Sicherung, demselben Browserprofil und dem zum Beleg passenden Firmwarestand fort.
 
 1. Wähle im Dateimanager die Speicherumstellung. Bestätige das Quellformat SPIFFS und sichere die erreichbaren Dateien extern. PREP600 stellt Raw128 auf dafür geeigneten Altgeräten bereit. Für die Erstinstallation muss der App-Zähler unter 600 liegen, der vorhandene DFU-Schlüssel passen und die S112-Kennung 0x0103 oder 0x0126 lauten. Läuft PREP600 bereits, beginne mit der Raw128-Sicherung.
-2. Speichere das vollständige Raw128-Archiv. Wähle die gespeicherte ZIP erneut und vergleiche sie mit der Quelle. Behalte das Browserprofil mit dem Beleg. Für die neue Umstellung wähle DE4.6 Final / App719 und warte auf die bestandene Platzprüfung.
+2. Speichere das vollständige Raw128-Archiv. Wähle die gespeicherte ZIP erneut und vergleiche sie mit der Quelle. Behalte das Browserprofil mit dem Beleg. Für die neue Umstellung wähle DE4.6-t2 / 719 · SPIFFS → PFS1 und warte auf die bestandene Platzprüfung.
 3. Installiere je nach geprüftem Ausgangsstand die App719-ZIP oder das [zweistufige Komplettpaket](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip). Verbinde die Dateiübertragung neu und prüfe App719, Speicherchip und Engine. Erst nach diesem Abgleich die Initialisierung von E: bestätigen. Sie löscht die alten Daten.
 4. Stelle das Archiv wieder her. Nach einer Unterbrechung denselben Import fortsetzen. Lies zum Abschluss alle Dateiinhalte und die 128 Metadatenbytes je Eintrag zurück und bewahre die Sicherung auf.
+
+Erst nach vollständig geprüftem Rücklesen mit App719 folgt das Nur-App-Update auf App730. Bei vorhandener App730 auf PFS1 entfällt dieser Schritt. Kein Downgrade für den Assistenten.
 
 Bei unbekanntem Speicherformat oder nativem Upstream-LittleFS zunächst das Layout identifizieren. [Bebilderte Anleitung](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs) · [Migrationsset für Windows und Android](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip)
