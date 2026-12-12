@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="../app-icon.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Allmiibo DFU 3.70.0</title>
+  <title>Allmiibo DFU 3.70.1</title>
   <link rel="stylesheet" href="updater.css">
 </head>
 <body>
@@ -13,10 +13,10 @@
   <a data-en="← Back to the file manager" href="../" class="back-link">← Zurück zum Dateimanager</a>
   <p id="oled-guide-row" hidden><a data-en="OLED installation and test guide" id="oled-guide" href="../guide/index.html#oled">OLED-Anleitung für Installation und Prüfung</a></p>
   <div id="lcd-updater">
-  <p class="eyebrow">ALLMIIBO · LCD / OLED · <span data-en="FILE MANAGER">DATEIMANAGER</span> 3.70.0</p>
+  <p class="eyebrow">ALLMIIBO · LCD / OLED · <span data-en="FILE MANAGER">DATEIMANAGER</span> 3.70.1</p>
   <h1 id="profile-title" data-en="Update LCD firmware">LCD-Firmware übertragen</h1>
   <p><a data-en="Guide to firmware, the bootloader and LittleFS" id="guide-link" href="../guide/index.html" target="_blank" rel="noopener noreferrer">Anleitung für Firmware, Bootloader und LittleFS</a></p>
-  <p class="notice" id="profile-description" data-en="LCD · PFS1 · S112 7.3.0. Choose an application for your bootloader.">LCD · PFS1 · S112 7.3.0. Wähle eine App für deinen Bootloader.</p>
+  <p class="notice" id="profile-description" data-en="App730 is the current release for ST7567 LCD devices with Packed LittleFS (PFS1), Z21 and S112 7.3.0. If you have SPIFFS, migrate via App719 first.">App730 ist die aktuelle Version für ST7567-LCDs mit Packed LittleFS (PFS1), Z21 und S112 7.3.0. Bei SPIFFS zuerst mit App719 umstellen.</p>
   <section>
     <h2 data-en="1. Choose an update">1. Update auswählen</h2>
     <label data-en="Your device display" for="board-profile">Display deines Geräts</label>
@@ -32,9 +32,9 @@
     <p id="manual-preset-hint" hidden></p>
     <p id="lcd-candidate-status" role="status" hidden></p>
     <p id="selected-sha" hidden>SHA-256 · <code id="selected-digest"></code> <button type="button" id="copy-digest" data-en="Copy checksum">Prüfsumme kopieren</button> <span id="copy-result" role="status"></span></p>
-    <p id="lcd-stable-intro" data-en="Current stable LCD firmware: DE4.6 Final / App730 (device version 2.22.0-DE4.6-t13). The signed application ZIP is available here.">Aktuelle stabile LCD-Firmware: DE4.6 Final / App730 (Gerätekennung 2.22.0-DE4.6-t13). Die signierte Anwendungs-ZIP ist hier erhältlich.</p>
+    <p id="lcd-stable-intro" data-en="DE4.6 Final / App730 appears as 2.22.0-DE4.6-t13 on the device. If this version is already installed, you can skip the update.">DE4.6 Final / App730 erscheint am Gerät als 2.22.0-DE4.6-t13. Ist diese Version bereits installiert, kannst du das Update auslassen.</p>
     <p id="app730-download" hidden><button type="button" id="load-app730" disabled data-en="Select and check App730 (stable release)">App730 auswählen und prüfen (stabil)</button> <a href="../firmware/Allmiibo_LCD_App730_NUR_APP.zip" download data-en="Download App730 application ZIP">App730 als Anwendungs-ZIP herunterladen</a> · <a href="../downloads/lcd-app722/amiidb.pxc" download="amiidb.pxc" data-en="Download figure catalogue for E:/amiidb.pxc">Figurenkatalog für E:/amiidb.pxc herunterladen</a> · <span data-en="For ST7567 LCD devices with Packed LittleFS, Z21 and S112 7.3.0. For SPIFFS, finish migration with App719 first.">Für ST7567-LCD mit Packed LittleFS, Z21 und S112 7.3.0. Bei SPIFFS zuerst die Umstellung mit App719 abschließen.</span></p>
-    <p id="lcd-preview-download" hidden><button id="load-lcd-preview" type="button" disabled data-en="Load and check App719 directly">App719 direkt laden und prüfen</button> <a href="../firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip" download data-en="Archive · Download App719 for migration">Archiv · App719 für die Umstellung herunterladen</a> · <span data-en="Follow the SPIFFS migration guide. After verifying the restored files on App719, update to App730.">Folge der SPIFFS-Anleitung. Prüfe nach der Wiederherstellung auf App719 die Dateien und aktualisiere danach auf App730.</span></p>
+    <p id="lcd-preview-download" hidden><button id="load-lcd-preview" type="button" disabled data-en="Load and check App719 for migration">App719 für die Umstellung laden und prüfen</button> <a href="../firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip" download data-en="Archive · Download App719 for migration">Archiv · App719 für die Umstellung herunterladen</a> · <span data-en="Follow the SPIFFS migration guide. After verifying the restored files on App719, update to App730.">Folge der SPIFFS-Anleitung. Prüfe nach der Wiederherstellung auf App719 die Dateien und aktualisiere danach auf App730.</span></p>
     <p data-en="Load a bundled package or select a compatible application ZIP from your computer or phone.">Das mitgelieferte Paket laden oder eine passende Anwendungs-ZIP von deinem Computer oder Handy wählen.</p>
     <label data-en="Your firmware ZIP" for="file">Eigene Firmware-ZIP</label>
     <input id="file" type="file" accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream" aria-describedby="firmware-file-help">
@@ -44,10 +44,15 @@
       <p><a href="../firmware/Allmiibo_OLED_DE4_6_Test7_App87_NUR_APP_TEST.zip" download data-en="Archive · OLED Test 7 / App87 (ZIP)">Archiv · OLED Test 7 / App87 (ZIP)</a></p>
       <p><a data-en="Archive · OLED DE3.87 Test 6 / App86" href="https://github.com/bluecyber81/pixl.js/releases/download/de3.87-oled-t6/Allmiibo_OLED_DE3_87_Test6_APP.zip" download>Archiv · OLED DE3.87 Test 6 / App86</a> · <span data-en="SH1106, S112 7.2.0, SPIFFS or native LittleFS.">SH1106, S112 7.2.0, SPIFFS oder natives LittleFS.</span></p>
     </div>
-    <p id="lcd-system-guide"><a href="../guide/index.html#app730" data-en="App730 installation guide">App730-Anleitung</a> · <a href="../guide/index.html#android-app730" data-en="App730 full Android package for compatible older bootloaders with existing PFS1">App730-Komplettpaket für Android bei passendem älterem Bootloader und vorhandenem PFS1</a> · <a href="../guide/index.html#android-app719" data-en="S112 7.3.0 + Z21 + App719 · full Android package and requirements">S112 7.3.0 + Z21 + App719 · Android-Komplettpaket und Voraussetzungen</a> · <a href="../guide/index.html#littlefs" data-en="First migration from SPIFFS to Packed LittleFS">Erstumstellung von SPIFFS auf Packed LittleFS</a></p>
+    <p id="lcd-system-guide">
+      <a href="../guide/index.html#app730" data-en="App730 installation guide">App730-Anleitung</a> ·
+      <a href="../guide/index.html#android-app730" data-en="App730 full Android package for compatible older bootloaders with existing PFS1">App730-Komplettpaket für Android bei passendem älterem Bootloader und vorhandenem PFS1</a><br>
+      <a href="../guide/index.html#littlefs" data-en="First migration from SPIFFS to Packed LittleFS via App719">Erstumstellung von SPIFFS auf Packed LittleFS mit App719</a> ·
+      <a href="../guide/index.html#android-app719" data-en="Archive · App719 full Android package for migration">Archiv · App719-Komplettpaket für die Umstellung mit Android</a>
+    </p>
     <details id="lcd-downloads"><summary data-en="Archive / recovery">Archiv / Wiederherstellung</summary>
     <p><a data-en="Archived DE3.89 / App662 for LCD (app only)" href="../firmware/Allmiibo_LCD_DE3_89_662_NUR_APP.zip" download>Frühere LCD-App DE3.89 / App662 herunterladen (nur App)</a> · <span data-en="For an LCD with Packed LittleFS, Z21 and S112 7.3.0.">Für LCD mit Packed LittleFS, Z21 und S112 7.3.0.</span> <a data-en="Release notes and test results" href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.89" target="_blank" rel="noopener noreferrer">Versionshinweise und Prüfstand</a></p>
-    <p><a data-en="Full LCD package with S112 7.3.0, Z21 and App662 (Android ZIP)" href="https://github.com/bluecyber81/pixl.js/releases/download/de3.89/Allmiibo_LCD_S112_7_3_0_Z21_DE3_89_662_KOMPLETT.zip">LCD-Komplettpaket mit S112 7.3.0, Z21 und App662 (Android-ZIP)</a> · <span data-en="For compatible LCD devices with a bootloader counter below 21. Follow the installation guide and use nRF Device Firmware Update on Android. Then install the downloadable App719 application above.">Für passende LCD mit Bootloader-Zähler unter 21. Beachte die Installationsanleitung und verwende nRF Device Firmware Update auf Android. Danach die oben angebotene App719-Anwendung installieren.</span></p>
+    <p><a data-en="Full LCD package with S112 7.3.0, Z21 and App662 (Android ZIP)" href="https://github.com/bluecyber81/pixl.js/releases/download/de3.89/Allmiibo_LCD_S112_7_3_0_Z21_DE3_89_662_KOMPLETT.zip">LCD-Komplettpaket mit S112 7.3.0, Z21 und App662 (Android-ZIP)</a> · <span data-en="Archived recovery package for compatible LCD devices with a bootloader counter below 21. For an existing PFS1 volume, check the App730 installation guide first.">Archivpaket zur Wiederherstellung für passende LCDs mit Bootloader-Zähler unter 21. Bei vorhandenem PFS1 zuerst die App730-Anleitung prüfen.</span></p>
     <p><a data-en="Archived DE3.81 / App654 app for LCD" href="../firmware/Allmiibo_LCD_DE3_81_654_NUR_APP.zip" download>Frühere LCD-App DE3.81 / App654</a> · <a data-en="Archive and requirements" href="../guide/#android-de381">Archiv und Voraussetzungen</a></p>
     <p><a data-en="LCD test release DE3.88 / App661 (app-only ZIP)" href="../firmware/Allmiibo_LCD_DE3_88_661_NUR_APP.zip" download>LCD-Testversion DE3.88 / App661 (App-ZIP)</a> · <span data-en="For LCD with PFS1, Z21 and S112 7.3.0. Folder transfer and resumption have been tested on one LCD.">Für LCD mit PFS1, Z21 und S112 7.3.0. Ordnerübertragung und Wiederaufnahme wurden an einem LCD geprüft.</span> <a data-en="Installation and testing" href="../guide/#lcd-de388">Installation und Prüfung</a></p>
     <p><a data-en="LCD test release DE3.87 / App660 (app-only ZIP)" href="../firmware/Allmiibo_LCD_DE3_87_660_NUR_APP.zip" download>LCD-Testversion DE3.87 / App660 (App-ZIP)</a> · <span data-en="For LCD with PFS1, Z21 and S112 7.3.0. Physical testing of this new build is still pending.">Für LCD mit PFS1, Z21 und S112 7.3.0. Der Praxistest für diesen neuen Build ist noch offen.</span> <a data-en="Installation and testing" href="../guide/#lcd-de387">Installation und Prüfung</a></p>
@@ -57,14 +62,14 @@
     <p id="package-target" role="status" aria-live="polite"></p>
     <details><summary data-en="Which packages can I use?">Welche Pakete passen?</summary><p data-en="Choose LCD for PFS1 and S112 7.3.0, or OLED for SH1106 and S112 7.2.0 with existing SPIFFS or native LittleFS. The OLED selection accepts the published OLED application ZIP after its complete SHA-256 check. The page handles application updates.">Wähle LCD für PFS1 und S112 7.3.0 oder OLED für SH1106 und S112 7.2.0 mit bestehendem SPIFFS oder nativem LittleFS. Die OLED-Auswahl akzeptiert die veröffentlichte OLED-App-ZIP nach vollständiger SHA-256-Prüfung. Diese Seite verarbeitet App-Updates.</p><p data-en="For each package, this page checks the application length and SHA-256 against the Nordic init packet. For a bundled package it also checks the entire ZIP. The bootloader verifies the signature during transfer. Z15, Z17 and Z19 can also install an older, correctly signed application. With a recent device reading, the browser blocks a bundled downgrade and warns if a manually chosen ZIP has a lower application counter. Transfer starts after you select a device in step 2.">Bei jedem Paket prüft die Seite die Länge und den SHA-256-Wert der Anwendung anhand der Angaben im Nordic-Startpaket. Beim mitgelieferten Paket prüft sie zusätzlich die gesamte ZIP. Der Bootloader prüft beim Übertragen die Signatur. Z15, Z17 und Z19 können auch eine ältere, gültig signierte Anwendung installieren. Bei einer aktuellen Gerätediagnose sperrt der Browser ältere Katalogpakete. Für eine selbst gewählte ZIP mit niedrigerem App-Zähler erscheint ein Hinweis. Die Übertragung beginnt erst nach deiner Geräteauswahl in Schritt 2.</p></details>
   </section>
-  <p><a id="profile-source" data-en="LCD App730 firmware sources (ZIP)" href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_LCD_App730_Erweitert_Quellcode.zip" target="_blank" rel="noopener noreferrer">LCD App730 · Firmwarequellen (ZIP)</a></p>
+  <p><a id="profile-source" data-en="LCD App730 firmware sources (ZIP)" href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_LCD_App730_Erweitert_Quellcode.zip" target="_blank" rel="noopener noreferrer">LCD App730 · Firmwarequellen (ZIP)</a></p>
   <section>
     <h2 data-en="2. Select a device and transfer">2. Gerät auswählen und übertragen</h2>
     <p data-en="On your Allmiibo, open the firmware update option in Settings. Use the button below and select “pixl dfu”. The transfer then starts automatically.">Am Allmiibo unter „Einstellungen“ den Menüpunkt für das Firmware-Update öffnen. Dann unten „pixl dfu“ auswählen. Die Übertragung startet anschließend automatisch.</p>
     <button data-en="Select DFU device and transfer" id="button" type="button" disabled aria-describedby="capability transfer-reason status">DFU-Gerät auswählen und übertragen</button>
     <p id="capability" role="status"></p>
     <p id="transfer-reason" role="status" hidden></p>
-    <p id="device-check-row" hidden><a href="../?workspace=update" id="device-check-link" data-en="Open the file manager to check the device">Zur Geräteprüfung im Dateimanager</a></p>
+    <p id="device-check-row" hidden><a href="../?workspace=update" id="device-check-link" data-en="Check the device in the file manager">Gerät im Dateimanager prüfen</a></p>
     <a data-en="iPhone and iPad guide" id="apple-guide" href="../guide/index.html#iphone" hidden>Hilfe für iPhone und iPad</a>
     <div id="awake-panel" hidden>
       <label><input id="awake-choice" type="checkbox" checked> <span data-en="Keep the screen awake during the update">Display während des Updates wach halten</span></label>
@@ -92,14 +97,14 @@
 </main>
 <script src="vendor/crc32.js"></script>
 <script src="vendor/jszip-3.10.2.min.js"></script>
-<script src="secure-dfu.js?v=3.70.0"></script>
-<script src="validation-error.js?v=3.70.0"></script>
-<script src="package.js?v=3.70.0"></script>
-<script src="updater.js?v=3.70.0"></script>
-<script src="../firmware/releases.js?v=3.70.0"></script>
-<script src="bundled-packages.js?v=3.70.0"></script>
-<script src="../language-preference.js?v=3.70.0"></script>
-<script src="phase-labels.js?v=3.70.0"></script>
-<script type="module" src="page.js?v=3.70.0"></script>
+<script src="secure-dfu.js?v=3.70.1"></script>
+<script src="validation-error.js?v=3.70.1"></script>
+<script src="package.js?v=3.70.1"></script>
+<script src="updater.js?v=3.70.1"></script>
+<script src="../firmware/releases.js?v=3.70.1"></script>
+<script src="bundled-packages.js?v=3.70.1"></script>
+<script src="../language-preference.js?v=3.70.1"></script>
+<script src="phase-labels.js?v=3.70.1"></script>
+<script type="module" src="page.js?v=3.70.1"></script>
 </body>
 </html>

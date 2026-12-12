@@ -16,7 +16,7 @@ export const connectedLcd730 = Object.freeze({
   "groupCreateMembers": 8,
   "guardedWindowCredits": 2,
   "stagedWindowCredits": 2,
-  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_LCD_App730_Erweitert_Quellcode.zip",
+  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_LCD_App730_Erweitert_Quellcode.zip",
   "publicSourceSha256": "eb88412d6ebfac62cc953bed47d82e510d0307533dc90e509119a4df52e9ab55",
   "firmwareChannel": "normal",
   "releaseTag": "de4.6-app730",

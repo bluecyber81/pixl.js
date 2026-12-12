@@ -1,5 +1,5 @@
-import { oledApp88Package } from './oled-app88-reference.mjs?v=3.70.0';
-import { oledApp87Package } from './oled-app87-reference.mjs?v=3.70.0';
+import { oledApp88Package } from './oled-app88-reference.mjs?v=3.70.1';
+import { oledApp87Package } from './oled-app87-reference.mjs?v=3.70.1';
 import {lcdApp717, lcdApp717Package} from './lcd-app717-reference.mjs';
 import {lcdTest716, lcdTest716Package} from './lcd-app716-reference.mjs';
 import {lcdTest708, lcdTest708Package} from './lcd-app708-reference.mjs';
@@ -16,7 +16,7 @@ import {connectedLcd719, lcdApp719Package} from './connected-lcd719.mjs';
 import {connectedLcd720, lcdApp720Package} from './connected-lcd720.mjs';
 import {connectedLcd721, lcdApp721Package} from './connected-lcd721.mjs';
 import {connectedLcd722, lcdApp722Package} from './connected-lcd722.mjs';
-import {connectedLcd730, lcdApp730Package} from './connected-lcd730.mjs?v=3.70.0';
+import {connectedLcd730, lcdApp730Package} from './connected-lcd730.mjs?v=3.70.1';
 
 export function nrfDfuLink(entry) {
     const transferPackage = [[oledApp88Package], [oledApp87Package], [lcdApp730Package, connectedLcd730], [lcdApp722Package, connectedLcd722], [lcdApp721Package, connectedLcd721], [lcdApp720Package, connectedLcd720], [lcdApp719Package, connectedLcd719], [lcdApp717Package, lcdApp717], [lcdTest716Package, lcdTest716], [lcdTest708Package, lcdTest708], [lcdFinal707Package, lcdFinal707], [lcdTest688Package, lcdTest688], [lcdTest685Package, lcdTest685], [lcdTest684Package, lcdTest684], [lcdTest683Package, lcdTest683], [lcdTest679Package, lcdTest679], [lcdFinal680Package, lcdFinal680], [lcdTest680Package, lcdTest680]]

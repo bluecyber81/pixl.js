@@ -3,7 +3,7 @@ import {oledApp87} from './oled-app87-reference.mjs';
 import {connectedLcd720, lcdApp720Package} from './connected-lcd720.mjs';
 import {connectedLcd721, lcdApp721Package} from './connected-lcd721.mjs';
 import {connectedLcd722, lcdApp722Package} from './connected-lcd722.mjs';
-import {connectedLcd730, lcdApp730Package} from './connected-lcd730.mjs?v=3.70.0';
+import {connectedLcd730, lcdApp730Package} from './connected-lcd730.mjs?v=3.70.1';
 import {manualLcdReferences} from './manual-lcd.mjs';
 import {connectedLcd719, lcdApp719Package} from './connected-lcd719.mjs';
 import {connectedLcd718} from './connected-lcd718.mjs';
@@ -29,8 +29,9 @@ import { lcdTest685Package } from './lcd-app685-reference.mjs';
 import { lcdTest684Package } from './lcd-app684-reference.mjs';
 import { lcdTest679, lcdTest679Package } from './lcd-app679-reference.mjs';
 import { createScreenAwake } from './screen-awake.mjs';
-import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.70.0';
+import { nrfDfuLink } from './nrf-dfu-link.mjs?v=3.70.1';
 import { bluetoothAccessIssue } from './bluetooth-access.mjs';
+import { packageLabel, checkedPackageHint } from './package-guidance.mjs';
 import { lcdPreviews, lcdPreviewPackages } from './lcd-private-reference.mjs?v=3.70.0-beta.8.1';
 import { lcdRelease } from './lcd-release-reference.mjs?v=3.70.0-beta.8.1';
 
@@ -45,6 +46,8 @@ const transferReason = document.getElementById('transfer-reason');
 const deviceCheckRow = document.getElementById('device-check-row');
 const androidHandoff = document.getElementById('android-handoff'), androidLink = document.getElementById('android-dfu-link');
 const defaultBundledInfo = bundledInfo.textContent;
+const lcdProfile = document.getElementById('profile-description');
+const lcdProfileText = [lcdProfile.textContent, lcdProfile.dataset.en];
 const boardSelect = document.getElementById('board-profile');
 // A file-manager handoff is a comparison hint. Nordic DFU does not identify the display.
 let recoveryLocked, boardHints, handoffBoard;
@@ -126,7 +129,10 @@ function targetDescription(target) {
     if (latestState.previewVersion) {
         const published = guardedTests.some(entry => !entry.privatePreview && entry.version === latestState.previewVersion) || AllmiiboFirmwareReleases.packages.some(entry => entry.board === 'LCD' &&
             entry.version === latestState.previewVersion && entry.channel === 'prerelease');
-        const label = target.counter === 730 ? choose('Freigegebene LCD-Firmware', 'Final LCD firmware') : [717,719].includes(target.counter) ? choose('Frühere stabile LCD-Ausgabe', 'Earlier stable LCD release') : published ? choose('LCD-Testversion', 'LCD test release') : choose('Privates LCD-Prüfpaket', 'Private LCD test package');
+        const label = target.counter === 730 ? 'DE4.6 Final / App730'
+            : target.counter === 719 ? choose('Archiv · App719 für die SPIFFS-Umstellung', 'Archive · App719 for SPIFFS migration')
+            : target.counter === 717 ? choose('Frühere stabile LCD-Ausgabe', 'Earlier stable LCD release')
+            : published ? choose('LCD-Testversion', 'LCD test release') : choose('Privates LCD-Prüfpaket', 'Private LCD test package');
         lines.unshift(label + ' · ' + latestState.previewVersion);
     }
     if (target.counter === lcdTest690.applicationCounter) lines.push(choose('App690 ist eine lokale signierte Testausgabe. Die Geräteabnahme steht noch aus.', 'App690 is a locally supplied signed test build. Device acceptance is still pending.'));
@@ -227,6 +233,7 @@ function showSource(board, selectedVersion) {
 }
 function controls() {
     readDeviceLink();
+    document.getElementById('package-target').textContent = targetDescription(latestState.target);
     const loading = bundled?.loading === true;
     const boardConflict = boardHints.length > 1 || handoffBoard && handoffBoard !== boardSelect.value;
     const ref = recentBootReference();
@@ -264,7 +271,6 @@ function controls() {
     ];
     transferReason.hidden = !reason || !supported;
     setText(transferReason, ...(reason || ['']));
-    deviceCheckRow.hidden = !supported || !(unknownTestDevice || boardConflict || recoveryBlocks(target) || needsPfs(target));
     boardSelect.disabled = latestState.busy || latestState.loading || loading;
     fileInput.disabled = boardConflict || latestState.busy || latestState.loading || loading;
     selectButton.disabled = Boolean(reason || !supported || !latestState.ready || loading);
@@ -294,13 +300,12 @@ function controls() {
     document.getElementById('selected-sha').hidden = !displayed;
     candidateStatus.hidden = !displayed;
     if (displayed) {
-        const stable = displayed.id === lcdApp730Package.id;
-        const test = displayed.channel === 'prerelease';
+        const [deLabel, enLabel] = packageLabel(displayed, lcdApp730Package.id, lcdApp719Package.id);
         const scope = displayed.board + ' · ' + displayed.bootloader + ' · ' + displayed.softDevice;
-        const name = displayed.version + ' / App' + displayed.counter;
+        const name = ' / App' + displayed.counter + ' · ' + displayed.version;
         setText(candidateStatus,
-            (privateTarget ? 'Privates LCD-Prüfpaket' : stable ? 'DE4.6 Final / App730' : test ? 'Experimentelle Testausgabe' : 'Archiv') + ' · ' + name + ' · ' + scope + ' · ' + displayed.bytes + ' Byte',
-            (privateTarget ? 'Private LCD test package' : stable ? 'DE4.6 Final / App730' : test ? 'Experimental test release' : 'Archive') + ' · ' + name + ' · ' + scope + ' · ' + displayed.bytes + ' bytes');
+            deLabel + name + ' · ' + scope + ' · ' + displayed.bytes + ' Byte',
+            enLabel + name + ' · ' + scope + ' · ' + displayed.bytes + ' bytes');
     }
     const showMigration = selected?.id === lcdApp719Package.id && !(ref && ref.app > selected.counter);
     document.getElementById('lcd-preview-download').hidden = !showMigration;
@@ -318,22 +323,27 @@ function controls() {
     loadApp730.disabled = packageBlocked(app730);
     loadBundled.disabled = packageBlocked(selected);
     loadPreview.disabled = !showMigration || packageBlocked(bundled?.catalog.packages.find(entry => entry.id === lcdApp719Package.id));
+    // Replace guidance from an older handoff after re-reading the device or changing the ZIP.
+    const handoffPackage = target ? loaded : selected;
+    if (handoffPackage && !loading && !latestState.loading && !latestState.busy) {
+        setText(bundledInfo, ...checkedPackageHint(handoffPackage, lcdApp730Package.id, lcdApp719Package.id, ref, latestState.ready));
+    }
     if (downgrade) setText(bundledInfo, 'Die gelesene Anwendung hat einen höheren Zähler. Wähle eine gleich neue oder neuere Version.', 'The installed application has a higher counter. Choose the same or a newer version.');
     if (mismatch) setText(bundledInfo, `Dieses Paket setzt ${selected.bootloader} und ${selected.softDevice} voraus. Die zuletzt gelesenen Bootdaten weichen davon ab.`, `This package requires ${selected.bootloader} and ${selected.softDevice}. The most recent boot readings differ from this profile.`);
     if (boardConflict) setText(bundledInfo, 'Die Displayauswahl widerspricht dem Gerätelink. Öffne die DFU-Seite vom passenden Gerät erneut.',
         'The selected display conflicts with the device link. Open DFU again from the matching device.');
     // A manually loaded ZIP must never hand off a different dropdown package.
     // Private packages have no published native-app URL and stay in this browser.
-    const handoffPackage = target ? loaded : selected;
     const needsCurrentLcd = guardedTests.some(entry => entry.counter === handoffPackage?.counter) &&
         (!ref || ref.board !== 'LCD' || handoffBoard !== 'LCD' || needsPfs(handoffPackage));
+    deviceCheckRow.hidden = !supported || !(unknownTestDevice || boardConflict || recoveryBlocks(target) || needsPfs(target) || needsCurrentLcd);
     const androidUrl = !recoveryBlocks(handoffPackage) && !needsCurrentLcd && !packageBlocked(handoffPackage) && nrfDfuLink(handoffPackage);
     if (needsCurrentLcd && !boardConflict && !mismatch && !downgrade)
-        setText(bundledInfo, `Zum Übertragen von App${handoffPackage.counter} die Geräteinfo im Dateimanager öffnen und das Update von dort starten. Die ZIP lässt sich hier offline prüfen.`,
-            `To transfer App${handoffPackage.counter}, open device info in the file manager and start the update there. You can check the ZIP offline here.`);
+        setText(bundledInfo, `Für App${handoffPackage.counter} im Dateimanager „Gerät aktualisieren“ öffnen und „Gerät prüfen“ wählen. Die ZIP kannst du hier offline prüfen.`,
+            `For App${handoffPackage.counter}, open “Update device” in the file manager and select “Check device”. You can check the ZIP offline here.`);
     if (recoveryBlocks(handoffPackage)) setText(bundledInfo,
-        'Recovery-Schreibschutz aktiv. Öffne die Geräteinfo nach der Rückkehr in den Normalbetrieb erneut.',
-        'Recovery write protection is active. Reopen device info after returning to normal mode.');
+        'Recovery-Schreibschutz aktiv. Prüfe das LCD nach der Rückkehr in den Normalbetrieb unter „Gerät aktualisieren“ erneut.',
+        'Recovery write protection is active. Return to normal mode, then check the LCD again under “Update device”.');
     if (androidUrl) androidLink.setAttribute('href', androidUrl);
     else androidLink.removeAttribute('href');
     androidHandoff.hidden = !androidUrl;
@@ -434,7 +444,7 @@ const updater = new AllmiiboDfuUpdater({
         windowedFirmwareWrites: boardSelect.value === 'LCD' }),
     onStatus: (de, en) => setText(statusText, de, en),
     onPhase: showPhase,
-    onState: state => { latestState = state; document.getElementById('package-target').textContent = targetDescription(state.target); controls(); },
+    onState: state => { latestState = state; controls(); },
     onProgress: state => {
         const valid = state && Number.isFinite(state.totalBytes) && state.totalBytes > 0 && Number.isFinite(state.currentBytes);
         progressBar.hidden = !valid;
@@ -461,11 +471,10 @@ function profileInfo() {
     setText(document.getElementById('profile-title'),
         oled ? 'OLED-Firmware übertragen' : 'LCD-Firmware übertragen',
         oled ? 'Update OLED firmware' : 'Update LCD firmware');
-    setText(document.getElementById('profile-description'),
-        oled ? 'OLED SH1106 · S112 7.2.0 · vorhandenes SPIFFS oder natives LittleFS. App88 ist eine Testversion. Die Prüfung am OLED steht aus.'
-            : 'LCD · PFS1 · S112 7.3.0. Wähle eine App für deinen Bootloader.',
-        oled ? 'OLED SH1106 · S112 7.2.0 · existing SPIFFS or native LittleFS. App88 is a test release. Physical OLED acceptance is pending.'
-            : 'LCD · PFS1 · S112 7.3.0. Choose an application for your bootloader.');
+    setText(lcdProfile, ...(oled ? [
+        'OLED SH1106 · S112 7.2.0 · vorhandenes SPIFFS oder natives LittleFS. App88 ist eine Testversion.',
+        'OLED SH1106 · S112 7.2.0 · existing SPIFFS or native LittleFS. App88 is a test release.'
+    ] : lcdProfileText));
     setText(bundledInfo,
         oled ? 'Veröffentlichte OLED-App für SH1106 und S112 7.2.0 wählen.' : defaultBundledInfo,
         oled ? 'Choose the published OLED application for SH1106 and S112 7.2.0.' : defaultBundledInfoEnglish);
@@ -479,15 +488,14 @@ function populateCatalog(id) {
     bundledSelect.appendChild(placeholder);
     bundledSelect.value = '';
     const entries = bundled?.catalog.packages.filter(entry => entry.board === boardSelect.value) || [];
-    const current = entries.find(entry => entry.channel !== 'prerelease');
     for (const entry of entries) {
         const option = document.createElement('option');
         option.value = entry.id;
         const size = (entry.bytes / 1024).toFixed(1) + ' KiB';
-        const label = entry.board === 'OLED' ? (entry.counter === 88 ? 'Test 8 / App88' : 'Archiv / Archive · App' + entry.counter) + ' · ' : 'App' + entry.counter + ' · ';
-        const preview = entry.channel === 'prerelease';
-        setText(option, `${label}${entry.version} · ${preview ? 'Testversion' : entry === current ? 'Stabile Ausgabe' : 'Frühere stabile Ausgabe'} · ${entry.bootloader} · ${size}`,
-            `${label}${entry.version} · ${preview ? 'test release' : entry === current ? 'stable release' : 'earlier stable release'} · ${entry.bootloader} · ${size}`);
+        const [deLabel, enLabel] = packageLabel(entry, lcdApp730Package.id, lcdApp719Package.id);
+        const prefix = 'App' + entry.counter + ' · ';
+        const suffix = ' · ' + entry.version + ' · ' + entry.bootloader + ' · ' + size;
+        setText(option, prefix + deLabel + suffix, prefix + enLabel + suffix);
         bundledSelect.appendChild(option);
     }
     const installed = recentBootReference();
@@ -506,8 +514,6 @@ function populateCatalog(id) {
     }
     if (selected) {
         bundledSelect.value = selected.id;
-        setText(bundledInfo, `${selected.version} ist vorausgewählt. Tippe auf „Paket laden und prüfen“.`,
-            `${selected.version} is preselected. Choose “Load and check package”.`);
     } else if (id !== undefined) {
         setText(bundledInfo, 'Der Link gehört zu keinem eindeutigen Paket für dieses Display. Bitte ein Paket auswählen.',
             'This link does not identify a single package for this display. Please choose one.');

@@ -50,6 +50,9 @@ h1 { margin: 0; font-size: clamp(2rem, 5.2vw, 3.65rem); letter-spacing: -.045em;
 .chapters section:target { border-color: var(--accent); }
 .chapters h2 { margin: 0; font-size: clamp(1.4rem, 3vw, 1.95rem); letter-spacing: -.03em; text-wrap: balance; }
 .chapters section > p { margin: .65rem 0 1.15rem; }
+#geraetepruefung ul { padding-inline-start: 1.35rem; }
+#geraetepruefung li + li { margin-top: .75rem; }
+#geraetepruefung li::marker { color: var(--accent); }
 .steps { margin: 1rem 0 0; padding-inline-start: 1.82rem; }
 .steps li { margin: .95rem 0; padding-inline-start: .25rem; }
 .steps li::marker { font-weight: 750; color: var(--accent); }

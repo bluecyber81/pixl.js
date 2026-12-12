@@ -1,11 +1,11 @@
 Allmiibo Color Studio · Öffentliche Ausgabe / Public release
-Dateimanager 3.70.0 · LCD App730 Final
+Dateimanager 3.70.1 · LCD App730 Final
 Deutsch · English below
 
 DEUTSCH
 https://bluecyber81.github.io/pixl.js/guide/index.html#app730
 
-Dateimanager 3.70.0 verwenden
+Dateimanager 3.70.1 verwenden
 Häkchen bleiben beim Blättern erhalten. Markierte Dateien lassen sich als eigene ZIP sichern. Die Figurenansicht prüft die Gerätekennung vor der Freigabe des Formatpfads.
 
 1. Starten und verbinden — Öffne den Dateimanager (https://bluecyber81.github.io/pixl.js/). Für ein LCD mit App730 öffnest du am Gerät BLE Dateitransfer. Wähle im Browser Verbinden und dein Allmiibo. Die Geräteübersicht zeigt die gemeldete Firmware. Für die Webfassung allein ist kein Geräteupdate erforderlich.
@@ -23,11 +23,17 @@ Häkchen bleiben beim Blättern erhalten. Markierte Dateien lassen sich als eige
 Zuerst den Gerätestand lesen
 Öffne die Geräteübersicht im Dateimanager (https://bluecyber81.github.io/pixl.js/). Öffne auf dem Allmiibo BLE Dateitransfer (bei älteren Versionen „Bluetooth-Dateiübertragung“), klicke im Browser auf Verbinden und wähle dein Pixl.js. Wenn mehrere Geräte in der Nähe sind, lass nur das Zielgerät sichtbar.
 
-1. Modell und Software festhalten — Prüfe am Gerät, ob es die LCD- oder OLED-Variante ist. Öffne für OLED die Anleitung zur OLED-Testversion. Im Dateimanager stehen Browser- und Geräteversion getrennt. Auf dem LCD kannst du unter Gerät & Diagnose mit Bootloader- und SoftDevice-Angaben lesen Bootloaderzähler, SoftDevice und Prüfergebnisse abfragen.
+1. Modell und Software festhalten — Prüfe am Gerät, ob es die LCD- oder OLED-Variante ist. Öffne für OLED die Anleitung zur OLED-Testversion. Im Dateimanager stehen Browser- und Geräteversion getrennt. Im Browser kannst du für das LCD unter Gerät & Diagnose mit Bootloader- und SoftDevice-Angaben lesen Bootloaderzähler, SoftDevice und Prüfergebnisse abfragen.
 
 2. Speicher erkennen — Auf einem LCD siehst du unter Sicherung → LittleFS: Umstellung & Wiederherstellung → Speicherstatus lesen, ob E: schon Packed LittleFS (PFS1) verwendet. Bei abgeschlossenem Import geht es direkt zum App-Update. Bei offenem Import geht es zum Fortsetzen mit der gespeicherten ZIP.
 
 3. Unbekannte Angaben klären — Eine ältere App wie DE3.8 kann Bootloader- oder Speicherangaben offenlassen. Kläre in diesem Fall die Displayvariante, die installierte Firmware und das Speicherlayout vor der Paketwahl.
+App730 im Browser prüfen — Verbinde das LCD im Dateimodus. Öffne Gerät & Diagnose (https://bluecyber81.github.io/pixl.js/?workspace=device) und bei Bedarf Gerät, Speicher und Verbindung. Wähle Alle Diagnosewerte auslesen.
+App730 Final · Prüfung nach dem Update vergleicht LCD, Version, Zähler und SourceID sowie Z21, S112 7.3.0 und das PFS1-Speicherprofil. Fehlende Angaben bleiben offen. Bei Abweichungen, Schreibschutz oder Problemen mit dem Journal lass E: unverändert. Sichere den Bericht und prüfe die Fehlerzähler unter Laufzeit. Bei „Nicht geprüft“ ist der Journalzustand offen.
+Der Bericht allein bestätigt weder das installierte Programmabbild noch einen vollständigen Import. Das Bluetooth-Intervall und 2M RX/TX beschreiben die Verbindung beim Auslesen. Die tatsächliche Dauer siehst du unter Übertragen → Uploadläufe vergleichen.
+Start und Akkuspannung vergleichen
+Öffne Startzeiten der Anwendung → Startzeiten lesen → Startbericht speichern. Für Kaltstartreihen vergleichen brauchst du je Reihe 3 bis 20 Berichte derselben Firmware. Verwende pro Neustart nur einen Bericht und für beide Reihen dasselbe LCD mit derselben Sammlung und ähnlicher Akkuspannung. Die Zeit beginnt mit der Speicherinitialisierung. Die erste sichtbare Anzeige prüfst du am LCD.
+Unter Spannungsverlauf → Aufzeichnung starten liest der Browser alle 10 Sekunden den zuletzt gespeicherten Wert. Wähle vor dem Trennen CSV speichern für die letzten 120 Einträge. Die Differenz zwischen geglätteter und letzter Spannung zeigt die Glättung. „Messwert minus App730-Standard“ zeigt die Skalierung desselben ADC-Werts. Daraus lässt sich kein Messfehler bestimmen. Für den Abgleich brauchst du eine externe Referenz.
 
 LCD App730 Final
 Schon installiert? Meldet dein LCD 2.22.0-DE4.6-t13 und den App-Zähler 730, bist du fertig. Genau diese signierte Firmware ist jetzt die stabile Ausgabe. Die Kennung t13 bleibt erhalten. Bei einem höheren Zähler behalte die neuere Version.
@@ -51,21 +57,21 @@ Alternativ mit dem Android-Handy übertragen —
 2. Öffne sie in nRF Device Firmware Update (https://play.google.com/store/apps/details?id=no.nordicsemi.android.dfu). Bietet der Updater In nRF DFU öffnen (Android) an, kannst du das Paket auch direkt übergeben.
 
 3. Trenne die Dateiverbindung. Öffne am LCD Einstellungen → Firmware-Update. Wähle in der Nordic-App pixl dfu und starte die Übertragung.
-Nach dem Neustart — Lass Bildschirm und Verbindung bis zur Bestätigung aktiv. Warte auf das normale LCD-Menü. Öffne BLE Dateitransfer, verbinde wieder Pixl.js und prüfe unter Gerät & Diagnose die Kennung 2.22.0-DE4.6-t13 und den App-Zähler 730. Vergleiche die Einstellungen und öffne eine bekannte Figur.
+Nach dem Neustart — Lass Bildschirm und Verbindung bis zur Bestätigung aktiv. Warte auf das normale LCD-Menü. Öffne BLE Dateitransfer, verbinde wieder Pixl.js und prüfe unter Gerät & Diagnose die Kennung 2.22.0-DE4.6-t13 und den App-Zähler 730. Öffne die Prüfung nach dem Update. Vergleiche die Einstellungen und öffne eine bekannte Figur.
 Prüfsumme, Quellen und Paketvorschau
 SHA-256 der Nur-App-ZIP (253.417 Byte)
 3696edb003a0b05eb0752ed7194d48df70db74c0a2a2687a14bf5e59478bb02e
-App730-Firmwarequellen mit Kataloggenerator (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_LCD_App730_Erweitert_Quellcode.zip) · Version auf GitHub (https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730) · Paket im Updater ansehen (https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.6-app730-lcd-app#board=LCD). Für die Übertragung die Geräteprüfung im Dateimanager verwenden.
+App730-Firmwarequellen mit Kataloggenerator (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_LCD_App730_Erweitert_Quellcode.zip) · Version auf GitHub (https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730) · Paket im Updater ansehen (https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.6-app730-lcd-app#board=LCD). Für die Übertragung die Geräteprüfung im Dateimanager verwenden.
 
 Was App730 ändert
-App730 speichert Uploads schneller im Zwischenordner und prüft beim Start den Speicher zügiger. Bei einer passenden Bluetooth-Verbindung mit 2M PHY fragt sie im Dateimodus einmal ein Intervall von 15 ms an. Das Handy oder der Computer entscheidet darüber.
+App730 speichert Uploads schneller im Zwischenordner und prüft beim Start den Speicher zügiger. Bei 2M in beide Richtungen und Latenz 0 fragt sie im Dateimodus einmal ein Intervall von 15 ms an. Das Handy oder der Computer entscheidet darüber.
 1.081 Dateien auf einem ST7567-LCD — Version   Upload   Start mit Dateien
 App722   8:59,122   3,812 s
 App729   9:44,810   3,940 s
 App730   6:31,215   3,802 s
 Der Upload brauchte 27,43 % weniger Zeit als mit App722. Beim Start lagen nur 10 Millisekunden dazwischen. Nach dem Neustart stimmten alle 1.081 Dateien und je 128 Byte Metadaten überein.
 Was genau wurde gemessen?
-Je ein Lauf mit 53 Ordnern und 658.806 Byte, bei unterschiedlichen Webständen und Funkbedingungen. App730 lief mit dem Dateimanager 3.70.0 in der Vergleichsfassung 8.8. Bei App722 waren anfangs 32 KiB mehr frei. Der Upload ist in Minuten und Sekunden angegeben, ohne Neustart und Rücklesen. Die Startzeit reicht vom Beginn der Speicherinitialisierung bis zur ersten Ereignisverarbeitung. Der Bootloader und die Reaktion des Displays sind ausgenommen. Die Testdateien hatten durchgehend den Attributwert FF.
+Je ein Lauf mit 53 Ordnern und 658.806 Byte, bei unterschiedlichen Webständen und Funkbedingungen. Der App730-Lauf nutzte die frühere Vergleichsfassung 8.8 des Dateimanagers. Bei App722 waren anfangs 32 KiB mehr frei. Der Upload ist in Minuten und Sekunden angegeben, ohne Neustart und Rücklesen. Die Startzeit reicht vom Beginn der Speicherinitialisierung bis zur ersten Ereignisverarbeitung. Der Bootloader und die Reaktion des Displays sind ausgenommen. Die Testdateien hatten durchgehend den Attributwert FF.
 Schrift und Kontrast — Die vertrauten Buchstaben aus App726 sind zurück, einschließlich Ä, Ö, Ü und ß. Die Schrift ist bereits in der Firmware enthalten. Der kompakte Zeichensatz behält auch ō und geschwungene Anführungszeichen. Die Markierung deckt Unterlängen in der letzten Menüzeile ab. Lange Namen lassen Platz für den Scrollbalken.
 Unter Einstellungen → Kontrast kannst du mit der Wippe zwischen 45 % und 100 % wählen. Die Vorschau reagiert sofort. Bestätige mit der Mitte. Die Hintergrundbeleuchtung lässt sich getrennt einstellen.
 
@@ -90,7 +96,7 @@ App730 verwendet dieselbe Datei wie App722. Ist sie bereits auf E: vorhanden und
 
 3. Öffne den Upload, wähle Dateien auswählen und prüfen und dann die heruntergeladene amiidb.pxc. Kontrolliere den Zielpfad E:/amiidb.pxc und bestätige die Übertragung. Die Datei muss direkt unter E liegen und genau diesen Namen tragen.
 
-4. Beende die Dateiübertragung am LCD und öffne dort den Figurenkatalog. Die Zusatzdatei ergänzt chinesische Suchnamen und übersetzte Spielhinweise. Die LCD-Schrift enthält keine chinesischen Schriftzeichen. Ohne passende Zusatzdatei stehen englische Figurennamen sowie die eingebauten deutschen und englischen Hinweise weiterhin zur Verfügung.
+4. Beende die Dateiübertragung am LCD und öffne die Amiibo-Datenbank. Die Zusatzdatei ergänzt chinesische Suchnamen und übersetzte Spielhinweise. Die LCD-Schrift enthält keine chinesischen Schriftzeichen. Ohne passende Zusatzdatei stehen englische Figurennamen sowie die eingebauten deutschen und englischen Hinweise weiterhin zur Verfügung.
 Figurenbilder online und offline ansehen — Öffne den Figurenkatalog (https://bluecyber81.github.io/pixl.js/?workspace=catalogue), suche beispielsweise nach „Mario“ oder „Mineru“ und aktiviere Bilder anzeigen. Über Details wählst du eine Figur. Bild einmal laden öffnet ihr Produktbild. Katalogdaten sind in der Anwendung enthalten. Die Produktbilder kommen bei Bedarf von GitHub oder Nintendo. Der Bildanbieter erhält dabei die Bildadresse und deine IP-Adresse.
 Öffne mit Internetzugang Bilder offline speichern. Ausgewählte Figur speichern übernimmt eine Figur nach der Detailauswahl. Diese Seite speichern übernimmt die bis zu 40 angezeigten Treffer. Der Bereich zählt neu gespeicherte, bereits vorhandene und fehlgeschlagene Bilder. Galerie, Figurendetails und Dateivorschau verwenden die örtliche Kopie im selben Browserprofil und auf derselben Website. Bildspeicher leeren verlangt eine zweite Bestätigung. Beim Löschen der Websitedaten gehen die gespeicherten Bilder ebenfalls verloren.
 Bei einem fehlenden oder blockierten Bild bleiben Name, öffentliche Figuren-ID und weitere Katalogangaben verfügbar. Für die Dateivorschau steht Erneut laden bereit. Ein gespeichertes Produktbild enthält keine verwendbare Amiibo-Datei. Deine eigenen Dateien sicherst du separat unter Sicherung.
@@ -160,15 +166,26 @@ Das LCD mit der Fernbedienung steuern —
 Auf App730 kannst du auch im laufenden Spiel ein einzelnes Displayfoto abrufen. Lass alle Fernbedientasten los, warte auf den Abschluss des letzten Befehls und wähle Displaybild aktualisieren. Sobald die Web-App ein laufendes Spiel erkennt, pausiert sie automatische Fotos nach Tastendruck. Jedes manuell angeforderte Foto zeigt eine einzelne Aufnahme des LCD.
 Für eigene Fernbedienungssoftware beschreibt das Protokoll der Spieltasten (JSON) (https://bluecyber81.github.io/pixl.js/remote-game-v1.json) die unterstützten Spielbefehle.
 
-Zur letzten Figur zurückkehren und das Aufwachen prüfen
-Drücke bei einer aktiven Figur im Datei-Emulator oder in der Amiibo-Datenbank die Mitte und wähle Zurück zur Liste. Prüfe, welche Figur markiert ist. Für den Aufwachtest schalte App fortsetzen ein, lass das Gerät mit aktiver Figur einschlafen und wecke es wieder auf.
-Öffne unter Gerät & Diagnose die Geräteprüfung für Rückkehr und Aufwachen. Trage je App ein, was du gesehen hast. Du kannst Diagnosewerte vor und nach den Versuchen anhängen und alles zusammen als JSON speichern.
+App730 am LCD prüfen
+Öffne unter Gerät & Diagnose → Geräteprüfung: Rückkehr und Aufwachen → LCD-Prüfungen den Prüfbereich App730 · Zusatzprüfungen. Acht freiwillige Fälle ergänzen die 40 Basisfälle. Die Auswahl protokolliert Beobachtungen und startet keine Übertragung. Ältere Berichte kannst du weiterhin öffnen. Erfasse eigene Beobachtungen, Geräteauszüge und Tests am Computer getrennt. Lass ungeprüfte Fälle offen.
+
+• Prüfe Schrift und Kontrast auch in der untersten Zeile. Prüfe, ob die Wippe nur einmal reagiert und die Auswahl bei Rückkehr ins Menü bestehen bleibt. Ein Displayfoto zeigt nur den Bildinhalt.
+
+• Prüfe den Watchdog auf Seite 2 des Gerätetests. Ein weiterer kurzer Mitteldruck öffnet den Lichttest. Vergleiche links 5 % und rechts 100 %. Halte die Mitte zum Beenden und prüfe, ob die bisherige Helligkeit zurückkehrt.
+
+• Notiere unter Akkudetails Spannung, Ladestatus und ADC-Wert. Suche in der Amiibo-Datenbank eine bekannte Figur. Notiere, ob die Katalogdatei installiert ist.
+
+• Lies nach einem Neustart Startzeit und Bluetooth-Intervall aus. Ergänze die Dauer der Speicherprüfung, freien Platz und RX/TX.
+
+• Übernimm Dateizahl, Dauer im Zwischenordner und Gesamtzeit aus einem vorhandenen Übertragungsbericht. Bestätige Inhalte und 128 Metadatenbytes nur, wenn du sie nach einem Neustart zurückgelesen und mit der Vorlage verglichen hast. Unter Sicherung → Zwei Sicherungs-ZIPs vergleichen brauchst du dafür zwei vollständige Raw128-Sicherungen desselben Ordners.
+Zur letzten Figur zurückkehren und das Aufwachen prüfen — Drücke bei einer aktiven Figur im Amiibo-Emulator oder in der Amiibo-Datenbank die Mitte und wähle Zurück zur Liste. Prüfe, welche Figur markiert ist. Für den Aufwachtest schalte App fortsetzen ein, lass das Gerät mit aktiver Figur einschlafen und wecke es wieder auf.
+Trage deine Beobachtung für jede App in die Geräteprüfung ein. Du kannst vorher und nachher ausgelesene Werte anhängen und den Bericht als JSON speichern.
 Wenn du einen Entwurf in zwei Tabs bearbeitest, kannst du die beiden Stände einzeln öffnen. Falls der Browser keine Entwürfe speichern kann, wähle Entwurf als JSON sichern. Mit Gespeicherten Bericht öffnen kannst du später daran weiterarbeiten.
 Unter Gespeicherte Geräteprüfungen vergleichen wählst du zwei bis acht exportierte Prüfberichte aus (je bis zu 1 MiB). Änderungen zeigt der Vergleich für Einstellungen an, die in beiden Berichten vollständig erfasst sind. Das Ergebnis kannst du als JSON speichern.
-Figur mit TagMo auf Android prüfen — Eine eigene entbehrliche Figurendatei sichern und eine Kopie auf dem LCD aktivieren. Diese Kopie mit TagMo lesen und speichern. Eine erkennbare Änderung an den unterstützten Nutzdaten auf die aktive Kopie schreiben. Die Figur erneut öffnen und mit TagMo frisch einlesen. Die geänderten Daten vergleichen und die Erkennung in einem kompatiblen Spiel prüfen. Firmware, TagMo-Version und Ergebnis für jeden Schritt getrennt aufschreiben.
+NFC mit TagMo auf Android prüfen — Aktiviere eine Kopie einer eigenen Figur und lies sie mit TagMo. Halte Tag-Typ, Figurenname und Erkennung im Spiel getrennt fest. Die Meldung „NTAG215“ allein bestätigt keine Spielkompatibilität. Für einen optionalen Schreibtest verwende nur die entbehrliche Kopie. Öffne sie danach erneut und lies die Änderung zurück.
 
 Bild oder Video ans LCD senden
-Öffne im Dateimanager 3.70.0 den Bereich Bild & Video (https://bluecyber81.github.io/pixl.js/?workspace=stream). Für das Senden brauchst du ein LCD mit DE3.100/App673 oder neuer und einen Browser mit Web Bluetooth. Vorschau und Playerexport funktionieren auch ohne Bluetooth. OLED unterstützt diesen Bildempfang nicht.
+Öffne im Dateimanager 3.70.1 den Bereich Bild & Video (https://bluecyber81.github.io/pixl.js/?workspace=stream). Für das Senden brauchst du ein LCD mit DE3.100/App673 oder neuer und einen Browser mit Web Bluetooth. Vorschau und Playerexport funktionieren auch ohne Bluetooth. OLED unterstützt diesen Bildempfang nicht.
 Wähle Lauftext, gib deinen Text ein und stelle das Tempo ein. Spiele die Vorschau am Handy ab. Über Lauftext senden erscheint der Text auf dem verbundenen LCD. Für die spätere Wiedergabe kannst du einen Durchlauf als Playerdatei speichern und im Animationsplayer „Endlosschleife“ einschalten.
 
 1. Vorschau vorbereiten — Wähle eine lokale Bild-/Videodatei, lege eine Datei im Auswahlfeld ab oder wähle Demo verwenden. Die Datei bleibt auf deinem Computer oder Handy und wird nicht hochgeladen. Prüfe die Schwarz-Weiß-Vorschau mit 128 × 64 Pixeln. Stelle Bildformat, Drehen, Hell-Dunkel-Grenze und Inversion ein. Punktraster für Fotos kann Helligkeitsabstufungen besser darstellen.
@@ -185,7 +202,7 @@ Eine Animation für den Geräteplayer speichern —
 2. Datei erstellen und herunterladen — Wähle Player-Datei erstellen. Du kannst den Fortschritt verfolgen und den Export abbrechen. Nach erfolgreichem Abschluss erscheint Datei speichern. Ein Einzelbild wird als Player-Datei mit einem Bild gespeichert.
 
 3. Auf das Gerät kopieren — Übertrage die fertige BIN über Dateien nach E:/player/. Die normale Prüfung des freien Speichers gilt weiterhin. Der Export selbst schreibt nichts auf das Gerät. Öffne danach den Animationsplayer und wähle die Datei.
-Seit App675 kannst du in der Dateiauswahl des Players Endlosschleife und Bildzähler umschalten. Beide starten ausgeschaltet und gelten für die aktuelle Playersitzung. App675 verbessert außerdem die Anzeigeaktualisierung im Bildempfang; der Websender bleibt mit App673+ nutzbar.
+In der Dateiauswahl des Players auf App730 kannst du Endlosschleife und Bildzähler umschalten. Beide Optionen sind zunächst aus und gelten für die aktuelle Playersitzung.
 Videos müssen vom Browser abgespielt werden können, etwa als passendes MP4 oder WebM. GIF-Dateien werden als Einzelbild verarbeitet. Ausblenden oder Verlassen beendet einen laufenden Export; unvollständige Dateien werden nicht angeboten. Die praktische Prüfung von Video-Codecs, Bildwirkung, Funkübertragung und Player am LCD bleibt getrennt von den Softwaretests.
 
 Figuren beim Durchblättern eines Ordners ansehen
@@ -226,9 +243,9 @@ Systemupdate am PC mit Nordic-Funkadapter — Für ein passendes, signiertes Sys
 
 • Dateimanager öffnen (https://bluecyber81.github.io/pixl.js/)
 
-• Dateimanager 3.70.0 für Windows (Portable-ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_Dateimanager_3_70_0_Public_Portable.zip)
+• Dateimanager 3.70.1 für Windows (Portable-ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_Dateimanager_3_70_1_Public_Portable.zip)
 
-• Handy-Starter und Webpakete (https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/mobile/index.html)
+• Handy-Starter und Webpakete (https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/mobile/index.html)
 
 • Web-DFU mit Geräteprüfung (https://bluecyber81.github.io/pixl.js/?workspace=update)
 
@@ -238,9 +255,9 @@ Systemupdate am PC mit Nordic-Funkadapter — Für ein passendes, signiertes Sys
 
 • Katalogdatei amiidb.pxc (https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc)
 
-• App730-Firmwarequellen (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_LCD_App730_Erweitert_Quellcode.zip)
+• App730-Firmwarequellen (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_LCD_App730_Erweitert_Quellcode.zip)
 
-• Webquellen 3.70.0 (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_Dateimanager_3_70_0_Quellcode.zip)
+• Webquellen 3.70.1 (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_Dateimanager_3_70_1_Quellcode.zip)
 
 • Versionshinweise als Text (https://bluecyber81.github.io/pixl.js/guide/WEB369.txt)
 
@@ -260,10 +277,10 @@ Systemupdate am PC mit Nordic-Funkadapter — Für ein passendes, signiertes Sys
 ENGLISH
 https://bluecyber81.github.io/pixl.js/guide/en.html#app730
 
-Using File Manager 3.70.0
+Using File Manager 3.70.1
 File selections survive page changes. Selected files can be backed up in their own ZIP. The figure view checks the device identity before confirming format support.
 
-1. Start and connect — Open the file manager (https://bluecyber81.github.io/pixl.js/). On an LCD running App730, open BLE file transfer on the device. Choose Connect in the browser and select your Allmiibo. The device overview shows its reported firmware. You can update the web app independently of the device.
+1. Start and connect — Open the file manager (https://bluecyber81.github.io/pixl.js/). On an LCD running App730, open BLE File Transfer on the device. Choose Connect in the browser and select your Allmiibo. The device overview shows its reported firmware. You can update the web app independently of the device.
 
 2. Try it without a device — Open the device-free preview under Files. Search for “Demo-Mario” and choose the file name. The Selection panel shows the public example figure. On a connected device, select one of your own figure files. A message explains an unknown ID or an unusual file structure.
 
@@ -271,18 +288,24 @@ File selections survive page changes. Selected files can be backed up in their o
 
 4. Compare two uploads — Under Transfer → Compare upload runs select the exported job record or UPLOAD.json for each run. Include the phase and progress files if available. Check the file set and any warnings about different conditions before comparing times.
 
-5. Find the other workspaces — On a phone, Files, Transfer, Remote control and Extras are in the bottom navigation. Extras contains Backup, Firmware update, Images & video (https://bluecyber81.github.io/pixl.js/?workspace=stream), Device & diagnostics and the figure catalogue. On desktop they also appear in the sidebar. Remote control and BLE image reception use their own device modes. End the active connection before switching modes.
+5. Find the other workspaces — On a phone, Files, Transfer, Remote control and Extras are in the bottom navigation. Extras contains Backup, Firmware update, Image & video (https://bluecyber81.github.io/pixl.js/?workspace=stream), Device & diagnostics and the figure catalogue. On desktop they also appear in the sidebar. Remote control and BLE image reception use their own device modes. End the active connection before switching modes.
 
-6. Choose a colour scheme — Next to the language selector, choose Light, Dark or System. This browser remembers the setting after reload. To invert the image sent to the LCD, use the separate control in Images & video.
+6. Choose a colour scheme — Next to the language selector, choose Light, Dark or System. This browser remembers the setting after reload. To invert the image sent to the LCD, use the separate control in Image & video.
 
 Read the device information first
-Open the file manager (https://bluecyber81.github.io/pixl.js/). On the device, open BLE file transfer, press Connect in the browser and select your Pixl.js. If you have two devices, leave only the intended one advertising.
+Open the file manager (https://bluecyber81.github.io/pixl.js/). On the device, open BLE File Transfer, press Connect in the browser and select your Pixl.js. If you have two devices, leave only the intended one advertising.
 
-1. Identify your hardware and versions — Check whether your device has an LCD or OLED display. For OLED, open the OLED preview instructions. The file manager shows the browser software and the device firmware separately. On the LCD, under Device & diagnostics, read the bootloader and SoftDevice information to see the counters, radio firmware and validation results.
+1. Identify your hardware and versions — Check whether your device has an LCD or OLED display. For OLED, open the OLED preview instructions. The file manager shows the browser software and the device firmware separately. For an LCD, in the browser under Device & diagnostics, read the bootloader and SoftDevice information to see the counters, radio firmware and validation results.
 
 2. Identify the storage layout — On an LCD, open Backup → LittleFS: migration & restoration → Read storage status. If E: already uses Packed LittleFS (PFS1) and the import is complete, proceed to the app update. If the import is pending, resume it with its original saved ZIP.
 
 3. Resolve missing information — Older applications such as DE3.8 may omit bootloader or storage information. Identify the display variant, installed firmware and storage layout before choosing a package.
+Check App730 in the browser — Connect the LCD in file transfer mode. Open Device & diagnostics (https://bluecyber81.github.io/pixl.js/?workspace=device) and expand Device, storage and connection if needed. Choose Read all diagnostic values.
+App730 Final · Post-update check compares LCD, version, counter and SourceID, plus Z21, S112 7.3.0 and the PFS1 storage profile. Missing information remains unconfirmed. If readings differ, storage is write-protected or the journal reports problems, leave E: untouched. Save the report and check error counts under Runtime. If the journal was not checked, its status remains unknown.
+The report alone cannot verify the installed binary or confirm a complete import. The Bluetooth interval and 2M RX/TX describe the link at the time of the read. Find actual timings under Transfer → Compare upload runs.
+Compare startup and battery voltage
+Choose Application startup times → Read startup times → Save startup report. For Compare cold-start series, select 3 to 20 reports from one firmware version per series. Use one report per restart and the same LCD and files at a similar battery voltage for both series. Timing begins at storage initialisation. Check the first visible image on the LCD itself.
+Under Voltage history → Start recording, the browser reads the latest cached measurement every 10 seconds. Choose Save CSV before disconnecting to keep the last 120 entries. Filtered minus latest voltage shows smoothing. “Reading minus App730 default” shows how scaling affects the same ADC sample. Neither value establishes a measurement error. Calibration requires an external reference.
 
 LCD App730 Final
 Already installed? If your LCD reports 2.22.0-DE4.6-t13 and app counter 730, you’re done. This exact signed firmware is now the stable release. The t13 identifier stays the same. Keep a newer version if your counter is higher.
@@ -306,21 +329,21 @@ Alternatively, transfer with your Android phone —
 2. Open it in nRF Device Firmware Update (https://play.google.com/store/apps/details?id=no.nordicsemi.android.dfu). If the updater offers Open in nRF DFU (Android), you can also send the package directly to the app.
 
 3. Disconnect file transfer. Open Settings → Firmware Update on the LCD. Select pixl dfu in the Nordic app and start the transfer.
-After restarting — Keep the screen awake and the connection active until you receive confirmation. Wait for the regular LCD menu. Open BLE File Transfer, reconnect to Pixl.js and check for 2.22.0-DE4.6-t13 and counter 730 under Device & diagnostics. Compare your settings and open a familiar figure.
+After restarting — Keep the screen awake and the connection active until you receive confirmation. Wait for the regular LCD menu. Open BLE File Transfer, reconnect to Pixl.js and check for 2.22.0-DE4.6-t13 and counter 730 under Device & diagnostics. Open the post-update check. Compare your settings and open a familiar figure.
 Checksum, sources and package preview
 App-only ZIP SHA-256 (253,417 bytes)
 3696edb003a0b05eb0752ed7194d48df70db74c0a2a2687a14bf5e59478bb02e
-App730 firmware sources with catalogue generator (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_LCD_App730_Erweitert_Quellcode.zip) · GitHub release (https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730) · Preview the package in the updater (https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.6-app730-lcd-app#board=LCD). To transfer it, start from the device check in the file manager.
+App730 firmware sources with catalogue generator (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_LCD_App730_Erweitert_Quellcode.zip) · GitHub release (https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730) · Preview the package in the updater (https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.6-app730-lcd-app#board=LCD). To transfer it, start from the device check in the file manager.
 
 What changed in App730
-App730 saves uploads to the staging folder faster and speeds up the storage scan on startup. When using file transfer on a compatible 2M PHY Bluetooth link, it requests a 15 ms interval once. Your phone or computer decides whether to accept it.
+App730 saves uploads to the staging folder faster and speeds up the storage scan on startup. In file transfer mode with 2M in both directions and zero peripheral latency, it requests a 15 ms interval once. Your phone or computer decides whether to accept it.
 1,081 files on one ST7567 LCD — Version   Upload   Startup with files
 App722   8:59.122   3.812 s
 App729   9:44.810   3.940 s
 App730   6:31.215   3.802 s
 The upload took 27.43% less time than App722. Startup differed by only 10 milliseconds. After restarting, all 1,081 files and their 128 bytes of metadata per file matched.
 What was measured?
-One run each with 53 folders and 658,806 bytes, using different web builds and radio conditions. App730 used the 8.8 comparison build of File Manager 3.70.0. App722 started with 32 KiB more free space. Upload time is shown in minutes and seconds, excluding restart and readback. Startup runs from storage initialisation to first event dispatch, excluding the bootloader and physical display response. Every test file had FF throughout its metadata.
+One run each with 53 folders and 658,806 bytes, using different web builds and radio conditions. The App730 run used the earlier 8.8 comparison build of the file manager. App722 started with 32 KiB more free space. Upload time is shown in minutes and seconds, excluding restart and readback. Startup runs from storage initialisation to first event dispatch, excluding the bootloader and physical display response. Every test file had FF throughout its metadata.
 Font and contrast — The familiar App726 letters are back, including Ä, Ö, Ü and ß. The font comes with the firmware. The compact font also retains ō and curly quotation marks. The last menu row now highlights the full height of letters such as g. Long names leave room for the scrollbar.
 Under Settings → Contrast, use the rocker to choose between 45% and 100%. Preview changes immediately and press the centre button to confirm. Backlight brightness is a separate setting.
 
@@ -345,7 +368,7 @@ App730 uses the same file as App722. If the file already works on E:, skip this 
 
 3. Open the upload dialog, choose Choose and review files and select the downloaded amiidb.pxc. Check the destination E:/amiidb.pxc and confirm the transfer. The catalogue must have this exact name and sit directly on drive E.
 
-4. Exit file transfer on the LCD and open its figure catalogue. The optional file adds Chinese search names and translated game notes. The LCD font has no Chinese characters. English figure names and the built-in German and English notes remain available without a matching file.
+4. Exit file transfer on the LCD and open Amiibo Database. The optional file adds Chinese search names and translated game notes. The LCD font has no Chinese characters. English figure names and the built-in German and English notes remain available without a matching file.
 View figure pictures online and offline — Open the figure catalogue (https://bluecyber81.github.io/pixl.js/?workspace=catalogue), search for “Mario” or “Mineru” and select Show images. Use Details to select a figure. Load image once opens its product picture. Catalogue metadata ships with the application. Product pictures load on demand from GitHub or Nintendo. The provider receives the picture request and your IP address.
 While online, open Save pictures offline. Save selected figure stores the figure you selected in Details. Save this page stores up to 40 visible results. The panel counts new, previously saved and failed pictures. The gallery, figure details and file preview use the local copy on this website in the same browser profile. Clear saved pictures asks for confirmation. Clearing site data also deletes saved pictures.
 If a picture is missing or blocked, the figure name, public figure ID and catalogue details remain available. The file preview offers Retry. A product picture contains artwork only. Back up your own figure files separately under Backup.
@@ -415,15 +438,26 @@ Control the LCD remotely —
 On App730, you can request a single screenshot during a game. Release all remote keys, wait for the last command to finish and choose Refresh screen. When the web app detects a running game, it pauses automatic screenshots after key presses. Each manual request captures one still image of the LCD.
 For remote control software developers, the game input protocol (JSON) (https://bluecyber81.github.io/pixl.js/remote-game-v1.json) describes the supported game commands.
 
-Test returning to a figure and waking the device
-In the file emulator or amiibo database, press the centre button while a figure is active and choose Back to File List or Back to List. Check which figure is selected. To test waking up, enable Resume app, let the device go to sleep with a figure active, then wake it.
-Under Device & diagnostics, open the guided return and wake check. Record what you saw for each app. You can include diagnostic readings from before and after the checks, then save everything in one JSON file.
+Test App730 on the LCD
+Open Device & diagnostics → Device check: list return and wake-up → LCD checks and choose the App730 · optional checks group. Eight optional cases supplement the 40 base cases. Recording an observation starts no transfer. Older reports still open. Record your own observations, device readbacks and computer tests separately. Leave untested cases open.
+
+• Check font and contrast down to the last row. Check that each rocker press acts once and that the selection stays in place on returning to the menu. A screenshot shows only the image data.
+
+• Check the watchdog on device test page 2. Press the centre button once more to test the backlight. Compare left at 5% and right at 100%. Hold the centre button to exit and check that the previous brightness returns.
+
+• Under Battery details, record voltage, charging status and ADC reading. Search for a familiar figure in Amiibo Database. Record whether the catalogue file is installed.
+
+• Read startup time and Bluetooth interval after restarting. Include storage scan time, free space and RX/TX.
+
+• Record file count, staging time and total time from an existing transfer report. Confirm contents and 128 metadata bytes only after restarting, reading them back and comparing them with the originals. To use Backup → Compare two backup ZIPs for this, select two complete Raw128 backups of the same folder.
+Test returning to a figure and waking the device — In Amiibo Emulator or Amiibo Database, press the centre button while a figure is active and choose Back to File List or Back to List. Check which figure is selected. To test waking up, enable Resume app, let the device go to sleep with a figure active, then wake it.
+Record what you saw for each app in the device check. You can attach diagnostic readings from before and after the checks and save the report as JSON.
 If you edit a draft in two tabs, you can open each saved version separately. If browser storage is unavailable, choose Save draft as JSON. Use Open a saved report to continue working on it later.
 Under Compare saved device checks, choose two to eight exported reports (up to 1 MiB each). The comparison shows changes for settings that were fully recorded in both reports. You can save the result as JSON.
-Check a figure with TagMo on Android — Back up a disposable figure file you own and activate a copy on the LCD. Read the copy with TagMo and save it. Write an identifiable change to supported user data on the active copy. Reopen the figure and scan it again in TagMo. Compare the changed data and check recognition in a compatible game. Record the firmware, TagMo version and each result separately.
+Check NFC with TagMo on Android — Activate a copy of a figure you own and scan it with TagMo. Record tag type, figure name and in-game recognition separately. “NTAG215” alone cannot confirm game compatibility. For an optional write test, use only a disposable copy. Reopen it and read back the change.
 
 Send an image or video to the LCD
-Open Images & video (https://bluecyber81.github.io/pixl.js/?workspace=stream) in file manager 3.70.0. Sending requires an LCD running DE3.100/App673 or newer and a browser with Web Bluetooth. Preview and player export also work without Bluetooth. OLED does not support this image receiver.
+Open Image & video (https://bluecyber81.github.io/pixl.js/?workspace=stream) in file manager 3.70.1. Sending requires an LCD running DE3.100/App673 or newer and a browser with Web Bluetooth. Preview and player export also work without Bluetooth. OLED does not support this image receiver.
 Choose Scrolling text, type your message and select a speed. Play the preview on your phone. Choose Send scrolling text with the LCD receiver connected, or export one pass as a player file. Turn on Loop in the LCD animation player for continuous playback.
 
 1. Prepare the preview — Choose a local image/video file, drop one file onto the selection area, or choose Use demo. The file stays on your computer or phone and is not uploaded. Check the 128 × 64 monochrome preview. Set the image format, Rotation, light/dark threshold and inversion. Photo dot pattern can preserve tonal detail.
@@ -440,7 +474,7 @@ Save an animation for the device player —
 2. Create and download the file — Choose Create player file. Follow progress or cancel export. After successful completion, Save file becomes available. A still image creates a single-frame player file.
 
 3. Copy it to the device — Transfer the completed BIN through Files to E:/player/. The normal free-space check still applies. Export itself writes nothing to the device. Open the animation player and select the file.
-On App675, the player's file list offers Loop and Frame counter. Both start off and apply to the current player session. App675 also improves image-receiver redraw scheduling; the web sender remains compatible with App673+.
+In the App730 player file list you can toggle Loop and Frame counter. Both start off and apply only to the current player session.
 Your browser must be able to play the video, for example a supported MP4 or WebM file. GIF files are handled as still images. Hiding or leaving the page cancels an active export; incomplete files are not offered for download. Real video codecs, image appearance, Bluetooth transmission and player behavior on the LCD require separate physical acceptance.
 
 Preview figures while browsing a folder
@@ -465,7 +499,7 @@ Reopen BLE File Transfer on the LCD, connect to Pixl.js and open App730 through 
 
 • The backup button is grey — Open Files and select the root E:/ first. Connecting to a device alone does not select a folder.
 
-• The device does not appear — For file management, use BLE file transfer and select Pixl.js. For updates, use Firmware update and select pixl dfu. Disconnect other browsers and phone apps using the device.
+• The device does not appear — For file management, use BLE File Transfer and select Pixl.js. For updates, use Firmware update and select pixl dfu. Disconnect other browsers and phone apps using the device.
 
 • An application transfer was interrupted — When pixl dfu reappears, select the same device and the same application ZIP. The web updater reads the saved position and checksum. Depending on the device's confirmed state, it resumes or starts again. For an interrupted system update, use the recovery procedure for that package in its supported client.
 
@@ -481,9 +515,9 @@ System updates on a PC with a Nordic radio adapter — For a compatible signed s
 
 • Open file manager (https://bluecyber81.github.io/pixl.js/)
 
-• File Manager 3.70.0 for Windows (portable ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_Dateimanager_3_70_0_Public_Portable.zip)
+• File Manager 3.70.1 for Windows (portable ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_Dateimanager_3_70_1_Public_Portable.zip)
 
-• Phone launcher and web packages (https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/mobile/index.html)
+• Phone launcher and web packages (https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/mobile/index.html)
 
 • Web DFU with device check (https://bluecyber81.github.io/pixl.js/?workspace=update)
 
@@ -493,9 +527,9 @@ System updates on a PC with a Nordic radio adapter — For a compatible signed s
 
 • Catalogue file amiidb.pxc (https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc)
 
-• App730 firmware sources (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_LCD_App730_Erweitert_Quellcode.zip)
+• App730 firmware sources (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_LCD_App730_Erweitert_Quellcode.zip)
 
-• Web sources 3.70.0 (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/Allmiibo_Dateimanager_3_70_0_Quellcode.zip)
+• Web sources 3.70.1 (ZIP) (https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_Dateimanager_3_70_1_Quellcode.zip)
 
 • Release notes as text (https://bluecyber81.github.io/pixl.js/guide/WEB369.txt)
 
