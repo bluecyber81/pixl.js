@@ -1,14 +1,20 @@
 # Allmiibo LCD and Pixl.js OLED
 
-## LCD DE4.6 Final / App719 · File Manager 3.70.0-beta.8.6
+## LCD DE4.6 Final / App719 · File Manager 3.70.0-beta.8.9
 
-File selections now survive page changes. Selected files can be backed up in their own ZIP and restored. The figure view checks the reported device identity before confirming format support.
+File selections now survive page changes. Selected files can be backed up in their own ZIP and restored. The figure view checks the reported device identity before confirming format support. If the connection drops or changes while opening transfer diagnostics, the file manager indicates whether a new report was created.
 
 The ST7567 LCD reports `2.22.0-DE4.6-t2` and application counter 719. With Z21, S112 7.3.0 and an existing PFS1 volume, select the signed application ZIP. Eligible older devices can use the two-stage Android ZIP with S112, bootloader Z21 and App719. For a first SPIFFS migration, the file manager checks the Raw128 backup against App719’s storage engine. [Package selection and migration guide](https://bluecyber81.github.io/pixl.js/guide/en.html#littlefs)
 
-[Open the file manager](https://bluecyber81.github.io/pixl.js/) · [App719 phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [Full DFU for Android](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Migration kit and instructions](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.6/Allmiibo_Dateimanager_3_70_0-beta_8_6_Public_Portable.zip) · [Mobile installer and downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.6/en.html)
+[Open the file manager](https://bluecyber81.github.io/pixl.js/) · [App719 phone ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [Full DFU for Android](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Migration kit and instructions](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.9/Allmiibo_Dateimanager_3_70_0-beta_8_9_Public_Portable.zip) · [Mobile installer and downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.9/en.html)
 
-## LCD test release DE4.6-t5 / App722
+## LCD test release DE4.6-t13 / App730
+
+App730 optimises startup with many files and saving to the staging folder. The compact font is back. On supported 2M PHY Bluetooth links the device requests a 15 ms interval once in file transfer mode. The phone or computer decides whether to accept it. Back up drive E before updating. For SPIFFS, complete migration with App719 first. [Installation and optional figure catalogue](https://bluecyber81.github.io/pixl.js/guide/en.html#app730)
+
+The signed phone ZIP updates the application on an nRF52832 ST7567 LCD with mounted Packed LittleFS (PFS1), Z21 and S112 7.3.0. Disconnect Bluetooth file transfer. Open **Settings → Firmware update** on the LCD and transfer the intact ZIP using **nRF Device Firmware Update** or the web updater. Device information should then show `2.22.0-DE4.6-t13` and application counter `730`. [Phone firmware ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip) · [Open App730 in the web updater](https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.6-t13-lcd-app-test&lang=en#board=LCD) · [App730 firmware sources (ZIP)](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.9/Allmiibo_LCD_App730_Erweitert_Quellcode.zip)
+
+## Archive · LCD test release DE4.6-t5 / App722
 
 The signed phone ZIP updates the application on an nRF52832 ST7567 LCD with mounted Packed LittleFS (PFS1), Z21 and S112 7.3.0. Open **Settings → Firmware update** on the LCD and transfer the intact ZIP using **nRF Device Firmware Update** or the web updater. Device information should then show `2.22.0-DE4.6-t5` and application counter `722`. [Phone firmware ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_DE4_6_t5_App722_NUR_APP_TEST.zip) · [Open App722 in the web updater](https://bluecyber81.github.io/pixl.js/dfu/web.html?package=de4.6-t5-lcd-app-test&lang=en#board=LCD) · [App722 firmware sources and catalogue generator (ZIP)](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.6/Allmiibo_LCD_App722_Quellcode.zip)
 
