@@ -1,0 +1,131 @@
+#include "chameleon_view.h"
+#include "i18n/language.h"
+#include "mui_element.h"
+#include "nrf_log.h"
+
+#include "mui_icons.h"
+#include "tag_emulation.h"
+#include "tag_helper.h"
+
+static void chameleon_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
+
+    chameleon_view_t *p_chameleon_view = p_view->user_data;
+    char buff[64];
+
+    mui_canvas_set_font(p_canvas, MUI_FONT_NORMAL);
+
+    uint8_t x = 0, y = 0, w = 0;
+    mui_canvas_draw_box(p_canvas, 0, y, mui_canvas_get_width(p_canvas), 12);
+    mui_canvas_set_draw_color(p_canvas, 0);
+
+    uint8_t slot = tag_emulation_get_slot();
+
+    tag_specific_type_t tag_type = tag_helper_get_active_tag_type();
+    tag_group_type_t tag_group = tag_helper_get_tag_group_type(tag_type);
+    const tag_specific_type_name_t *tag_name = tag_helper_get_tag_type_name(tag_type);
+    const nfc_tag_14a_coll_res_reference_t *coll_res = tag_helper_get_active_coll_res_ref();
+
+    int prefix = sprintf(buff, "[%02u]", (unsigned)slot + 1);
+    tag_helper_format_uid(buff + prefix, coll_res->uid, *coll_res->size);
+    mui_canvas_draw_utf8(p_canvas, 0, y + 10, buff);
+
+    mui_canvas_set_draw_color(p_canvas, 1);
+
+    x = 8;
+    y = 13 + (mui_canvas_get_height(p_canvas) - 16) / 2;
+    w = mui_canvas_get_width(p_canvas) - x * 2;
+
+    tag_helper_get_nickname(buff, sizeof(buff));
+
+    if (w > mui_canvas_get_utf8_width(p_canvas, buff)) {
+        x += (w - mui_canvas_get_utf8_width(p_canvas, buff)) / 2;
+    }
+
+    mui_canvas_draw_utf8_truncate(p_canvas, x, y, w, buff);
+    mui_canvas_draw_utf8(p_canvas, 0, y, "<");
+    mui_canvas_draw_utf8(p_canvas, mui_canvas_get_width(p_canvas) - 5, y, ">");
+
+    mui_canvas_set_font(p_canvas, MUI_FONT_SMALL);
+    sprintf(buff, "%s <%02x/%02x %02x>", tag_name->short_name, coll_res->sak[0], coll_res->atqa[0], coll_res->atqa[1]);
+    if (tag_group == TAG_GROUP_MIFARE) {
+        if (nfc_tag_mf1_is_gen1a_magic_mode()) {
+            strcat(buff, " 1A");
+        }
+        if (nfc_tag_mf1_is_gen2_magic_mode()) {
+            strcat(buff, " G2");
+        }
+    }
+    mui_canvas_draw_utf8(p_canvas, 0, mui_canvas_get_height(p_canvas), buff);
+
+    if (tag_group == TAG_GROUP_MIFARE || tag_group == TAG_GROUP_NTAG) {
+        uint16_t icon_glyph = tag_helper_is_active_tag_writable() ? ICON_SAVE : ICON_DENY;
+        mui_canvas_set_font(p_canvas, MUI_FONT_ICON);
+        mui_canvas_draw_glyph(p_canvas, mui_canvas_get_width(p_canvas) - 10, mui_canvas_get_height(p_canvas),
+                              icon_glyph);
+    }
+
+    if(tag_helper_is_defult_slot()){
+        mui_canvas_set_font(p_canvas, MUI_FONT_ICON);
+        mui_canvas_draw_glyph(p_canvas, mui_canvas_get_width(p_canvas) - 20, mui_canvas_get_height(p_canvas),
+                              ICON_FAVORITE);
+    }
+
+    mui_canvas_set_font(p_canvas, MUI_FONT_NORMAL);
+}
+
+static void chameleon_view_on_input(mui_view_t *p_view, mui_input_event_t *event) {
+    chameleon_view_t *p_chameleon_view = p_view->user_data;
+    switch (event->type) {
+    case INPUT_TYPE_LONG: {
+        if (p_chameleon_view->event_cb) {
+            p_chameleon_view->event_cb(CHAMELEON_VIEW_EVENT_MENU, p_chameleon_view);
+        }
+        break;
+    }
+    case INPUT_TYPE_SHORT: {
+
+        if (event->key == INPUT_KEY_CENTER) {
+            if (p_chameleon_view->event_cb) {
+                p_chameleon_view->event_cb(CHAMELEON_VIEW_EVENT_MENU, p_chameleon_view);
+            }
+        } else if (event->key == INPUT_KEY_LEFT) {
+            if (p_chameleon_view->event_cb) {
+                p_chameleon_view->event_cb(CHAMELEON_VIEW_EVENT_PREV, p_chameleon_view);
+            }
+        } else if (event->key == INPUT_KEY_RIGHT) {
+            if (p_chameleon_view->event_cb) {
+                p_chameleon_view->event_cb(CHAMELEON_VIEW_EVENT_NEXT, p_chameleon_view);
+            }
+        }
+    }
+    }
+}
+
+static void chameleon_view_on_enter(mui_view_t *p_view) {}
+
+static void chameleon_view_on_exit(mui_view_t *p_view) {}
+
+chameleon_view_t *chameleon_view_create() {
+    chameleon_view_t *p_chameleon_view = mui_mem_malloc(sizeof(chameleon_view_t));
+    if (!p_chameleon_view) return NULL;
+    memset(p_chameleon_view, 0, sizeof(chameleon_view_t));
+
+    mui_view_t *p_view = mui_view_create();
+    if (!p_view) { mui_mem_free(p_chameleon_view); return NULL; }
+    p_view->user_data = p_chameleon_view;
+    p_view->draw_cb = chameleon_view_on_draw;
+    p_view->input_cb = chameleon_view_on_input;
+    p_view->enter_cb = chameleon_view_on_enter;
+    p_view->exit_cb = chameleon_view_on_exit;
+
+    p_chameleon_view->p_view = p_view;
+    p_chameleon_view->index = 0;
+
+    return p_chameleon_view;
+}
+void chameleon_view_free(chameleon_view_t *p_view) {
+    if (!p_view) return;
+    mui_view_free(p_view->p_view);
+    mui_mem_free(p_view);
+}
+mui_view_t *chameleon_view_get_view(chameleon_view_t *p_view) { return p_view->p_view; }

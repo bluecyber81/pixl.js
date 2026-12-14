@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "board": "LCD",
+  "counter": 732,
+  "version": "2.22.0-DE4.6-t15",
+  "firmware_channel": "normal",
+  "hardware_acceptance": "installed-settings-and-upload-on-one-lcd",
+  "production_source_id_sha256": "ba0020478abd8beeb3a69b3750875299ccb1bc724509aefef080a5b4f913cba5",
+  "production_input_files": 746,
+  "application_bytes": 347540,
+  "application_sha256": "0b2b4148860895d0e778302364d8be87a5f91b37915e170bf216bace8fdc84b5",
+  "version_header_sha256": "44a0bcb7b00cfa760152a5af0170ad331cef7673223ef8f40a05a3966a6ecbc9",
+  "hex_sha256": "eb5624b0894faeba553d1f87217442887ebca6856d2c5f43351a5d55d9712485",
+  "ota_bytes": 254709,
+  "ota_sha256": "baff6ca200cfad71e50c437e78e0f5e0b9eaec12d40297a0565f58c69285e8d5"
+}
