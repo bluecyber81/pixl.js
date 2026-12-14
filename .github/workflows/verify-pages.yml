@@ -1,0 +1,16 @@
+name: App732 and Web 3.70.2 on GitHub Pages
+
+on:
+  push:
+    branches: [gh-pages]
+  pull_request:
+    branches: [gh-pages]
+
+permissions:
+  contents: read
+
+jobs:
+  published:
+    # Pass this commit (or the proposed merge) to the reviewed read-only checks.
+    # Update the ref together with the site when the release changes.
+    uses: bluecyber81/pixl.js/.github/workflows/verify-app732.yml@25c0f01921e46a4e47723244763a41d7fcba0b0f
