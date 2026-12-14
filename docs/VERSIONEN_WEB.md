@@ -1,21 +1,48 @@
 # Versionsverlauf des Allmiibo-Dateimanagers
 
-## LCD App730 Final · Color Studio 3.70.1
+## LCD App732 Final · Color Studio 3.70.2
 
-**3.70.1 ist die stabile Webversion. Die LCD-Firmware bleibt unverändert.** Zeigt das Gerät `2.22.0-DE4.6-t13` mit Zähler 730, genügt es, die Verbindung zu trennen und den [Dateimanager](https://bluecyber81.github.io/pixl.js/) neu zu laden. Für Windows und den Offlinebetrieb am Handy verwende die Pakete für 3.70.1.
+**App730 lässt sich direkt auf App732 aktualisieren. Überspringe App731.** Wer bereits `2.22.0-DE4.6-t15` mit Zähler 732 hat, kann die installierte Anwendung behalten. Trenne die Verbindung und lade den Dateimanager neu.
 
-[App730 fürs Handy](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip) · [Anleitung für Update und DFU](https://bluecyber81.github.io/pixl.js/guide/index.html#app730) · [Windows, Handy-Starter und Quellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/) · [Web 3.70.1 auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.1) · [Firmware App730 auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730)
+[Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [App732 fürs Handy](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) · [Anleitung für Update und DFU](https://bluecyber81.github.io/pixl.js/guide/index.html#app732) · [Windows, Handy-Starter und Quellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/) · [Web 3.70.2 auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2) · [Firmware App732 auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732)
 
-- **ST7567-LCD mit PFS1, Z21 und S112 7.3.0**. Laufwerk E sichern, das Gerät im Dateimanager prüfen und den Web-Updater von dort öffnen. Unter Android die signierte Nur-App-ZIP unverändert in nRF Device Firmware Update öffnen. Am passenden LCD „Einstellungen → Firmware-Update“ wählen und „pixl dfu“ auswählen. Nach dem Neustart die Bluetooth-Dateiübertragung öffnen und die Diagnose prüfen.
-- **Älterer Bootloader auf PFS1**. Das [zweistufige Android-Komplettpaket](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_730_KOMPLETT.zip) ist ausschließlich für nachweislich passende Geräte vor Z21 mit Projektschlüssel und kompatiblem Speicherlayout vorgesehen. [Voraussetzungen und beide Schritte](https://bluecyber81.github.io/pixl.js/guide/index.html#android-app730). Die Archiv- und Signaturprüfung erfolgte per Software. Ein entsprechendes Altgerät stand für den Flash-Test nicht zur Verfügung.
-- **SPIFFS**. Das [App719-Migrationsset](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) entpacken und die [Erstumstellung mit PREP600 und App719](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs) inklusive Raw128-Vergleich, Wiederherstellung und Prüfung abschließen. Erst dann App730 als Nur-App installieren. Die DFU-ZIPs selbst bleiben gepackt. Bei unbekanntem Speicher oder unvollständiger Wiederherstellung anhalten. Kein erneutes Formatieren eines eingerichteten PFS1.
-- **Figurenkatalog**. Die [optionale Datei](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) direkt als `E:/amiidb.pxc` ablegen. Die kompakte Schrift steckt schon in App730. Eine vorhandene `E:/battery.cal` gehört zum jeweils kalibrierten Gerät.
+**Color Studio 3.70.2** erkennt App731 und App732. Die Diagnose prüft Version, Zähler, LCD-Kennung, Quell-ID, Z21, S112 und Speicherprofil. Sie warnt bei App731 vor dem Speichern über AmiiboLink und bietet für App732 acht freiwillige Prüfungen an. Der Vergleich der gemeldeten Kennungen ersetzt keine Prüfsumme der installierten Anwendung.
+
+Die acht Prüfungen helfen beim Vergleich mit dem LCD. In den Berichten bleiben eigene Beobachtungen, importierte Ergebnisse, Softwaretests und ausgelesene Werte unterscheidbar. Aktualisiere die Diagnose nach dem Verbinden. Bei unbekannten oder widersprüchlichen Kennungen die Installation anhalten.
+
+**AmiiboLink und AmiLoop** verwerfen eine laufende Übertragung, sobald ein Datenblock abgewiesen wird. So bleibt die gespeicherte Figur bei diesem Fehler erhalten. AmiLoop prüft auch die Reihenfolge der Fragmente. Beginne nach einem Abbruch die Übertragung von vorn.
+
+**Einstellungen → Gerätetest** zeigt auf Seite 4 den freien Arbeitsspeicher, auf Seite 5 den letzten erfassten Fehler und auf Seite 6 die Flash-Kennung, Chiptemperatur und die tatsächlich gesendete LCD-Kontraststufe. Drücke die Mitte kurz zum Weiterblättern. Drücke auf Seite 6 rechts, um den Temperaturausgleich bis zum Neustart einzuschalten. Links schaltest du ihn wieder aus. Der gespeicherte Kontrast bleibt erhalten.
+
+### Welches Paket passt?
+
+- **ST7567-LCD mit PFS1, Z21 und S112 7.3.0** — Verbinde das LCD über „BLE Dateitransfer“ (ältere Versionen „Bluetooth-Dateiübertragung“). Sichere Laufwerk E einschließlich der Metadaten. Unter „Gerät aktualisieren“ wähle „Bootloader und Funksoftware prüfen“, dann „Gerät prüfen und App732 im Web-Updater öffnen“. Lade und prüfe das Paket. Alternativ kannst du die signierte Nur-App-ZIP unverändert in nRF Device Firmware Update auf Android wählen. Trenne die Dateiverbindung. Öffne am LCD „Einstellungen → Firmware-Update“ und wähle „pixl dfu“ auf dem Handy oder Rechner. Öffne nach dem Neustart wieder die Dateiübertragung und prüfe in der Diagnose Version und Zähler.
+- **Älterer Bootloader auf PFS1** — Das [zweistufige Android-Komplettpaket](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip) ist ausschließlich für nachweislich passende Geräte vor Z21 mit Projektschlüssel und kompatiblem Speicherlayout vorgesehen. [Voraussetzungen und beide Schritte](https://bluecyber81.github.io/pixl.js/guide/index.html#android-app732). Die Archiv- und Signaturprüfung erfolgte per Software. Ein entsprechendes Altgerät stand für den Flash-Test nicht zur Verfügung.
+- **SPIFFS** — Das [App719-Migrationsset](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) entpacken und die [Erstumstellung mit PREP600 und App719](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs) inklusive Raw128-Vergleich, Wiederherstellung und Prüfung abschließen. Erst dann App732 als Nur-App installieren. Die DFU-ZIPs selbst bleiben gepackt. Bei unbekanntem Speicher oder unvollständiger Wiederherstellung anhalten. Kein erneutes Formatieren eines eingerichteten PFS1.
+- **Figurenkatalog** — Sichere eine vorhandene Datei vor dem Ersetzen. Lege die [optionale Katalogdatei](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) direkt als `E:/amiidb.pxc` ab. Eine bereits vorhandene identische Katalogdatei kann bleiben. Die Schrift ist integriert. `E:/battery.cal` gehört zum jeweils kalibrierten LCD.
+- **OLED** — Für ein dreitastiges SH1106-OLED mit S112 7.2.0 gilt weiter die [separate App88-Anleitung](https://bluecyber81.github.io/pixl.js/guide/ANLEITUNG_Allmiibo_OLED_App88_Test8_DE.txt). Keine LCD-ZIP verwenden.
+
+### Was am LCD geprüft wurde
+
+Auf einem ST7567-LCD wurden App732, Einstellungen und Akkukalibrierung nach dem Update bestätigt. Der Upload von 1.081 Dateien dauerte mit Web 3.70.2-beta.1 **6 min 16,594 s**. Im App730-Vergleichslauf mit einer früheren Webversion waren es 6 min 31,215 s. Die Differenz von 14,621 Sekunden gilt für diese beiden Läufe mit unterschiedlicher Software. Das LCD bestätigte den Neustart. Das vollständige Rücklesen samt Rohmetadaten und die Startzeit mit dem Testbestand stehen noch aus.
+
+### Dateimanager 3.70.2
+
+[Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_Dateimanager_3_70_2_Public_Portable.zip) · [Handy-Starter](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/mobile/index.html) · [Webquellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_Dateimanager_3_70_2_Quellcode.zip) · [SHA256SUMS.txt](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/SHA256SUMS.txt)
+
+### Firmware · SHA-256
+
+- [App732 ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) · `baff6ca200cfad71e50c437e78e0f5e0b9eaec12d40297a0565f58c69285e8d5`
+- [Android · Z21 + S112 + App732](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip) · `3977fcceeba5f8b4105457223e6d5b55f3117c57dee07fb4f587a4228f2d90f4`
+- [App732-Quellcode](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip) · `3632323069b002fd2725f0dcfc851a3241d133063965038cdfd6c19d51a77bf9`
+
+## Archiv · LCD App730 Final und Color Studio 3.70.1
+
+[App730](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730) · [Color Studio 3.70.1](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.1) · [Downloads für 3.70.1](https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/)
 
 App730 beschleunigt das Speichern im Zwischenordner und den Start bei vielen Dateien. Auf einem ST7567 dauerten 1.081 Dateien **6 min 31,215 s** gegenüber 8 min 59,122 s mit App722. Nach dem Neustart stimmten Inhalte und Raw128-Metadaten aller 1.081 Dateien. Vom Speicherstart bis zur ersten Menüverarbeitung vergingen bei dieser Belegung **3,802 s**. Die Dauer hängt von Gerät, Verbindung und Belegung ab.
 
 Die Diagnose vergleicht LCD-Kennung, Z21, S112 und PFS1. Sie zeigt die Startzeit, das ausgehandelte Bluetooth-Intervall und das Watchdog-Flag beim Start, soweit das Gerät sie meldet. Bei passenden 2M-Verbindungen kann App730 15 ms anfragen. Das Gegenstück bestimmt mit, ob dieses Intervall zustande kommt.
-
-**Neu in der Diagnose**
 
 Die Diagnose zeigt die Flash-Schreibsperre und den Status des Speicherjournals. „Nicht geprüft“ lässt den Zustand offen. Bei verfügbaren LiPo-Messdaten zeigt sie die Abweichung vom App730-Standard getrennt von der Glättung. Daraus lässt sich keine Kalibrierung bestätigen.
 
@@ -27,7 +54,7 @@ Nach dem Upload zeigen die Zeitdetails für bestätigte Gruppen im Zwischenordne
 
 ## Archiv · App719
 
-Das Migrationsziel App719 meldet `2.22.0-DE4.6-t2` mit Zähler 719. Erst die Wiederherstellung und den vollständigen Raw128-Vergleich abschließen, dann App730 als Nur-App installieren. Wer PFS1 bereits vollständig eingerichtet hat, überspringt die Migration. [Anleitung zur Paketwahl und Umstellung](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs)
+Das Migrationsziel App719 meldet `2.22.0-DE4.6-t2` mit Zähler 719. Erst die Wiederherstellung und den vollständigen Raw128-Vergleich abschließen, dann App732 als Nur-App installieren. Wer PFS1 bereits vollständig eingerichtet hat, überspringt die Migration. [Anleitung zur Paketwahl und Umstellung](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs)
 
 [Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [App719 fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [App719-Komplett-DFU für Android](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [App719-Migrationsset mit Anleitung](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/Allmiibo_Dateimanager_3_70_0-beta_5_Public_Portable.zip) · [Handy-Starter und weitere Downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/)
 

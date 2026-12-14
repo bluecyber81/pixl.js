@@ -1,16 +1,18 @@
 # Allmiibo LCD-Bootloader Z21
 
-## Z21 · App730 Final
+## Z21 · App732 Final
 
-**Älterer Bootloader auf PFS1**. Das [zweistufige Android-Komplettpaket](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_730_KOMPLETT.zip) ist ausschließlich für nachweislich passende Geräte vor Z21 mit Projektschlüssel und kompatiblem Speicherlayout vorgesehen. [Voraussetzungen und beide Schritte](https://bluecyber81.github.io/pixl.js/guide/index.html#android-app730). Die Archiv- und Signaturprüfung erfolgte per Software. Ein entsprechendes Altgerät stand für den Flash-Test nicht zur Verfügung.
+Das System bleibt bei **Z21 und S112 7.3.0**. Bei installiertem Z21, FWID `0x0126` und eingerichtetem PFS1 genügt für eine ältere Anwendung das [Nur-App-Update](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip). App730 kann direkt auf App732 wechseln. App731 überspringen.
 
-**Android · ST7567 · PFS1**. [S112 7.3.0 + Z21 + App730](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_730_KOMPLETT.zip) requires a compatible nRF52832 with 512 KiB flash, 64 KiB RAM, bootloader at `0x77000`, a matching project signing key, bootloader counter below 21, application counter below 730 and S112 FWID `0x0103` or `0x0126`. Check [all requirements](https://bluecyber81.github.io/pixl.js/guide/en.html#android-app730) first. Use Nordic's Android DFU app and allow both stages and restarts to finish. Verify Z21, S112 7.3.0 (FWID `0x0126`), App730 and mounted PFS1 after reconnecting. Use the application-only ZIP when Z21 and S112 7.3.0 are already installed. No physical pre-Z21 device test yet.
+**Älterer Bootloader auf PFS1** — Das [zweistufige Android-Komplettpaket](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip) ist ausschließlich für nachweislich passende Geräte vor Z21 mit Projektschlüssel und kompatiblem Speicherlayout vorgesehen. [Voraussetzungen und beide Schritte](https://bluecyber81.github.io/pixl.js/guide/index.html#android-app732). Die Archiv- und Signaturprüfung erfolgte per Software. Ein entsprechendes Altgerät stand für den Flash-Test nicht zur Verfügung.
+
+**Android · ST7567 · PFS1** — [S112 7.3.0 + Z21 + App732](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip) requires a compatible nRF52832 with 512 KiB flash, 64 KiB RAM, bootloader at `0x77000`, a matching project signing key, bootloader counter below 21, application counter below 732 and S112 FWID `0x0103` or `0x0126`. Check [all requirements](https://bluecyber81.github.io/pixl.js/guide/en.html#android-app732) first. Use Nordic's Android DFU app and allow both stages and restarts to finish. Verify Z21, S112 7.3.0 (FWID `0x0126`), App732 and mounted PFS1 after reconnecting. Use the application-only ZIP when Z21 and S112 7.3.0 are already installed. No physical pre-Z21 device test yet.
 
 ## Archiv und SPIFFS-Umstellung mit App719
 
-Für die Umstellung von SPIFFS auf PFS1 dient das [Migrationsset für App719](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip). Entpacke das Set und folge der Anleitung. Die darin enthaltenen DFU-ZIPs bleiben gepackt. Das Komplettpaket für App730 setzt ein bereits eingerichtetes PFS1 voraus.
+Für die Umstellung von SPIFFS auf PFS1 dient das [Migrationsset für App719](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip). Entpacke das Set und folge der Anleitung. Die darin enthaltenen DFU-ZIPs bleiben gepackt. Das Komplettpaket für App732 setzt ein bereits eingerichtetes PFS1 voraus.
 
-For the initial SPIFFS conversion, extract the [App719 migration kit](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) and follow its instructions. Keep the DFU ZIPs inside it intact. The App730 combined package requires an existing PFS1 volume.
+For the initial SPIFFS conversion, extract the [App719 migration kit](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) and follow its instructions. Keep the DFU ZIPs inside it intact. The App732 combined package requires an existing PFS1 volume.
 
 [Komplett-DFU mit S112, Z21 und App719](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [Signierte Systemphase S112 und Z21](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip) · [Voraussetzungen und Paketwahl](../docs/INSTALLATION.md)
 

@@ -1,46 +1,70 @@
-"""Keep the first published LCD app, review ZIP and web release identical in both READMEs."""
+"""Check both language editions against the public downloads, independent of historical CI fixtures."""
 import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASES = "https://github.com/bluecyber81/pixl.js/releases/"
-PAGES_DOWNLOADS = "https://bluecyber81.github.io/pixl.js/downloads/"
+PAGES = "https://bluecyber81.github.io/pixl.js/"
+FIRMWARE = rf"(?:{re.escape(RELEASES)}download/[^/]+/|{re.escape(PAGES)}firmware/)"
+DOWNLOAD = rf"(?:{re.escape(RELEASES)}download/|{re.escape(PAGES)}downloads/)web[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[0-9]+)?/"
 ROUTES = {
-    "LCD app": re.escape(RELEASES) + r"download/[^/]+/Allmiibo_LCD_[^/]+_NUR_APP\.zip",
-    "LCD review package": re.escape(RELEASES) + r"download/[^/]+/Allmiibo_LCD_[^/]+_Pruefpaket\.zip",
-    "web portable ZIP": (
-        rf"(?:{re.escape(RELEASES + 'download/')}|{re.escape(PAGES_DOWNLOADS)})"
-        r"web[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[0-9]+)?/Allmiibo_Dateimanager_"
-        r"[0-9_]+(?:-beta_[0-9]+)?_(?:Public_)?Portable\.zip"
-    ),
+    "LCD app": FIRMWARE + r"Allmiibo_LCD_[^/]+_NUR_APP\.zip",
+    "LCD Android package": FIRMWARE + r"Allmiibo_LCD_[^/]+_KOMPLETT\.zip",
+    "LCD source": DOWNLOAD + r"Allmiibo_LCD_App[0-9]+_Erweitert_Quellcode\.zip",
+    "web portable ZIP": DOWNLOAD + r"Allmiibo_Dateimanager_[0-9_]+(?:-beta_[0-9]+)?_(?:Public_)?Portable\.zip",
+    "web source": DOWNLOAD + r"Allmiibo_Dateimanager_[0-9_]+(?:-beta_[0-9]+)?_Quellcode\.zip",
+    "mobile starter": DOWNLOAD + r"mobile/index\.html",
+    "checksums": DOWNLOAD + r"SHA256SUMS\.txt",
 }
+ARCHIVED_REVIEW = re.escape(RELEASES) + r"download/[^/]+/Allmiibo_LCD_[^/]+_Pruefpaket\.zip"
 
 
-def published_downloads(readme):
-    # Local candidate artifacts and untranslated archive links can appear in either README.
-    links = re.findall(r"\]\(([^)\s]+)\)", readme.read_text(encoding="utf-8"))
-    downloads = {}
-    for name, route in ROUTES.items():
-        match = next((url for url in links if re.fullmatch(route, url)), None)
-        if match is None:
-            raise SystemExit(f"{readme.name}: missing published {name}")
-        downloads[name] = match
-    return downloads
+def links(text):
+    return re.findall(r"\]\(([^)\s]+)\)", text)
+
+
+def verify(text, published, label):
+    # Check only the first release section. An archived URL must never cover up a missing current link.
+    current = re.split(r"^## (?:Archiv|Archive) ·", text, maxsplit=1, flags=re.MULTILINE)[0]
+    urls = links(current)
+    lcd = published["lcd"]
+    web = published["web"]
+    expected = {
+        "LCD app": lcd["download"],
+        "LCD Android package": lcd["two_stage_dfu"],
+        "LCD source": lcd["source_archive"],
+        "web portable ZIP": web["portable"],
+        "web source": web["source"],
+        "mobile starter": web["mobile"],
+        "checksums": web["checksums"],
+    }
+    for kind, route in ROUTES.items():
+        matches = {url for url in urls if re.fullmatch(route, url)}
+        if matches != {expected[kind]}:
+            raise SystemExit(f"{label} links do not match the published {kind}")
+    if any(RELEASES + "tag/" + entry["tag"] not in urls for entry in (lcd, web)):
+        raise SystemExit(f"{label} has a missing release tag")
+    for kind, field in (("LCD app", "ota_sha256"), ("LCD Android package", "two_stage_sha256"),
+                        ("LCD source", "source_sha256")):
+        sha = lcd[field]
+        if not re.fullmatch(r"[a-f0-9]{64}", sha) or not any(
+            expected[kind] in links(line) and f"`{sha}`" in line for line in current.splitlines()
+        ):
+            raise SystemExit(f"{label} has a missing or incorrect SHA-256 for {kind}")
+    archive = next((url for url in links(text) if re.fullmatch(ARCHIVED_REVIEW, url)), None)
+    if not archive:
+        raise SystemExit(f"{label} lacks the archived LCD review package")
+    return archive
 
 
 def main():
-    en = published_downloads(ROOT / "README.md")
-    de = published_downloads(ROOT / "README.de.md")
     published = json.loads((ROOT / "RELEASE_INFO.json").read_bytes())["published_release"]
-    expected = {"LCD app": published["lcd"]["download"], "web portable ZIP": published["web"]["portable"]}
-    for kind, url in expected.items():
-        if en[kind] != url:
-            raise SystemExit(f"README.md does not link to the published {kind}")
-    for kind in ROUTES:
-        if en[kind] != de[kind]:
-            raise SystemExit(f"Published {kind} differs between README.md ({en[kind]}) and README.de.md ({de[kind]})")
-    print("German and English published LCD app, review ZIP and web release match.")
+    en, de = [verify((ROOT / name).read_text(encoding="utf-8"), published, name)
+              for name in ("README.md", "README.de.md")]
+    if en != de:
+        raise SystemExit("English and German archived LCD review packages differ.")
+    print("Both READMEs match the current signed LCD and Android packages, sources, web links, tags and hashes.")
 
 
 if __name__ == "__main__":
