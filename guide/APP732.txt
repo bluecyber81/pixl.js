@@ -1,0 +1,24 @@
+Allmiibo Color Studio 3.70.2 · LCD App732 Final
+
+Deutsch
+
+Für Windows die ZIP vollständig entpacken. Mit installiertem Python 3 Start-Dateimanager.cmd öffnen. Stop-Dateimanager.cmd beendet den lokalen Dienst. Für die Webseite genügt Chrome oder Edge mit Web Bluetooth. Aktualisiere die Diagnose nach dem Verbinden.
+
+Die App732 mit Zähler 732 meldet 2.22.0-DE4.6-t15. Wer diesen Stand hat, ist aktuell. App732 verwirft unvollständige AmiiboLink-Übertragungen nach einem abgelehnten Datenblock. App731 überspringen. Unter Einstellungen → Gerätetest zeigt Seite 6 Flash-Kennung, Chiptemperatur und LCD-Stufe. Der Dateimanager erkennt beide Versionen und bietet acht Prüfungen für App732 an.
+
+Vor dem Update E: sichern. Für das ST7567-LCD mit nRF52832, Packed LittleFS (PFS1), Z21 und S112 7.3.0 das Gerät im Dateimanager prüfen. Den Web-Updater von dort öffnen oder die gepackte Allmiibo_LCD_App732_NUR_APP.zip unter Android in nRF Device Firmware Update verwenden. Erst nach der Prüfung in den Firmware-Update-Modus wechseln. Nach dem Neustart die Bluetooth-Dateiübertragung erneut öffnen. Die Diagnose vergleicht gemeldete Kennungen, sie liest keinen Hash der installierten Anwendung aus.
+Bei SPIFFS zuerst mit PREP600 sichern und die Umstellung mit App719 einschließlich Wiederherstellung und Vergleich abschließen. Für einen älteren Bootloader die Anleitung zum Android-Komplettpaket lesen. Die OLED-App88 für SH1106 bleibt eine eigene Testversion.
+Den optionalen Katalog direkt als E:/amiidb.pxc ablegen. Ein bereits vorhandener identischer Katalog kann bleiben. Die Schrift ist integriert.
+
+English
+
+On Windows extract the whole ZIP and start Start-Dateimanager.cmd with Python 3 installed. Stop-Dateimanager.cmd stops the local service. Use Chrome or Edge with Web Bluetooth. Refresh diagnostics after connecting.
+
+App732 Final reports 2.22.0-DE4.6-t15 and counter 732. If installed, no further flash is needed. It discards incomplete AmiiboLink transfers after a rejected block. Skip App731. Settings → Device test, page 6 shows flash ID, chip temperature and LCD drive level. The file manager recognises both versions and offers eight App732 checks.
+
+Back up drive E first. For an nRF52832 ST7567 LCD with Packed LittleFS (PFS1), Z21 and S112 7.3.0, check the device in the file manager and open the web updater from there. Alternatively use the intact Allmiibo_LCD_App732_NUR_APP.zip in nRF Device Firmware Update on Android. Enter firmware update mode only after checking. Reopen Bluetooth file transfer after restart. Diagnostics compare reported IDs and cannot verify an installed binary hash.
+For SPIFFS, first back up with PREP600, migrate using App719, restore and compare. For older bootloaders read the Android system package guide. SH1106 OLED App88 remains a separate test release.
+The optional catalogue belongs at E:/amiidb.pxc. An identical catalogue can stay in place. The font is included.
+
+https://bluecyber81.github.io/pixl.js/guide/
+https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/

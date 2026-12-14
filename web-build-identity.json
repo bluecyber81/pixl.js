@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "scope": "compiled-web-production-inputs",
   "status": "compiled",
-  "sourceId": "3db0700c6f3e61e323800cc702c7bece2b17c7ad32cc929c7e8875e55e53dad4",
-  "applicationVersion": "3.70.1",
-  "inputFiles": 1050,
+  "sourceId": "2d1154e07cc04fc1c6af871196778505610d91309f359983230c42e42cf023f6",
+  "applicationVersion": "3.70.2",
+  "inputFiles": 1053,
   "basePath": "/pixl.js/",
   "mode": "production",
   "buildLabel": "Color Studio · Öffentliche Ausgabe"

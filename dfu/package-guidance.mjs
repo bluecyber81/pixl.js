@@ -11,12 +11,12 @@ export function packageLabel(entry, currentId, migrationId) {
 
 export function checkedPackageHint(entry, currentId, migrationId, reference, ready) {
     if (entry.id === migrationId) return [
-        'App719 ist für die SPIFFS-Umstellung vorgesehen. Prüfe nach der Wiederherstellung Dateien und Zusatzdaten. Aktualisiere anschließend auf App730.',
-        'App719 is for SPIFFS migration. Verify the restored files and metadata, then update to App730.'
+        'App719 ist für die SPIFFS-Umstellung vorgesehen. Prüfe nach der Wiederherstellung Dateien und Zusatzdaten. Aktualisiere anschließend auf App732.',
+        'App719 is for SPIFFS migration. Verify the restored files and metadata, then update to App732.'
     ];
     if (entry.id === currentId && reference?.board === 'LCD' && reference.app === entry.counter) return [
-        'Das LCD meldet bereits App730. Ein erneutes Update ist in der Regel nicht nötig.',
-        'The LCD already reports App730. You can usually skip this update.'
+        'Das LCD meldet bereits App732. Ein erneutes Update ist in der Regel nicht nötig.',
+        'The LCD already reports App732. You can usually skip this update.'
     ];
     const name = 'App' + entry.counter;
     return ready
