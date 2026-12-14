@@ -1,14 +1,27 @@
 name: App732 and Web 3.70.2 published packages
 
-# Test the immutable release independently of the older fixtures on main.
+# Run alongside Source checks, which builds the changed tree on main.
+# The separate gh-pages branch calls this workflow for its own commit.
 on:
+  push:
+    branches: [main, 'web-app*', 'release/lcd-*']
+  pull_request:
+    branches: [main, 'web-app*', 'release/lcd-*']
+  release:
+    types: [published, edited]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: verify-app732-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
+    if: github.event_name != 'release' || github.event.release.tag_name == 'web3.70.2' || github.event.release.tag_name == 'de4.6-app732'
     name: Verify published bytes, LCD tests and web build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -20,12 +33,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base=https://github.com/bluecyber81/pixl.js/releases/download/web3.70.2
-          curl --retry 3 -fsSL "$base/SHA256SUMS.txt" -o SHA256SUMS.txt
+          base=https://github.com/bluecyber81/pixl.js/releases/download
+          curl --retry 3 -fsSL "$base/web3.70.2/SHA256SUMS.txt" -o SHA256SUMS.txt
           echo '052042da6165cf666e2a1539e8dc04a13a5743986c3cb8345596cddf2e56755b  SHA256SUMS.txt' | sha256sum -c -
+          curl --retry 3 -fsSL "$base/de4.6-app732/SHA256SUMS.txt" | cmp SHA256SUMS.txt -
           while read -r hash file; do
-            curl --retry 3 -fsSL "$base/$file" -o "$file"
+            curl --retry 3 -fsSL "$base/web3.70.2/$file" -o "$file"
             echo "$hash  $file" | sha256sum -c -
+            curl --retry 3 -fsSL "$base/de4.6-app732/$file" | cmp "$file" -
           done < SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           unzip -q Allmiibo_LCD_App732_Erweitert_Quellcode.zip
@@ -51,6 +66,52 @@ jobs:
           if len(inputs) != 746 or fingerprint(inputs) != release['production_source_id_sha256']:
               raise SystemExit('App732 production inputs do not match')
           PY
+      # For a Pages PR use the proposed merge, not the last deployment.
+      # Only read data from this checkout. Never run its scripts.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ (github.ref == 'refs/heads/gh-pages' || github.base_ref == 'gh-pages') && github.sha || 'refs/heads/gh-pages' }}
+          persist-credentials: false
+          path: website
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/test/
+            !/sources/
+            !/downloads/*
+            /downloads/lcd-app722/
+            /downloads/web3.70.2/
+            /downloads/web3.70.0-beta.8.1/Allmiibo_LCD_*.zip
+            /downloads/web3.70.0-beta.8.5/Allmiibo_LCD_App721_Quellcode.zip
+            /downloads/web3.70.0-beta.8.6/Allmiibo_LCD_App722_Quellcode.zip
+            /downloads/web3.70.1/Allmiibo_LCD_App730_Erweitert_Quellcode.zip
+      - name: Match the Pages files to both releases and check the offline installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          site=website
+          downloads=$site/downloads/web3.70.2
+          if [[ -n $(find "$site" -type l -print -quit) ]]; then
+            echo 'Unexpected symlink in Pages checkout' >&2
+            exit 1
+          fi
+          while read -r hash file; do
+            case "$file" in
+              APP732.txt) dir=$site/guide ;;
+              amiidb.pxc) dir=$site/downloads/lcd-app722 ;;
+              LICENSE_NORDIC_S112.txt|*_NUR_APP.zip|*_KOMPLETT.zip) dir=$site/firmware ;;
+              *) dir=$downloads ;;
+            esac
+            echo "$hash  $dir/$file" | sha256sum -c -
+          done < SHA256SUMS.txt
+          # The site has a separate index including migration files and the phone launcher.
+          echo "5e919db709e043513c6578168df9cb76e02f7c542f27f186baca314f51bcd3bc  $downloads/SHA256SUMS.txt" | sha256sum -c -
+          (cd "$downloads" && sha256sum --strict -c SHA256SUMS.txt)
+          cd "$site"
+          echo 'e23f25d6106d9d77607e82869aa26598ef7da1891dc080e9c17f940bc2ef34ab  offline-manifest.json' | sha256sum -c -
+          jq -r '.files[] | "\(.sha256)  \(.path)"' offline-manifest.json | sha256sum --quiet --strict -c -
+          jq -r '"Verified \(.files | length) offline assets for \(.version)"' offline-manifest.json
+          cmp offline-worker.mjs ../Allmiibo-Color-Studio/public/offline-worker.mjs
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '26.13.0'
