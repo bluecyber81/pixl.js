@@ -1,0 +1,93 @@
+name: App732 and Web 3.70.2 published packages
+
+# Test the immutable release independently of the older fixtures on main.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify published bytes, LCD tests and web build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      SDK_IMAGE: solosky/nrf52-sdk@sha256:ef337de9a0504dc3cf0f94a0a8d09f06193b318b3cc9b1bc5bd0b92a7bc1ea16
+    steps:
+      - name: Check the release manifest before downloading or running its contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://github.com/bluecyber81/pixl.js/releases/download/web3.70.2
+          curl --retry 3 -fsSL "$base/SHA256SUMS.txt" -o SHA256SUMS.txt
+          echo '052042da6165cf666e2a1539e8dc04a13a5743986c3cb8345596cddf2e56755b  SHA256SUMS.txt' | sha256sum -c -
+          while read -r hash file; do
+            curl --retry 3 -fsSL "$base/$file" -o "$file"
+            echo "$hash  $file" | sha256sum -c -
+          done < SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          unzip -q Allmiibo_LCD_App732_Erweitert_Quellcode.zip
+          unzip -q Allmiibo_Dateimanager_3_70_2_Quellcode.zip
+          (cd Allmiibo_LCD_App732_Quellcode && sha256sum --quiet -c SHA256SUMS)
+      - name: Check both application payloads and catalogue against the published source
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=Allmiibo_LCD_App732_Quellcode
+          for package in Allmiibo_LCD_App732_NUR_APP.zip Allmiibo_LCD_*_732_KOMPLETT.zip; do
+            unzip -p "$package" app_732.bin | sha256sum | grep -F '0b2b4148860895d0e778302364d8be87a5f91b37915e170bf216bace8fdc84b5'
+          done
+          cmp amiidb.pxc "$src/katalog/amiidb.pxc"
+          cd "$src"
+          python3 fw/scripts/catalog_sidecar_resource.py --check katalog/amiidb.pxc
+          PYTHONPATH=fw/scripts python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from production_id import fingerprint, source_hashes
+          inputs = source_hashes(Path('fw'))
+          release = json.loads(Path('RELEASE_INFO.json').read_text())
+          if len(inputs) != 746 or fingerprint(inputs) != release['production_source_id_sha256']:
+              raise SystemExit('App732 production inputs do not match')
+          PY
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.13.0'
+          package-manager-cache: false
+      - name: Test and rebuild Color Studio from the source ZIP
+        working-directory: Allmiibo-Color-Studio
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-fund --no-audit
+          node --test tests/*.test.mjs
+          npm run build:main
+          jq -e '.sourceId == "2d1154e07cc04fc1c6af871196778505610d91309f359983230c42e42cf023f6"' dist-main/web-build-identity.json
+      - name: Prepare ARM emulator and the public SDK test dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user
+          mkdir "$RUNNER_TEMP/sdk"
+          docker pull "$SDK_IMAGE"
+          docker run --rm --network none --entrypoint sh "$SDK_IMAGE" -ec \
+            'tar -C "$NRF52_SDK_ROOT" -cf - external/mbedtls' | tar -xf - -C "$RUNNER_TEMP/sdk"
+      - name: Run LCD tests on Linux and emulated ARM32
+        working-directory: Allmiibo_LCD_App732_Quellcode/fw/tests/de3
+        env:
+          NRF5_SDK_ROOT: ${{ runner.temp }}/sdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIXL_SANITIZE=1 python3 -m unittest discover -v 2>&1 | tee "$RUNNER_TEMP/linux.log"
+          grep -q '^Ran 78 tests ' "$RUNNER_TEMP/linux.log"
+          grep -qx 'OK' "$RUNNER_TEMP/linux.log"
+          PIXL_SANITIZE=1 python3 test_hal_reliability.py
+          PIXL_ARM32=1 PIXL_SANITIZE=0 python3 -m unittest -v \
+            test_app730_crc test_app730_stage test_app731_ram test_app732_link test_app732_spi \
+            test_app732_storage test_catalog_sidecar_app722 test_packed_vfs_persistence_de344 \
+            2>&1 | tee "$RUNNER_TEMP/arm.log"
+          grep -q '^Ran 16 tests ' "$RUNNER_TEMP/arm.log"
+          grep -qx 'OK' "$RUNNER_TEMP/arm.log"
