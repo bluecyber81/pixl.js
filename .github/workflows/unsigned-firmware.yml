@@ -49,7 +49,31 @@ jobs:
       - name: Compile unsigned LCD and inspect actual flash and RAM reserves
         env:
           BUILD_MODE: ${{ steps.application_mode.outputs.mode }}
-        run: python3 tools/build_lcd.py --mode "$BUILD_MODE" --jobs 4 --output build/lcd-application
+        shell: bash
+        run: |
+          set -euo pipefail
+          builder=tools/build_lcd.py
+          # App680 predates the OLED workspace fix in 29a9c34a. The two
+          # shared files affect the embedded LCD ID even in a pure LCD build.
+          # Only this exact pair of snapshots may use separate build roots.
+          if [[ "$BUILD_MODE" == release ]] && jq -e '
+            .counter == 680 and .firmware_channel == "normal" and
+            .production_source_id_sha256 == "16425b76fc84dc65bd9893d1d8337741abbf0fa8e4fc1aa3545183fb57fe600e"
+          ' RELEASE_INFO.json >/dev/null; then
+            current=$(PYTHONPATH=fw/scripts python3 -c 'from production_id import source_hashes, fingerprint; print(fingerprint(source_hashes("fw")))')
+            if [[ "$current" == a24c26e5cce559354882faae620bcadc23bb60c0dee9c80f1759d7723d366396 ]]; then
+              python3 "$builder" --mode candidate --jobs 4 --output build/lcd-current
+              jq -e --arg id "$current" '.source_id_sha256 == $id' build/lcd-current/BUILD_RESULT.json >/dev/null
+              archive=$(mktemp -d "$RUNNER_TEMP/lcd-app680.XXXXXXXX")
+              git archive 6110580f932a5445a2ca64b75722548ffd067725 -- fw | tar -xf - -C "$archive"
+              cp -R tools RELEASE_INFO.json "$archive/"
+              builder="$archive/tools/build_lcd.py"
+            fi
+          fi
+          python3 "$builder" --mode "$BUILD_MODE" --jobs 4 --output build/lcd-application
+          if [[ -f build/lcd-current/BUILD_RESULT.json ]]; then
+            cp build/lcd-current/BUILD_RESULT.json build/lcd-application/CURRENT_TREE_BUILD.json
+          fi
       - name: Install the pinned Cortex-M4 emulator and SDK test inputs
         shell: bash
         run: |
