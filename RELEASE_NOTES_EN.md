@@ -1,5 +1,23 @@
 # Allmiibo LCD and Pixl.js OLED release notes
 
+## LCD App733 · Test release · Color Studio 3.70.3-beta.1
+
+**App732 remains the stable LCD release.** App733 (`2.22.0-DE4.6-t16`, counter 733) is an optional test for the ST7567 LCD with nRF52832, Z21, S112 7.3.0 and mounted Packed LittleFS (PFS1). **Z21 blocks a return to App732 after this update.**
+
+App733 optimises storage checks at startup. When uploading to new folders, App733 and the new file manager can group up to eight files, with a limit of 2,048 bytes per file and 5,073 bytes for the whole group body. The file manager checks for support first and retains the existing transfer method for older devices.
+
+Diagnostics offer 14 checks for App733. Compare the startup IDs before and after a restart. Matching IDs refer to the same start. The optional battery reference compares readings locally and leaves calibration unchanged.
+
+One owner confirmed that App733 installed and worked on their LCD. The 1,081-file upload, startup timing with that collection and full readback are still pending for App733.
+
+Back up drive E including metadata and verify the backup. Connect in file transfer mode and select “Update device → Check LCD for App733”. Stop if you see a warning.
+
+[Check LCD for App733](https://bluecyber81.github.io/pixl.js/?workspace=update&dfuPackage=de4.6-app733-lcd-test) · [Update guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app733) · [Android application ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) · [Firmware sources](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip) · [Windows and mobile](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/en.html)
+
+SHA-256 · `Allmiibo_LCD_App733_NUR_APP.zip`
+
+`2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254`
+
 ## LCD App732 Final · Color Studio 3.70.2
 
 **Update directly from App730 to App732. Skip App731.** If the LCD already reports `2.22.0-DE4.6-t15` and counter 732, keep the installed application. Disconnect and reload the file manager.
@@ -24,7 +42,7 @@ App732 accounts for alignment and allocation overhead when sizing the read cache
 
 ### Device test results
 
-One ST7567 LCD confirmed App732, settings and battery calibration after the update. Uploading 1,081 files took **6 min 16.594 s** with web 3.70.2-beta.1. The App730 run with an earlier web build took 6 min 31.215 s. The 14.621 s difference applies to these two runs with different software. The LCD acknowledged the restart. Full readback including raw metadata and startup timing with the test files remain pending.
+One ST7567 LCD confirmed App732, settings and battery calibration after the update. Uploading 1,081 files took **6 min 16.594 s** with web 3.70.2-beta.1. The App730 run with an earlier web build took 6 min 31.215 s. The 14.621 s difference applies to these two runs with different software. The LCD acknowledged the restart. The **App732** follow-up measured **3.847 s** at startup with the test collection. After restart, SHA-256 digests and all 128 raw metadata bytes (Raw128) matched for each of the 1,081 files.
 
 ### File Manager 3.70.2
 

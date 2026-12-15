@@ -1,5 +1,13 @@
 # Bootloader und Nordic S112 beim LCD-Allmiibo
 
+## App733 · Z21 und S112 7.3.0 bleiben unverändert
+
+**App732 bleibt die stabile LCD-Version.** App733 (`2.22.0-DE4.6-t16`, Zähler 733) ist ein freiwilliger Test für das ST7567-LCD mit nRF52832, Z21, S112 7.3.0 und bereits eingerichtetem Packed LittleFS (PFS1). **Z21 sperrt nach dem Wechsel die Rückkehr auf App732.**
+
+Die [Nur-App-ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) aktualisiert ausschließlich die Anwendung. Sie enthält weder Bootloader noch SoftDevice und stellt keinen SPIFFS-Speicher um. Sichere Laufwerk E einschließlich der Metadaten und prüfe die Sicherung. Verbinde das LCD in der Dateiübertragung. Wähle im Dateimanager „Gerät aktualisieren → LCD für App733 prüfen“. Halte bei einer Warnung an. [Anleitung für App733](https://bluecyber81.github.io/pixl.js/guide/index.html#app733)
+
+**App733 test release.** The [application-only update](https://bluecyber81.github.io/pixl.js/guide/en.html#app733) requires an ST7567 LCD with nRF52832, Z21, S112 7.3.0 and mounted PFS1. It leaves the bootloader and radio stack unchanged. Back up drive E, verify the backup and [check the LCD](https://bluecyber81.github.io/pixl.js/?workspace=update&dfuPackage=de4.6-app733-lcd-test) first. Z21 blocks reverting to App732.
+
 ## Z21 · App732 Final
 
 Das System bleibt bei **Z21 und S112 7.3.0**. Bei installiertem Z21, FWID `0x0126` und eingerichtetem PFS1 genügt für eine ältere Anwendung das [Nur-App-Update](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip). App730 kann direkt auf App732 wechseln. App731 überspringen.

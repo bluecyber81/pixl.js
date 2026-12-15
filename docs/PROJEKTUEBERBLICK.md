@@ -1,5 +1,19 @@
 # Allmiibo seit DE3.10
 
+## LCD App733 · Testversion · Color Studio 3.70.3-beta.1
+
+**App732 bleibt die stabile LCD-Version.** App733 (`2.22.0-DE4.6-t16`, Zähler 733) ist ein freiwilliger Test für das ST7567-LCD mit nRF52832, Z21, S112 7.3.0 und bereits eingerichtetem Packed LittleFS (PFS1). **Z21 sperrt nach dem Wechsel die Rückkehr auf App732.**
+
+App733 optimiert die Speicherprüfung beim Start. Beim Hochladen in neue Ordner können App733 und der neue Dateimanager bis zu acht Dateien bündeln. Jede Datei darf höchstens 2.048 Byte groß sein. Für den gesamten Datenblock gilt ein Limit von 5.073 Byte. Der Dateimanager fragt die Unterstützung vorab ab und behält für ältere Geräte das bisherige Verfahren bei.
+
+Die Diagnose bietet 14 Prüfungen für App733. Vergleiche die Startkennungen vor und nach einem Neustart. Zwei Aufnahmen mit derselben Kennung beschreiben denselben Start. Die optionale Akkureferenz dient zum lokalen Vergleich und ändert die Kalibrierung nicht.
+
+Ein Besitzer hat die Installation und die Funktion auf seinem LCD bestätigt. Für App733 stehen der Upload mit 1.081 Dateien, die Startzeit mit diesem Bestand und das vollständige Rücklesen noch aus.
+
+Sichere Laufwerk E einschließlich der Metadaten und prüfe die Sicherung. Verbinde das LCD in der Dateiübertragung. Wähle im Dateimanager „Gerät aktualisieren → LCD für App733 prüfen“. Halte bei einer Warnung an.
+
+[LCD für App733 prüfen](https://bluecyber81.github.io/pixl.js/?workspace=update&dfuPackage=de4.6-app733-lcd-test) · [Anleitung](https://bluecyber81.github.io/pixl.js/guide/index.html#app733) · [Nur-App-ZIP für Android](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) · [Bauquellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip) · [Windows und Handy](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/)
+
 ## LCD App732 Final · Color Studio 3.70.2
 
 **App730 lässt sich direkt auf App732 aktualisieren. Überspringe App731.** Wer bereits `2.22.0-DE4.6-t15` mit Zähler 732 hat, kann die installierte Anwendung behalten. Trenne die Verbindung und lade den Dateimanager neu.
@@ -18,7 +32,7 @@ App732 berücksichtigt beim Anlegen des Lesepuffers die Blockausrichtung und den
 
 ### Was am LCD geprüft wurde
 
-Auf einem ST7567-LCD wurden App732, Einstellungen und Akkukalibrierung nach dem Update bestätigt. Der Upload von 1.081 Dateien dauerte mit Web 3.70.2-beta.1 **6 min 16,594 s**. Im App730-Vergleichslauf mit einer früheren Webversion waren es 6 min 31,215 s. Die Differenz von 14,621 Sekunden gilt für diese beiden Läufe mit unterschiedlicher Software. Das LCD bestätigte den Neustart. Das vollständige Rücklesen samt Rohmetadaten und die Startzeit mit dem Testbestand stehen noch aus.
+Auf einem ST7567-LCD wurden App732, Einstellungen und Akkukalibrierung nach dem Update bestätigt. Der Upload von 1.081 Dateien dauerte mit Web 3.70.2-beta.1 **6 min 16,594 s**. Im App730-Vergleichslauf mit einer früheren Webversion waren es 6 min 31,215 s. Die Differenz von 14,621 Sekunden gilt für diese beiden Läufe mit unterschiedlicher Software. Das LCD bestätigte den Neustart. Der Nachtest mit **App732** ergab eine Startzeit von **3,847 s** mit dem Testbestand. Nach dem Neustart stimmten bei allen 1.081 Dateien die SHA-256-Prüfsummen und die jeweils 128 Byte Rohmetadaten (Raw128) überein.
 
 - **Figurenkatalog** — Sichere eine vorhandene Datei vor dem Ersetzen. Lege die [optionale Katalogdatei](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) direkt als `E:/amiidb.pxc` ab. Eine bereits vorhandene identische Katalogdatei kann bleiben. Die Schrift ist integriert. `E:/battery.cal` gehört zum jeweils kalibrierten LCD.
 

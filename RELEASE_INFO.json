@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "published_release": {
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "lcd": {
       "label": "App732 Final",
       "compiled_version": "2.22.0-DE4.6-t15",
@@ -19,7 +19,7 @@
       "ota_sha256": "baff6ca200cfad71e50c437e78e0f5e0b9eaec12d40297a0565f58c69285e8d5",
       "application_bytes": 347540,
       "application_sha256": "0b2b4148860895d0e778302364d8be87a5f91b37915e170bf216bace8fdc84b5",
-      "physical_acceptance": "One ST7567 LCD on PFS1 with Z21 and S112 7.3.0. App732, settings and battery calibration confirmed. Upload of 1,081 files took 376.594 s using web 3.70.2-beta.1. Restart acknowledged. Full readback and loaded startup timing remain pending.",
+      "physical_acceptance": "One ST7567 LCD on PFS1 with Z21 and S112 7.3.0. App732, settings and battery calibration confirmed. Upload of 1,081 files took 376.594 s using web 3.70.2-beta.1. Loaded startup took 3.847 s. Contents and 128-byte metadata verified after restart.",
       "evidence": "https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732",
       "two_stage_dfu": "https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip",
       "two_stage_bytes": 347093,
@@ -33,15 +33,16 @@
       "catalogue_path": "E:/amiidb.pxc"
     },
     "web": {
-      "version": "3.70.2",
-      "source_id": "2d1154e07cc04fc1c6af871196778505610d91309f359983230c42e42cf023f6",
-      "tag": "web3.70.2",
+      "version": "3.70.3-beta.1",
+      "source_id": "9b613757d7827cbbb950e6ec9bb2c4d2ef84ee1862476140dedcc2a537c83fcf",
+      "tag": "web3.70.3-beta.1",
       "homepage": "https://bluecyber81.github.io/pixl.js/",
-      "release": "https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2",
-      "portable": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_Dateimanager_3_70_2_Public_Portable.zip",
-      "source": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_Dateimanager_3_70_2_Quellcode.zip",
-      "mobile": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/mobile/index.html",
-      "checksums": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/SHA256SUMS.txt"
+      "release": "https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.3-beta.1",
+      "portable": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_Dateimanager_3_70_3-beta_1_Public_Portable.zip",
+      "source": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_Dateimanager_3_70_3-beta_1_Quellcode.zip",
+      "mobile": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/mobile/index.html",
+      "checksums": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/SHA256SUMS.txt",
+      "channel": "prerelease"
     },
     "archived_app719_release": {
       "date": "2026-12-05",
@@ -74,6 +75,26 @@
         "release": "https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.0-beta.5",
         "portable": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/Allmiibo_Dateimanager_3_70_0-beta_5_Public_Portable.zip"
       }
+    },
+    "lcd_test": {
+      "label": "App733 Test",
+      "compiled_version": "2.22.0-DE4.6-t16",
+      "counter": 733,
+      "tag": "de4.6-t16",
+      "source_ref": "refs/tags/de4.6-t16",
+      "source_commit": "9a9db070706692e1f432f9fabb2736330775ed26",
+      "source_url": "https://github.com/bluecyber81/pixl.js/tree/de4.6-t16",
+      "source_archive": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip",
+      "source_sha256": "8b739fc34eae931eff3c1774c81f7b125aeadcdc65ec06f9f209f5dce17aa8ff",
+      "source_id": "6631c58729ce152c8d0482d37c6b74b0f10433224f5192754464adeec040c25e",
+      "application_only": true,
+      "download": "https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip",
+      "ota_bytes": 255211,
+      "ota_sha256": "2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254",
+      "application_bytes": 348212,
+      "application_sha256": "4b3515e7bb1766f923549f7befe7b99d4b9f749e5216b85a48af694bea15cdb2",
+      "physical_acceptance": "Owner reported successful update and operation on one LCD. Timing and post-restart verification of 1,081 files pending.",
+      "evidence": "https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-t16"
     }
   },
   "checkout_metadata_scope": "The remaining version, package and source fields describe this main checkout and its historical build/CI fixtures. Current public downloads and the exact LCD firmware source are in published_release.",

@@ -1,4 +1,4 @@
-name: App732 and Web 3.70.2 published packages
+name: App732 Final, App733 test and Web 3.70.3-beta.1 packages
 
 # Run alongside Source checks, which builds the changed tree on main.
 # The separate gh-pages branch calls this workflow for its own commit.
@@ -21,10 +21,10 @@ concurrency:
 
 jobs:
   verify:
-    if: github.event_name != 'release' || github.event.release.tag_name == 'web3.70.2' || github.event.release.tag_name == 'de4.6-app732'
+    if: github.event_name != 'release' || github.event.release.tag_name == 'web3.70.2' || github.event.release.tag_name == 'de4.6-app732' || github.event.release.tag_name == 'web3.70.3-beta.1' || github.event.release.tag_name == 'de4.6-t16'
     name: Verify published bytes, LCD tests and web build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       SDK_IMAGE: solosky/nrf52-sdk@sha256:ef337de9a0504dc3cf0f94a0a8d09f06193b318b3cc9b1bc5bd0b92a7bc1ea16
@@ -66,6 +66,44 @@ jobs:
           if len(inputs) != 746 or fingerprint(inputs) != release['production_source_id_sha256']:
               raise SystemExit('App732 production inputs do not match')
           PY
+      - name: Verify the two pinned App733 releases before running anything from them
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir preview
+          cd preview
+          base=https://github.com/bluecyber81/pixl.js/releases/download
+          curl --retry 3 -fsSL "$base/web3.70.3-beta.1/SHA256SUMS.txt" -o SHA256SUMS.txt
+          echo '1e5651fea55cfb06ba5a8cf510b3bc4ddc8fb4aae58232b7ef64952f9c100cf2  SHA256SUMS.txt' | sha256sum --strict -c -
+          curl --retry 3 -fsSL "$base/de4.6-t16/SHA256SUMS.txt" | cmp SHA256SUMS.txt -
+          while read -r hash file; do
+            curl --retry 3 -fsSL "$base/web3.70.3-beta.1/$file" -o "$file"
+            echo "$hash  $file" | sha256sum --strict -c -
+            curl --retry 3 -fsSL "$base/de4.6-t16/$file" | cmp "$file" -
+          done < SHA256SUMS.txt
+          sha256sum --strict -c SHA256SUMS.txt
+          unzip -q Allmiibo_LCD_App733_Erweitert_Quellcode.zip
+          unzip -q Allmiibo_Dateimanager_3_70_3-beta_1_Quellcode.zip
+          src=Allmiibo_LCD_App733_Quellcode
+          (cd "$src" && sha256sum --strict --quiet -c SHA256SUMS)
+          unzip -p Allmiibo_LCD_App733_NUR_APP.zip app_733.bin | sha256sum | grep -F '4b3515e7bb1766f923549f7befe7b99d4b9f749e5216b85a48af694bea15cdb2'
+          cmp Allmiibo_LCD_App733_NUR_APP.zip Allmiibo-Color-Studio/public/firmware/Allmiibo_LCD_App733_NUR_APP.zip
+          cmp amiidb.pxc "$src/katalog/amiidb.pxc"
+          cd "$src"
+          python3 fw/scripts/catalog_sidecar_resource.py --check katalog/amiidb.pxc
+          PYTHONPATH=fw/scripts python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from production_id import fingerprint, source_hashes
+          inputs = source_hashes(Path('fw'))
+          release = json.loads(Path('RELEASE_INFO.json').read_text())
+          if (release['board'] != 'LCD' or release['counter'] != 733 or
+              release['version'] != '2.22.0-DE4.6-t16' or len(inputs) != 746 or
+              fingerprint(inputs) != release['production_source_id_sha256'] or
+              fingerprint(inputs) != '6631c58729ce152c8d0482d37c6b74b0f10433224f5192754464adeec040c25e'):
+              raise SystemExit('App733 production inputs do not match')
+          PY
+
       # For a Pages PR use the proposed merge, not the last deployment.
       # Only read data from this checkout. Never run its scripts.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -81,11 +119,12 @@ jobs:
             !/downloads/*
             /downloads/lcd-app722/
             /downloads/web3.70.2/
+            /downloads/web3.70.3-beta.1/
             /downloads/web3.70.0-beta.8.1/Allmiibo_LCD_*.zip
             /downloads/web3.70.0-beta.8.5/Allmiibo_LCD_App721_Quellcode.zip
             /downloads/web3.70.0-beta.8.6/Allmiibo_LCD_App722_Quellcode.zip
             /downloads/web3.70.1/Allmiibo_LCD_App730_Erweitert_Quellcode.zip
-      - name: Match the Pages files to both releases and check the offline installation
+      - name: Match the Pages files to the releases and check the offline installation
         shell: bash
         run: |
           set -euo pipefail
@@ -107,11 +146,32 @@ jobs:
           # The site has a separate index including migration files and the phone launcher.
           echo "5e919db709e043513c6578168df9cb76e02f7c542f27f186baca314f51bcd3bc  $downloads/SHA256SUMS.txt" | sha256sum -c -
           (cd "$downloads" && sha256sum --strict -c SHA256SUMS.txt)
+          # The reviewed workflow must exist on main before gh-pages can pin it.
+          # Only the exact pre-deployment commit can still serve the stable index.
+          if [[ $(git -C "$site" rev-parse HEAD) == 38ad60c87bf004603e8f377689da3b3df227be0f ]]; then
+            echo 'e23f25d6106d9d77607e82869aa26598ef7da1891dc080e9c17f940bc2ef34ab  website/offline-manifest.json' | sha256sum --strict -c -
+            cmp "$site/offline-worker.mjs" Allmiibo-Color-Studio/public/offline-worker.mjs
+          else
+            downloads=$site/downloads/web3.70.3-beta.1
+            while read -r hash file; do
+              case "$file" in
+                APP733.txt) dir=$site/guide ;;
+                amiidb.pxc) dir=$site/downloads/lcd-app722 ;;
+                *_NUR_APP.zip) dir=$site/firmware ;;
+                *) dir=$downloads ;;
+              esac
+              echo "$hash  $dir/$file" | sha256sum --strict -c -
+            done < preview/SHA256SUMS.txt
+            echo "14701be7d420de08d8f6b37381bee427a449fd1abd501cd04f4bd4e15151a98c  $downloads/SHA256SUMS.txt" | sha256sum --strict -c -
+            (cd "$downloads" && sha256sum --strict -c SHA256SUMS.txt)
+            echo '7d52eba6f75ae6e1c4c40dcad797dc30d2d98124aa44f223fad2261f8640d201  website/offline-manifest.json' | sha256sum --strict -c -
+            jq -e '.version == "3.70.3-beta.1" and .sourceId == "9b613757d7827cbbb950e6ec9bb2c4d2ef84ee1862476140dedcc2a537c83fcf"' "$site/offline-manifest.json"
+            cmp "$site/offline-worker.mjs" preview/Allmiibo-Color-Studio/public/offline-worker.mjs
+          fi
           cd "$site"
-          echo 'e23f25d6106d9d77607e82869aa26598ef7da1891dc080e9c17f940bc2ef34ab  offline-manifest.json' | sha256sum -c -
+
           jq -r '.files[] | "\(.sha256)  \(.path)"' offline-manifest.json | sha256sum --quiet --strict -c -
           jq -r '"Verified \(.files | length) offline assets for \(.version)"' offline-manifest.json
-          cmp offline-worker.mjs ../Allmiibo-Color-Studio/public/offline-worker.mjs
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '26.13.0'
@@ -125,6 +185,15 @@ jobs:
           node --test tests/*.test.mjs
           npm run build:main
           jq -e '.sourceId == "2d1154e07cc04fc1c6af871196778505610d91309f359983230c42e42cf023f6"' dist-main/web-build-identity.json
+      - name: Test and rebuild Color Studio 3.70.3-beta.1 from the source ZIP
+        working-directory: preview/Allmiibo-Color-Studio
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-fund --no-audit
+          node --test tests/*.test.mjs
+          npm run build:main
+          jq -e '.sourceId == "9b613757d7827cbbb950e6ec9bb2c4d2ef84ee1862476140dedcc2a537c83fcf"' dist-main/web-build-identity.json
       - name: Prepare ARM emulator and the public SDK test dependency
         shell: bash
         run: |
@@ -152,3 +221,21 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/arm.log"
           grep -q '^Ran 16 tests ' "$RUNNER_TEMP/arm.log"
           grep -qx 'OK' "$RUNNER_TEMP/arm.log"
+      - name: Run App733 LCD tests on Linux and emulated ARM32
+        working-directory: preview/Allmiibo_LCD_App733_Quellcode/fw/tests/de3
+        env:
+          NRF5_SDK_ROOT: ${{ runner.temp }}/sdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          PIXL_SANITIZE=1 python3 -m unittest discover -v 2>&1 | tee "$RUNNER_TEMP/linux733.log"
+          grep -q '^Ran 87 tests ' "$RUNNER_TEMP/linux733.log"
+          grep -qx 'OK' "$RUNNER_TEMP/linux733.log"
+          PIXL_SANITIZE=1 python3 test_hal_reliability.py
+          PIXL_ARM32=1 PIXL_SANITIZE=0 python3 -m unittest -v \
+            test_app730_crc test_app730_stage test_app731_ram test_app732_link test_app732_spi \
+            test_app732_storage test_catalog_sidecar_app722 test_packed_vfs_persistence_de344 \
+            test_app733_mount test_app733_start test_app733_stage \
+            2>&1 | tee "$RUNNER_TEMP/arm733.log"
+          grep -q '^Ran 19 tests ' "$RUNNER_TEMP/arm733.log"
+          grep -qx 'OK' "$RUNNER_TEMP/arm733.log"

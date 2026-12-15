@@ -1,13 +1,17 @@
 # Downloads für Firmware, Bootloader und Nordic S112
 
+**App732 bleibt die stabile LCD-Version.** App733 (`2.22.0-DE4.6-t16`, Zähler 733) ist ein freiwilliger Test für das ST7567-LCD mit nRF52832, Z21, S112 7.3.0 und bereits eingerichtetem Packed LittleFS (PFS1). **Z21 sperrt nach dem Wechsel die Rückkehr auf App732.** Sichere Laufwerk E einschließlich der Metadaten und prüfe die Sicherung. Verbinde das LCD in der Dateiübertragung. Wähle im Dateimanager „Gerät aktualisieren → LCD für App733 prüfen“. Halte bei einer Warnung an.
+
 ## Aktuelle Downloads
 
 | Paket | Download und Verwendung |
 | --- | --- |
+| LCD App733 · Test | [Anleitung](https://bluecyber81.github.io/pixl.js/guide/index.html#app733) · [Nur-App-ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) · [Bauquellen und Kataloggenerator](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip) |
+| Color Studio 3.70.3-beta.1 · Beta | [Web](https://bluecyber81.github.io/pixl.js/) · [Alle Pakete](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/) · [Handy-Starter](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/mobile/index.html) · [Webquellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_Dateimanager_3_70_3-beta_1_Quellcode.zip) · [SHA256SUMS.txt](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/SHA256SUMS.txt) |
 | LCD App732 Final für PFS1, Z21, S112 7.3.0 | [Release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732) · [Nur-App-ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) · [Quellcode](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip) |
 | Ältere kompatible PFS1-LCDs vor Z21 | [Komplettpaket App732 für Android](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip) · [Voraussetzungen](https://bluecyber81.github.io/pixl.js/guide/index.html#android-app732) |
 | SH1106 · S112 7.2.0 | [OLED App88 / Test 8](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_OLED_DE4_6_Test8_App88_NUR_APP_TEST.zip) |
-| Color Studio 3.70.2 · stabil | [Web](https://bluecyber81.github.io/pixl.js/) · [Alle Pakete](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/) · [GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2) |
+| Color Studio 3.70.2 · stabil | [Alle Pakete](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/) · [GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2) |
 | Windows, Handy und Webquellen | [Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_Dateimanager_3_70_2_Public_Portable.zip) · [Handy-Starter](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/mobile/index.html) · [Webquellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_Dateimanager_3_70_2_Quellcode.zip) · [SHA256SUMS.txt](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/SHA256SUMS.txt) |
 | SPIFFS über App719 auf PFS1 umstellen | [App719-Migrationsset entpacken](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [SPIFFS-Vorbereitung, geprüfte Sicherung und Wiederherstellung](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs) |
 

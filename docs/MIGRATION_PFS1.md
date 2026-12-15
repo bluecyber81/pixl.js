@@ -1,5 +1,9 @@
 # Storage layouts and migration / Speicherlayouts und Umstellung
 
+**LCD App733 · Test.** Keep the App719 migration procedure below for SPIFFS. App733 requires a working PFS1 volume and cannot convert SPIFFS. App732 is the stable target after a verified restore. Z21 blocks reverting from App733 to App732. [App733 requirements and checks](https://bluecyber81.github.io/pixl.js/guide/en.html#app733)
+
+**LCD App733 · Testversion.** Für SPIFFS gilt weiter die Umstellung über App719. App733 setzt bereits eingerichtetes PFS1 voraus. Nach geprüfter Wiederherstellung bleibt App732 das stabile Ziel. Z21 sperrt die Rückkehr von App733 zu App732. [Voraussetzungen und Prüfung](https://bluecyber81.github.io/pixl.js/guide/index.html#app733)
+
 This guide distinguishes an application update from a storage conversion. It does not authorize erasing a device or assume every Allmiibo has the same hardware.
 
 Step-by-step in the file manager: [Deutsch: Speicher umstellen](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs) · [English: migrate storage](https://bluecyber81.github.io/pixl.js/guide/en.html#littlefs).

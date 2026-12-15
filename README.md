@@ -1,12 +1,20 @@
 # Allmiibo LCD and Pixl.js OLED
 
-## LCD App732 Final · Color Studio 3.70.2
+## LCD App732 Final · App733 Test · Color Studio 3.70.3-beta.1
 
 **Update directly from App730 to App732. Skip App731.** If the LCD already reports `2.22.0-DE4.6-t15` and counter 732, keep the installed application. Disconnect and reload the file manager.
 
-[Open file manager](https://bluecyber81.github.io/pixl.js/) · [Phone firmware ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) · [Update and DFU guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app732) · [Windows, mobile starter and sources](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/en.html) · [Web 3.70.2 release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2) · [App732 firmware release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732)
+[Open file manager](https://bluecyber81.github.io/pixl.js/) · [Phone firmware ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) · [Update and DFU guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app732) · [Windows, mobile starter and sources](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/en.html) · [Web 3.70.3-beta.1 release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.3-beta.1) · [App732 firmware release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732)
 
-### Which package fits?
+### Optional App733 test
+
+[App733 on GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-t16) · [Guide and downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/en.html)
+
+App732 remains the stable recommendation. App733 (`2.22.0-DE4.6-t16`) requires an ST7567 LCD with nRF52832, Z21, S112 7.3.0 and mounted Packed LittleFS (PFS1). **Z21 blocks a normal downgrade to App732.** Back up drive E including metadata and verify the backup. Connect in file mode and choose “Update device → Check LCD for App733”. Only use the signed application ZIP. The bootloader and radio stack stay unchanged.
+
+The storage scan skips redundant seeks and batches calculations. With both new versions, the staging folder supports negotiated groups of up to eight new files, up to 2,048 bytes each and 5,073 bytes per group body including overhead. The startup ID helps distinguish a reconnection from a reboot. One owner confirmed flashing and operation. App733 timing and full readback of 1,081 files after reboot are still pending.
+
+### Which package fits the stable release?
 
 - **ST7567 LCD with PFS1, Z21 and S112 7.3.0** — Connect using “BLE File Transfer” and back up drive E including metadata. Under “Update device”, select “Check bootloader and radio software”, then “Check device and open App732 in the web updater”. Load and check the package. Alternatively, select the intact signed application ZIP in nRF Device Firmware Update on Android. Disconnect file transfer. Open Settings → Firmware update on the LCD and select “pixl dfu” on the phone or computer. Reopen file transfer after restart and check the version and counter in diagnostics.
 - **Older bootloader with PFS1** — Only use the [two-stage Android package](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip) on eligible pre-Z21 devices with the matching project key and memory layout. [Requirements and both stages](https://bluecyber81.github.io/pixl.js/guide/en.html#android-app732). Software tests covered the archive and signatures. No pre-Z21 LCD was available for a physical installation.
@@ -14,29 +22,31 @@
 - **Catalogue** — Back up an existing file before replacing it. Upload the [optional catalogue](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) directly to `E:/amiidb.pxc`. Keep an existing copy if it matches this file. The font is built in. Keep `E:/battery.cal` specific to the calibrated LCD.
 - **OLED** — Three-button SH1106 OLED devices with S112 7.2.0 use the [separate App88 instructions](https://bluecyber81.github.io/pixl.js/guide/GUIDE_Allmiibo_OLED_App88_Test8_EN.txt). Never install an LCD ZIP on OLED.
 
-### What changed?
+### What changed in App732?
 
 **AmiiboLink and AmiLoop** discard the current transfer when a data block is rejected. This protects the saved figure from being overwritten by a partial transfer. AmiLoop also checks fragment order. Restart the transfer from the beginning after an interruption.
 
 **Settings → Device test** shows free memory on page 4, the last recorded fault on page 5 and the flash ID, chip temperature and LCD drive level sent to the controller on page 6. Press the centre button briefly to advance. On page 6, press right to enable temporary temperature compensation or left to disable it. The saved contrast stays unchanged.
 
-**Color Studio 3.70.2** recognises App731 and App732. Diagnostics check the reported version, counter, LCD board, source ID, Z21, S112 and storage profile. They warn about saving via AmiiboLink on App731 and offer eight optional checks for App732. The reported identifiers do not verify the installed application binary.
+**Color Studio 3.70.3-beta.1** recognises App731, App732 and App733. Diagnostics check the reported version, counter, LCD board, source ID, Z21, S112 and storage profile. They warn about saving via AmiiboLink on App731 and offer eight optional checks for App732. The reported identifiers do not verify the installed application binary.
 
 ### Device test results
 
-One ST7567 LCD confirmed App732, settings and battery calibration after the update. Uploading 1,081 files took **6 min 16.594 s** with web 3.70.2-beta.1. The App730 run with an earlier web build took 6 min 31.215 s. The 14.621 s difference applies to these two runs with different software. The LCD acknowledged the restart. Full readback including raw metadata and startup timing with the test files remain pending.
+On one ST7567 LCD with App732, settings and battery calibration were confirmed. Uploading 1,081 files took **6 min 16.594 s** with web 3.70.2-beta.1. The measured startup phase took **3.847 s** with the full test set. After restart all contents and 128 bytes of metadata per file matched.
 
-### File Manager 3.70.2
+### File Manager 3.70.3-beta.1
 
-[Windows portable ZIP](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_Dateimanager_3_70_2_Public_Portable.zip) · [Mobile starter](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/mobile/index.html) · [Web sources](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_Dateimanager_3_70_2_Quellcode.zip) · [SHA256SUMS.txt](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/SHA256SUMS.txt)
+[Windows portable ZIP](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_Dateimanager_3_70_3-beta_1_Public_Portable.zip) · [Mobile starter](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/mobile/index.html) · [Web sources](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_Dateimanager_3_70_3-beta_1_Quellcode.zip) · [SHA256SUMS.txt](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/SHA256SUMS.txt)
 
 ### Firmware · SHA-256
 
 - [App732 ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) · `baff6ca200cfad71e50c437e78e0f5e0b9eaec12d40297a0565f58c69285e8d5`
 - [Android · Z21 + S112 + App732](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip) · `3977fcceeba5f8b4105457223e6d5b55f3117c57dee07fb4f587a4228f2d90f4`
 - [App732 source ZIP](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip) · `3632323069b002fd2725f0dcfc851a3241d133063965038cdfd6c19d51a77bf9`
+- [App733 Test · ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) · `2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254`
+- [App733 source ZIP](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip) · `8b739fc34eae931eff3c1774c81f7b125aeadcdc65ec06f9f209f5dce17aa8ff`
 
-The firmware sources include the catalogue generator and all 746 App732 production inputs. The digests cover the individual ZIP files.
+Both source archives contain the catalogue generator and their respective 746 production inputs. Each hash applies to the linked ZIP.
 
 ## Archive · LCD App730 Final and Color Studio 3.70.1
 

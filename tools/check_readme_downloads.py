@@ -39,19 +39,31 @@ def verify(text, published, label):
         "mobile starter": web["mobile"],
         "checksums": web["checksums"],
     }
+    trial = published["lcd_test"]
+    extra = {"LCD app": trial["download"], "LCD source": trial["source_archive"]}
+    if lcd["counter"] != 732 or trial["counter"] != 733 or trial["tag"] != "de4.6-t16" or not trial["application_only"]:
+        raise SystemExit("Expected App732 Final and App733 application-only test")
     for kind, route in ROUTES.items():
         matches = {url for url in urls if re.fullmatch(route, url)}
-        if matches != {expected[kind]}:
+        wanted = {expected[kind]}
+        if kind in extra:
+            wanted.add(extra[kind])
+            if len(wanted) != 2:
+                raise SystemExit(f"{label} mixes stable and test {kind}")
+        if matches != wanted:
             raise SystemExit(f"{label} links do not match the published {kind}")
-    if any(RELEASES + "tag/" + entry["tag"] not in urls for entry in (lcd, web)):
+    if any(RELEASES + "tag/" + entry["tag"] not in urls for entry in (lcd, trial, web)):
         raise SystemExit(f"{label} has a missing release tag")
-    for kind, field in (("LCD app", "ota_sha256"), ("LCD Android package", "two_stage_sha256"),
-                        ("LCD source", "source_sha256")):
-        sha = lcd[field]
-        if not re.fullmatch(r"[a-f0-9]{64}", sha) or not any(
-            expected[kind] in links(line) and f"`{sha}`" in line for line in current.splitlines()
-        ):
-            raise SystemExit(f"{label} has a missing or incorrect SHA-256 for {kind}")
+    for edition, files in ((lcd, expected), (trial, extra)):
+        for kind, field in (("LCD app", "ota_sha256"), ("LCD Android package", "two_stage_sha256"),
+                            ("LCD source", "source_sha256")):
+            if kind not in files:
+                continue
+            sha = edition[field]
+            if not re.fullmatch(r"[a-f0-9]{64}", sha) or not any(
+                files[kind] in links(line) and f"`{sha}`" in line for line in current.splitlines()
+            ):
+                raise SystemExit(f"{label} has a missing or incorrect SHA-256 for {edition['tag']} {kind}")
     archive = next((url for url in links(text) if re.fullmatch(ARCHIVED_REVIEW, url)), None)
     if not archive:
         raise SystemExit(f"{label} lacks the archived LCD review package")
@@ -64,7 +76,7 @@ def main():
               for name in ("README.md", "README.de.md")]
     if en != de:
         raise SystemExit("English and German archived LCD review packages differ.")
-    print("Both READMEs match the current signed LCD and Android packages, sources, web links, tags and hashes.")
+    print("Both READMEs match the signed LCD stable, test and Android packages, sources, web links, tags and hashes.")
 
 
 if __name__ == "__main__":

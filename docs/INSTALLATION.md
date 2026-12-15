@@ -2,6 +2,18 @@
 
 Check the display model, current storage format and SoftDevice before choosing a package. Back up the device's files first.
 
+## LCD App733 · Test release · Color Studio 3.70.3-beta.1
+
+**App732 remains the stable LCD release.** App733 (`2.22.0-DE4.6-t16`, counter 733) is an optional test for the ST7567 LCD with nRF52832, Z21, S112 7.3.0 and mounted Packed LittleFS (PFS1). **Z21 blocks a return to App732 after this update.**
+
+1. Back up drive E including metadata and verify the backup. Connect in file transfer mode and select “Update device → Check LCD for App733”. Stop if you see a warning. Stop on OLED, SPIFFS or an unknown device profile.
+2. Follow the [App733 guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app733). Disconnect file transfer, open Settings → Firmware update on the LCD and select the correct “pixl dfu”. Use either the web updater or the intact [App733 ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) in nRF Device Firmware Update on Android.
+3. Reconnect in file transfer mode after the restart. Check App733, Z21, S112, PFS1 and settings in diagnostics. An identical catalogue can stay at `E:/amiidb.pxc`.
+
+One owner confirmed that App733 installed and worked on their LCD. The 1,081-file upload, startup timing with that collection and full readback are still pending for App733.
+
+[Mobile starter](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/mobile/index.html) · [All packages and sources](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/en.html)
+
 ## LCD App732 Final · Color Studio 3.70.2
 
 **Update directly from App730 to App732. Skip App731.** If the LCD already reports `2.22.0-DE4.6-t15` and counter 732, keep the installed application. Disconnect and reload the file manager.
