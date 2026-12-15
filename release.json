@@ -1,23 +1,24 @@
 {
   "schema": 1,
   "application": "allmiibo-dateimanager",
-  "version": "3.70.2",
+  "version": "3.70.3-beta.1",
   "webBuildIdentity": {
     "schemaVersion": 1,
     "scope": "compiled-web-production-inputs",
     "status": "compiled",
-    "sourceId": "2d1154e07cc04fc1c6af871196778505610d91309f359983230c42e42cf023f6",
-    "applicationVersion": "3.70.2",
-    "inputFiles": 1053,
+    "sourceId": "9b613757d7827cbbb950e6ec9bb2c4d2ef84ee1862476140dedcc2a537c83fcf",
+    "applicationVersion": "3.70.3-beta.1",
+    "inputFiles": 1058,
     "basePath": "/pixl.js/",
     "mode": "production",
-    "buildLabel": "Color Studio · Öffentliche Ausgabe"
+    "buildLabel": "Color Studio · Öffentliche Beta"
   },
   "base": "/pixl.js/",
-  "sourceTag": "web3.70.2",
+  "sourceTag": "web3.70.3-beta.1",
+  "basedOnTag": "web3.70.2",
   "sourceDistribution": "public",
-  "channel": "stable",
-  "packageManifestSha256": "75d1ed572a0592fe355a8b0339167a30b2d66588a5f7d91e313d69193f5060dc",
+  "channel": "prerelease",
+  "packageManifestSha256": "fe20bb0ea8db4992a4fcd097e6a8674cb9584b0081936d4939a1adae02f5bc77",
   "firmware": {
     "id": "de4.6-app732-lcd-app",
     "version": "2.22.0-DE4.6-t15",
@@ -25,7 +26,7 @@
     "sourceId": "ba0020478abd8beeb3a69b3750875299ccb1bc724509aefef080a5b4f913cba5",
     "applicationOnly": true,
     "applicationBinSha256": "0b2b4148860895d0e778302364d8be87a5f91b37915e170bf216bace8fdc84b5",
-    "hardwareAcceptance": "installed-settings-and-upload-on-one-lcd",
+    "hardwareAcceptance": "installed-settings-and-upload-readback-on-one-lcd",
     "softwareQualification": "passed",
     "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip",
     "sourceTag": "de4.6-app732",
@@ -84,6 +85,30 @@
       "sha256": "12ff98b823ea536985a6aa91ebf2e80569e9ad4facdf040a827dc617187d76f6"
     }
   },
+  "testLcdFirmware": {
+    "id": "de4.6-app733-lcd-test",
+    "version": "2.22.0-DE4.6-t16",
+    "counter": 733,
+    "file": "Allmiibo_LCD_App733_NUR_APP.zip",
+    "bytes": 255211,
+    "sha256": "2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254",
+    "board": "LCD",
+    "storage": "PFS1",
+    "bootloader": "Z21",
+    "softDevice": "S112 7.3.0",
+    "applicationOnly": true,
+    "migrationRequired": false,
+    "channel": "prerelease",
+    "sourceId": "6631c58729ce152c8d0482d37c6b74b0f10433224f5192754464adeec040c25e",
+    "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip",
+    "sourceSha256": "8b739fc34eae931eff3c1774c81f7b125aeadcdc65ec06f9f209f5dce17aa8ff",
+    "path": "firmware/Allmiibo_LCD_App733_NUR_APP.zip",
+    "sourceTag": "de4.6-t16",
+    "downloadAvailable": true,
+    "engineSha256": "82720a5e3501f05fba5332ee9a524661d9125264d17db205d43aca23e88ff5b1",
+    "hardwareAcceptance": "pending",
+    "guide": "guide/APP733.txt"
+  },
   "currentLcdRelease": {
     "id": "de4.6-app732-lcd-app",
     "version": "2.22.0-DE4.6-t15",
@@ -91,7 +116,7 @@
     "sourceId": "ba0020478abd8beeb3a69b3750875299ccb1bc724509aefef080a5b4f913cba5",
     "applicationOnly": true,
     "applicationBinSha256": "0b2b4148860895d0e778302364d8be87a5f91b37915e170bf216bace8fdc84b5",
-    "hardwareAcceptance": "installed-settings-and-upload-on-one-lcd",
+    "hardwareAcceptance": "installed-settings-and-upload-readback-on-one-lcd",
     "softwareQualification": "passed",
     "sourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip",
     "sourceTag": "de4.6-app732",
@@ -135,6 +160,16 @@
     "sha256": "3977fcceeba5f8b4105457223e6d5b55f3117c57dee07fb4f587a4228f2d90f4"
   },
   "optionalLcdFirmware": [
+    {
+      "id": "de4.6-app733-lcd-test",
+      "version": "2.22.0-DE4.6-t16",
+      "counter": 733,
+      "channel": "prerelease",
+      "path": "firmware/Allmiibo_LCD_App733_NUR_APP.zip",
+      "bytes": 255211,
+      "sha256": "2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254",
+      "sourceTag": "de4.6-t16"
+    },
     {
       "id": "de4.6-app730-lcd-app",
       "version": "2.22.0-DE4.6-t13",

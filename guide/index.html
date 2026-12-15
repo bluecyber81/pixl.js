@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <link rel="icon" type="image/svg+xml" href="../app-icon.svg">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Allmiibo · LCD App732 Final · Dateimanager 3.70.2</title>
+  <title>Allmiibo · LCD App733 · Dateimanager 3.70.3-beta.1</title>
   <script src="../theme-preference.js"></script>
   <meta name="description" content="Wähle die Firmware für dein LCD oder OLED. Hier findest du die App-ZIP fürs Handy und die Anleitung für dein Gerät.">
   <script defer src="../language-preference.js"></script>
@@ -18,7 +18,7 @@
     <a lang="en" hreflang="en" href="en.html">English</a>
   </nav></header>
   <main>
-    <div class="intro"><small>Color Studio · Öffentliche Ausgabe · 3.70.2</small><h1>Allmiibo bedienen und aktualisieren</h1><p>Zeigt dein ST7567-LCD schon <b>2.22.0-DE4.6-t15</b> und Zähler <b>732</b>? Dann brauchst du nichts zu flashen. Den Dateimanager kannst du unabhängig von der Firmware aktualisieren.</p></div>
+    <div class="intro" id="app733"><small>Color Studio · Öffentliche Beta · 3.70.3-beta.1</small><h1>Allmiibo bedienen und aktualisieren</h1><p><strong>Zum Testen von App733 zuerst die Sicherung und das LCD unter „Gerät aktualisieren“ prüfen. Eine Rückkehr zu App732 ist über Z21 gesperrt.</strong> <a href="APP733.txt">Anleitung für App733 mit Android-ZIP und Katalog</a></p><p>App732 bleibt die öffentliche Finalversion. Für App733 sind Z21, S112 7.3.0 und Packed LittleFS erforderlich. Der Besitzer eines LCD hat die Installation bestätigt. Die Messung mit 1.081 Dateien ist noch offen.</p><p><a href="../?workspace=update&dfuPackage=de4.6-app733-lcd-test">LCD prüfen</a> · <a href="../firmware/Allmiibo_LCD_App733_NUR_APP.zip">App733 fürs Handy</a> · <a href="../downloads/lcd-app722/amiidb.pxc">Katalog für E:/amiidb.pxc</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip">App733-Quellen</a></p></div>
     <nav class="choices" aria-labelledby="choose"><h2 id="choose">Was möchtest du machen?</h2>
       <ul>
         <li><a href="#app732"><b>LCD App732 Final</b><span>Nur-App-Update für PFS1, Z21 und S112 7.3.0.</span></a></li>
@@ -54,7 +54,7 @@
       </nav>
       <div class="chapters">
         <section id="bedienung">
-          <h2>Dateimanager 3.70.2 verwenden</h2>
+          <h2>Dateimanager 3.70.3-beta.1 verwenden</h2>
           <p>Häkchen bleiben beim Blättern erhalten. Markierte Dateien lassen sich als eigene ZIP sichern. Die Figurenansicht prüft die Gerätekennung vor der Freigabe des Formatpfads.</p>
           <ol class="steps">
             <li><h3>Starten und verbinden</h3><p>Öffne den <a href="../">Dateimanager</a>. Für ein LCD mit App732 öffnest du am Gerät <b>BLE Dateitransfer</b>. Wähle im Browser <b>Verbinden</b> und dein Allmiibo. Die Geräteübersicht zeigt die gemeldete Firmware. Für die Webfassung allein ist kein Geräteupdate erforderlich.</p></li>
@@ -108,7 +108,7 @@
           <p>Lass Bildschirm und Verbindung bis zur Bestätigung aktiv. Warte auf das normale LCD-Menü. Öffne <b>BLE Dateitransfer</b>, verbinde wieder <b>Pixl.js</b> und prüfe unter <b>Gerät &amp; Diagnose</b> die Kennung <b>2.22.0-DE4.6-t15</b> und den App-Zähler <b>732</b>. Öffne die <a href="#app732-pruefung">Prüfung nach dem Update</a>. Vergleiche die Einstellungen und öffne eine bekannte Figur.</p>
           <details><summary>Prüfsumme, Quellen und Paketvorschau</summary>
             <p>SHA-256 der Nur-App-ZIP (254.709 Byte)<br><code>baff6ca200cfad71e50c437e78e0f5e0b9eaec12d40297a0565f58c69285e8d5</code></p>
-            <p><a href="../downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip" download>App732-Firmwarequellen mit Kataloggenerator (ZIP)</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732">Version auf GitHub</a> · <a href="../dfu/web.html?package=de4.6-app732-lcd-app#board=LCD">Paket im Updater ansehen</a>. Für die Übertragung die Geräteprüfung im Dateimanager verwenden.</p>
+            <p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip" download>App732-Firmwarequellen mit Kataloggenerator (ZIP)</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732">Version auf GitHub</a> · <a href="../dfu/web.html?package=de4.6-app732-lcd-app#board=LCD">Paket im Updater ansehen</a>. Für die Übertragung die Geräteprüfung im Dateimanager verwenden.</p>
           </details>
         </section>
         <section id="neues">
@@ -120,9 +120,9 @@
             <tbody><tr><th scope="row">App722</th><td>8:59,122</td><td>3,812 s</td></tr>
             <tr><th scope="row">App729</th><td>9:44,810</td><td>3,940 s</td></tr>
             <tr><th scope="row">App730</th><td>6:31,215</td><td>3,802 s</td></tr>
-            <tr><th scope="row">App732</th><td>6:16,594</td><td>Offen</td></tr></tbody>
+            <tr><th scope="row">App732</th><td>6:16,594</td><td>3,847 s</td></tr></tbody>
           </table>
-          <p>App732 brauchte 14,621 Sekunden weniger als App730. Auf einem LCD wurden Installation, Einstellungen, Akkukalibrierung, Upload und Neustartbefehl bestätigt. Startzeit mit Testbestand und vollständiges Rücklesen nach diesem Neustart sind noch offen.</p>
+          <p>Der Upload mit App732 dauerte 14,621 Sekunden weniger als mit App730. Der zuletzt gemeldete Start mit Testbestand dauerte 3,847 Sekunden, davon entfielen 3,641 Sekunden auf den Speicherscan. Nach dem Neustart stimmten alle 1.081 Testdateien und 138.368 Metadatenbytes überein. Nach dem Entfernen der Testordner entsprach der ursprüngliche Bestand der Sicherung. Alle 28 Einstellungsbytes und die Akkukalibrierung blieben erhalten.</p>
           <details><summary>Was genau wurde gemessen?</summary><p>Je ein Lauf mit 53 Ordnern und 658.806 Byte, bei unterschiedlichen Webständen und Funkbedingungen. Der App730-Lauf nutzte die frühere Vergleichsfassung 8.8 des Dateimanagers. Bei App722 waren anfangs 32 KiB mehr frei. Der Upload ist in Minuten und Sekunden angegeben, ohne Neustart und Rücklesen. Die Startzeit reicht vom Beginn der Speicherinitialisierung bis zur ersten Ereignisverarbeitung. Der Bootloader und die Reaktion des Displays sind ausgenommen. Die Testdateien hatten durchgehend den Attributwert <code>FF</code>. Für App732 lief 3.70.2-beta.1. Die Zeitdifferenz schließt die Änderungen im Dateimanager ein.</p></details>
           <h3 id="schrift">Schrift und Kontrast</h3>
           <p>Die vertrauten Buchstaben aus App726 sind zurück, einschließlich Ä, Ö, Ü und ß. Die Schrift ist bereits in der Firmware enthalten. Der kompakte Zeichensatz behält auch ō und geschwungene Anführungszeichen. Die Markierung deckt Unterlängen in der letzten Menüzeile ab. Lange Namen lassen Platz für den Scrollbalken.</p>
@@ -237,7 +237,7 @@
         </section>
         <section id="bild-video">
           <h2>Bild oder Video ans LCD senden</h2>
-          <div id="app716-bildempfang"><p>Öffne im Dateimanager 3.70.2 den Bereich <a href="../?workspace=stream"><b>Bild &amp; Video</b></a>. Für das Senden brauchst du ein LCD mit <b>DE3.100/App673 oder neuer</b> und einen Browser mit Web Bluetooth. Vorschau und Playerexport funktionieren auch ohne Bluetooth. OLED unterstützt diesen Bildempfang nicht.</p></div>
+          <div id="app716-bildempfang"><p>Öffne im Dateimanager 3.70.3-beta.1 den Bereich <a href="../?workspace=stream"><b>Bild &amp; Video</b></a>. Für das Senden brauchst du ein LCD mit <b>DE3.100/App673 oder neuer</b> und einen Browser mit Web Bluetooth. Vorschau und Playerexport funktionieren auch ohne Bluetooth. OLED unterstützt diesen Bildempfang nicht.</p></div>
           <p>Wähle <b>Lauftext</b>, gib deinen Text ein und stelle das Tempo ein. Spiele die Vorschau am Handy ab. Über <b>Lauftext senden</b> erscheint der Text auf dem verbundenen LCD. Für die spätere Wiedergabe kannst du einen Durchlauf als Playerdatei speichern und im Animationsplayer „Endlosschleife“ einschalten.</p>
           <ol class="steps"><li><h3>Vorschau vorbereiten</h3><p>Wähle eine lokale Bild-/Videodatei, lege eine Datei im Auswahlfeld ab oder wähle <b>Demo verwenden</b>. Die Datei bleibt auf deinem Computer oder Handy und wird nicht hochgeladen. Prüfe die Schwarz-Weiß-Vorschau mit 128 × 64 Pixeln. Stelle Bildformat, <b>Drehen</b>, Hell-Dunkel-Grenze und Inversion ein. <b>Punktraster für Fotos</b> kann Helligkeitsabstufungen besser darstellen.</p></li>
             <li><h3>Bildempfang öffnen und verbinden</h3><p>Trenne die Dateiverbindung oben auf der Webseite beziehungsweise die Fernbedienung in ihrem Bereich. Öffne am LCD im Hauptmenü <b>BLE-Bildempfang</b>. Wähle auf der Webseite <b>Mit Bildempfang verbinden</b> und dein Gerät. Erst nach der Bestätigung des Empfängers ist Senden verfügbar.</p></li>
@@ -285,14 +285,14 @@
           <h3>Systemupdate am PC mit Nordic-Funkadapter</h3>
           <p>Für ein passendes, signiertes Systempaket unterstützt <b>nRF Util</b> am PC die Übertragung per Bluetooth LE mit <code>nrfutil nrf5sdk-tools dfu ble</code>. Dafür brauchst du einen separaten Nordic-Funkadapter am USB-Anschluss, etwa den <b>nRF52840 Dongle (PCA10059)</b> oder ein kompatibles Nordic-Entwicklungsboard. Das eingebaute Laptop-Bluetooth allein reicht für dieses Werkzeug nicht. Für App-Updates kannst du den Web-Updater verwenden. Für ein kompatibles Kombipaket am Handy folge den <a href="#bootloader">Schritten für Android</a>. <a href="https://docs.nordicsemi.com/r/bundle/nrfutil/page/nrfutil-nrf5sdk-tools/nrfutil-nrf5sdk-tools-dfu.html/dfu-over-bluetooth-low-energy">Nordics Anleitung für DFU über Bluetooth LE am PC</a>.</p>
           <ul class="downloads"><li><a href="../">Dateimanager öffnen</a></li>
-            <li><a href="../downloads/web3.70.2/Allmiibo_Dateimanager_3_70_2_Public_Portable.zip" download>Dateimanager 3.70.2 für Windows (Portable-ZIP)</a></li>
-            <li><a href="../downloads/web3.70.2/mobile/index.html">Handy-Starter und Webpakete</a></li>
+            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_Dateimanager_3_70_3-beta_1_Public_Portable.zip" download>Dateimanager 3.70.3-beta.1 für Windows (Portable-ZIP)</a></li>
+            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/mobile/index.html">Handy-Starter und Webpakete</a></li>
             <li><a href="../?workspace=update">Web-DFU mit Geräteprüfung</a></li>
             <li><a href="../firmware/Allmiibo_LCD_App732_NUR_APP.zip" download>LCD App732 Final fürs Handy (Nur-App-ZIP)</a></li>
             <li><a href="#android-app732">Android-Komplettpaket für ältere LCD-Bootloader prüfen</a></li>
             <li><a href="../downloads/lcd-app722/amiidb.pxc" download>Katalogdatei amiidb.pxc</a></li>
-            <li><a href="../downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip" download>App732-Firmwarequellen (ZIP)</a></li>
-            <li><a href="../downloads/web3.70.2/Allmiibo_Dateimanager_3_70_2_Quellcode.zip" download>Webquellen 3.70.2 (ZIP)</a></li>
+            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip" download>App732-Firmwarequellen (ZIP)</a></li>
+            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_Dateimanager_3_70_3-beta_1_Quellcode.zip" download>Webquellen 3.70.3-beta.1 (ZIP)</a></li>
             <li><a href="WEB369.txt">Versionshinweise als Text</a></li>
             <li><a href="../licenses/index.html">Quellen und Lizenzen</a></li>
             <li><a href="../firmware/Allmiibo_OLED_DE4_6_Test8_App88_NUR_APP_TEST.zip">OLED App88 / Test 8 (ZIP)</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-oled-t7">Test 7 / App87</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6">Archiv · App86</a></li>

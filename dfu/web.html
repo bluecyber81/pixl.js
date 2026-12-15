@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="../app-icon.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Allmiibo DFU 3.70.2</title>
+  <title>Allmiibo DFU 3.70.3-beta.1</title>
   <link rel="stylesheet" href="updater.css">
 </head>
 <body>
@@ -13,10 +13,10 @@
   <a data-en="← Back to the file manager" href="../" class="back-link">← Zurück zum Dateimanager</a>
   <p id="oled-guide-row" hidden><a data-en="OLED installation and test guide" id="oled-guide" href="../guide/index.html#oled">OLED-Anleitung für Installation und Prüfung</a></p>
   <div id="lcd-updater">
-  <p class="eyebrow">ALLMIIBO · LCD / OLED · <span data-en="FILE MANAGER">DATEIMANAGER</span> 3.70.2</p>
+  <p class="eyebrow">ALLMIIBO · LCD / OLED · <span data-en="FILE MANAGER">DATEIMANAGER</span> 3.70.3-beta.1</p>
   <h1 id="profile-title" data-en="Update LCD firmware">LCD-Firmware übertragen</h1>
   <p><a data-en="Guide to firmware, the bootloader and LittleFS" id="guide-link" href="../guide/index.html" target="_blank" rel="noopener noreferrer">Anleitung für Firmware, Bootloader und LittleFS</a></p>
-  <p class="notice" id="profile-description" data-en="App732 is the current release for ST7567 LCD devices with Packed LittleFS (PFS1), Z21 and S112 7.3.0. If you have SPIFFS, migrate via App719 first.">App732 ist die aktuelle Version für ST7567-LCDs mit Packed LittleFS (PFS1), Z21 und S112 7.3.0. Bei SPIFFS zuerst mit App719 umstellen.</p>
+  <p class="notice" id="profile-description" data-en="App732 is stable. App733 is a test release. Both are for ST7567 LCD devices with Packed LittleFS (PFS1), Z21 and S112 7.3.0. If you have SPIFFS, migrate via App719 first.">App732 ist die stabile Version. App733 ist eine Testversion. Beide sind für ST7567-LCDs mit Packed LittleFS (PFS1), Z21 und S112 7.3.0. Bei SPIFFS zuerst mit App719 umstellen.</p>
   <section>
     <h2 data-en="1. Choose an update">1. Update auswählen</h2>
     <label data-en="Your device display" for="board-profile">Display deines Geräts</label>
@@ -35,6 +35,12 @@
     <p id="selected-sha" hidden>SHA-256 · <code id="selected-digest"></code> <button type="button" id="copy-digest" data-en="Copy checksum">Prüfsumme kopieren</button> <span id="copy-result" role="status"></span></p>
     <p id="lcd-stable-intro" data-en="DE4.6 Final / App732 appears as 2.22.0-DE4.6-t15 on the device. If this version is already installed, you can skip the update.">DE4.6 Final / App732 erscheint am Gerät als 2.22.0-DE4.6-t15. Ist diese Version bereits installiert, kannst du das Update auslassen.</p>
     <p id="app732-download" hidden><button type="button" id="load-app732" disabled data-en="Select and check App732 (stable release)">App732 auswählen und prüfen (stabil)</button> <a href="../firmware/Allmiibo_LCD_App732_NUR_APP.zip" download data-en="Download App732 application ZIP">App732 als Anwendungs-ZIP herunterladen</a> · <a href="../downloads/lcd-app722/amiidb.pxc" download="amiidb.pxc" data-en="Download figure catalogue for E:/amiidb.pxc">Figurenkatalog für E:/amiidb.pxc herunterladen</a> · <span data-en="For ST7567 LCD devices with Packed LittleFS, Z21 and S112 7.3.0. For SPIFFS, finish migration with App719 first.">Für ST7567-LCD mit Packed LittleFS, Z21 und S112 7.3.0. Bei SPIFFS zuerst die Umstellung mit App719 abschließen.</span></p>
+    <p id="app733-download" hidden>
+      <button type="button" id="load-app733" disabled data-en="Select and check App733 (test release)">App733 auswählen und prüfen (Testversion)</button>
+      <a href="../firmware/Allmiibo_LCD_App733_NUR_APP.zip" download data-en="Download App733 application ZIP">App733 als Nur-App-ZIP herunterladen</a> ·
+      <a href="../guide/APP733.txt" data-en="App733 guide">App733-Anleitung</a> ·
+      <span data-en="Back up E: first. Z21 blocks reverting to App732 after this update.">Zuerst E: sichern. Nach dem Update blockiert Z21 die Rückkehr zu App732.</span>
+    </p>
     <p id="lcd-preview-download" hidden><button id="load-lcd-preview" type="button" disabled data-en="Load and check App719 for migration">App719 für die Umstellung laden und prüfen</button> <a href="../firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip" download data-en="Archive · Download App719 for migration">Archiv · App719 für die Umstellung herunterladen</a> · <span data-en="Follow the SPIFFS migration guide. After verifying the restored files on App719, update to App732.">Folge der SPIFFS-Anleitung. Prüfe nach der Wiederherstellung auf App719 die Dateien und aktualisiere danach auf App732.</span></p>
     <p data-en="Load a bundled package or select a compatible application ZIP from your computer or phone.">Das mitgelieferte Paket laden oder eine passende Anwendungs-ZIP von deinem Computer oder Handy wählen.</p>
     <label data-en="Your firmware ZIP" for="file">Eigene Firmware-ZIP</label>
@@ -98,14 +104,14 @@
 </main>
 <script src="vendor/crc32.js"></script>
 <script src="vendor/jszip-3.10.2.min.js"></script>
-<script src="secure-dfu.js?v=3.70.2"></script>
-<script src="validation-error.js?v=3.70.2"></script>
-<script src="package.js?v=3.70.2"></script>
-<script src="updater.js?v=3.70.2"></script>
-<script src="../firmware/releases.js?v=3.70.2"></script>
-<script src="bundled-packages.js?v=3.70.2"></script>
-<script src="../language-preference.js?v=3.70.2"></script>
-<script src="phase-labels.js?v=3.70.2"></script>
-<script type="module" src="page.js?v=3.70.2"></script>
+<script src="secure-dfu.js?v=3.70.3-beta.1"></script>
+<script src="validation-error.js?v=3.70.3-beta.1"></script>
+<script src="package.js?v=3.70.3-beta.1"></script>
+<script src="updater.js?v=3.70.3-beta.1"></script>
+<script src="../firmware/releases.js?v=3.70.3-beta.1"></script>
+<script src="bundled-packages.js?v=3.70.3-beta.1"></script>
+<script src="../language-preference.js?v=3.70.3-beta.1"></script>
+<script src="phase-labels.js?v=3.70.3-beta.1"></script>
+<script type="module" src="page.js?v=3.70.3-beta.1"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@ export const connectedLcd732 = Object.freeze({
   "otaBytes": 254709,
   "otaSha256": "baff6ca200cfad71e50c437e78e0f5e0b9eaec12d40297a0565f58c69285e8d5",
   "artifactStatus": "stable-signed-application",
-  "hardwareAcceptance": "installed-settings-and-upload-on-one-lcd",
+  "hardwareAcceptance": "installed-settings-and-upload-readback-on-one-lcd",
   "groupCreateMembers": 8,
   "guardedWindowCredits": 2,
   "stagedWindowCredits": 2,

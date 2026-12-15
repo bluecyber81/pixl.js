@@ -1,4 +1,4 @@
-name: App732 and Web 3.70.2 on GitHub Pages
+name: App732 Final, App733 test and Web 3.70.3-beta.1 on GitHub Pages
 
 on:
   push:
@@ -13,4 +13,4 @@ jobs:
   published:
     # Pass this commit (or the proposed merge) to the reviewed read-only checks.
     # Update the ref together with the site when the release changes.
-    uses: bluecyber81/pixl.js/.github/workflows/verify-app732.yml@25c0f01921e46a4e47723244763a41d7fcba0b0f
+    uses: bluecyber81/pixl.js/.github/workflows/verify-app732.yml@f6d374029da6b6a76e8b2a2cc6ead531874ec208

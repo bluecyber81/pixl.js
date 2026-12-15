@@ -1,4 +1,4 @@
-// Local file validation only. No package bytes, catalogue entries or download URLs.
+// Exact local file validation for builds outside the public firmware catalogue.
 function reference(applicationCounter, firmwareVersion, otaBytes, otaSha256) {
     return Object.freeze({applicationCounter, firmwareVersion, otaBytes, otaSha256,
         board:'LCD', artifactStatus:'experimental-signed-application'});
