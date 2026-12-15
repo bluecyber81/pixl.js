@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "board": "LCD",
+  "counter": 733,
+  "version": "2.22.0-DE4.6-t16",
+  "firmware_channel": "normal",
+  "hardware_acceptance": "pending",
+  "production_source_id_sha256": "6631c58729ce152c8d0482d37c6b74b0f10433224f5192754464adeec040c25e",
+  "production_input_files": 746,
+  "application_bytes": 348212,
+  "application_sha256": "4b3515e7bb1766f923549f7befe7b99d4b9f749e5216b85a48af694bea15cdb2",
+  "version_header_sha256": "412b9d7fd75050170fe875a69fd8861cdc61b49ed231f565fa9becd7a57d9b9b",
+  "hex_sha256": "3647f27b84830d55e4a5010307c3ef7e1c3f9dcb749d32098c5ad1c86563a840",
+  "ota_bytes": 255211,
+  "ota_sha256": "2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254"
+}
