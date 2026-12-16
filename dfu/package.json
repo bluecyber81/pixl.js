@@ -1,6 +1,6 @@
 {
   "name": "allmiibo-local-dfu",
-  "version": "3.70.3-beta.1",
+  "version": "3.70.3",
   "private": true,
   "type": "commonjs",
   "license": "MIT"

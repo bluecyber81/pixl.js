@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <link rel="icon" type="image/svg+xml" href="../app-icon.svg">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Allmiibo · LCD App733 · File Manager 3.70.3-beta.1</title>
+  <title>Allmiibo · LCD App733 · File Manager 3.70.3</title>
   <script src="../theme-preference.js"></script>
   <meta name="description" content="Choose firmware for your LCD or OLED. Find the app ZIP for your phone and the update steps for your device.">
   <script defer src="../language-preference.js"></script>
@@ -18,12 +18,12 @@
     <a lang="de" hreflang="de" href="index.html">Deutsch</a>
   </nav></header>
   <main>
-    <div class="intro" id="app733"><small>Color Studio · Public beta · 3.70.3-beta.1</small><h1>Use and update your Allmiibo</h1><p><strong>To test App733, verify your backup and check your LCD under “Update device”. Z21 blocks reverting to App732.</strong> <a href="APP733.txt">App733 guide including Android ZIP and catalogue</a></p><p>App732 remains the public stable release. App733 requires Z21, S112 7.3.0 and Packed LittleFS. One owner confirmed installation. Measurements with 1,081 files are pending.</p><p><a href="../?workspace=update&dfuPackage=de4.6-app733-lcd-test">Check LCD</a> · <a href="../firmware/Allmiibo_LCD_App733_NUR_APP.zip">App733 for Android</a> · <a href="../downloads/lcd-app722/amiidb.pxc">Catalogue for E:/amiidb.pxc</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip">App733 sources</a></p></div>
+<div class="intro"><small>Color Studio · 3.70.3 Final</small><h1>Use and update your Allmiibo</h1><p>Already running App733 (t16)? You have the final release. Check your device and backup before upgrading from an earlier version. Z21 blocks reverting to App732.</p><p><a href="#app733">Install App733</a> · <a href="#benchmark733">Results for 1,081 files</a> · <a href="APP733.txt">Quick guide</a></p></div>
     <nav class="choices" aria-labelledby="choose"><h2 id="choose">What would you like to do?</h2>
       <ul>
-        <li><a href="#app732"><b>LCD App732 Final</b><span>App-only update for PFS1, Z21 and S112 7.3.0.</span></a></li>
+        <li><a href="#app733"><b>LCD App733 Final</b><span>App-only update for PFS1, Z21 and S112 7.3.0.</span></a></li>
         <li><a href="#katalog"><b>Install the figure catalogue</b><span>The optional file goes directly at E:/amiidb.pxc.</span></a></li>
-        <li><a href="#littlefs"><b>Migrate SPIFFS to Packed LittleFS</b><span>Migrate with App719 before installing App732.</span></a></li>
+        <li><a href="#littlefs"><b>Migrate SPIFFS to Packed LittleFS</b><span>Migrate with App719 before installing App733.</span></a></li>
         <li><a href="#bootloader"><b>Update an older LCD bootloader</b><span>Check the Android full package for an existing PFS1 volume.</span></a></li>
         <li><a href="#akku"><b>Check battery and display</b><span>Calibrate voltage and check the watchdog status.</span></a></li>
         <li><a href="#oled"><b>OLED test release App88</b><span>Separate firmware for SH1106 with S112 7.2.0.</span></a></li>
@@ -33,7 +33,7 @@
       <nav class="contents" aria-labelledby="contents"><h2 id="contents">On this page</h2>
         <a href="#bedienung">Using the file manager</a>
         <a href="#diagnose">Identify the device</a>
-        <a href="#app732">LCD App732 Final</a>
+        <a href="#app733">LCD App733 Final</a>
         <a href="#dfu-grau">Grey DFU button</a>
         <a href="#neues">Speed, font and contrast</a>
         <a href="#akku">Battery and watchdog</a>
@@ -42,7 +42,7 @@
         <a href="#bootloader">LCD full package</a>
         <a href="#oled">OLED App88</a>
         <a href="#bluetooth-modus">Remote control</a>
-        <a href="#app732-pruefung">App732 in the browser</a>
+        <a href="#app733-pruefung">App733 in the browser</a>
         <a href="#geraetepruefung">Device checks</a>
         <a href="#bild-video">Images and video</a>
         <a href="#ordnervergleich">Compare folders</a>
@@ -54,10 +54,10 @@
       </nav>
       <div class="chapters">
         <section id="bedienung">
-          <h2>Using File Manager 3.70.3-beta.1</h2>
+          <h2>Using File Manager 3.70.3</h2>
           <p>File selections survive page changes. Selected files can be backed up in their own ZIP. The figure view checks the device identity before confirming format support.</p>
           <ol class="steps">
-            <li><h3>Start and connect</h3><p>Open the <a href="../">file manager</a>. On an LCD running App732, open <b>BLE File Transfer</b> on the device. Choose <b>Connect</b> in the browser and select your Allmiibo. The device overview shows its reported firmware. You can update the web app independently of the device.</p></li>
+            <li><h3>Start and connect</h3><p>Open the <a href="../">file manager</a>. On an LCD running App733, open <b>BLE File Transfer</b> on the device. Choose <b>Connect</b> in the browser and select your Allmiibo. The device overview shows its reported firmware. You can update the web app independently of the device.</p></li>
             <li><h3>Try it without a device</h3><p>Open the device-free preview under <b>Files</b>. Search for “Demo-Mario” and choose the file name. The <b>Selection</b> panel shows the public example figure. On a connected device, select one of your own figure files. A message explains an unknown ID or an unusual file structure.</p></li>
             <li><h3>Transfer and back up files</h3><p>Browse <b>Files</b>, filter by name and sort using a column heading. Under <b>Transfer</b>, check the source folder and destination, review the comparison and confirm the files you want to send. <b>Backup</b> creates a local ZIP and opens backups for inspection or restore. Following an interruption, compare the transfer receipt with the files on the device first.</p></li>
             <li><h3>Compare two uploads</h3><p>Under <b>Transfer → Compare upload runs</b> select the exported job record or <code>UPLOAD.json</code> for each run. Include the phase and progress files if available. Check the file set and any warnings about different conditions before comparing times.</p></li>
@@ -69,11 +69,11 @@
           <h2>Read the device information first</h2>
           <p>Open the <a href="../" target="_blank" rel="noopener">file manager</a>. On the device, open <b>BLE File Transfer</b>, press <b>Connect</b> in the browser and select your <b>Pixl.js</b>. If you have two devices, leave only the intended one advertising.</p>
           <ol class="steps"><li><h3>Identify your hardware and versions</h3><p>Check whether your device has an LCD or OLED display. For OLED, open the <a href="#oled">OLED preview instructions</a>. The file manager shows the browser software and the device firmware separately. For an LCD, in the browser under <b>Device &amp; diagnostics</b>, read the bootloader and SoftDevice information to see the counters, radio firmware and validation results.</p></li>
-            <li><h3>Identify the storage layout</h3><p>On an LCD, open <b>Backup → LittleFS: migration &amp; restoration → Read storage status</b>. If E: already uses Packed LittleFS (PFS1) and the import is complete, proceed to the <a href="#app732">app update</a>. If the import is pending, <a href="#littlefs">resume it with its original saved ZIP</a>.</p></li>
+            <li><h3>Identify the storage layout</h3><p>On an LCD, open <b>Backup → LittleFS: migration &amp; restoration → Read storage status</b>. If E: already uses Packed LittleFS (PFS1) and the import is complete, proceed to the <a href="#app733">app update</a>. If the import is pending, <a href="#littlefs">resume it with its original saved ZIP</a>.</p></li>
             <li><h3>Resolve missing information</h3><p>Older applications such as DE3.8 may omit bootloader or storage information. Identify the display variant, installed firmware and storage layout before choosing a package.</p></li></ol>
-          <span id="app730-pruefung"></span><h3 id="app732-pruefung">Check App732 in the browser</h3>
+<span id="app732-pruefung"></span>          <span id="app730-pruefung"></span><h3 id="app733-pruefung">Check App733 in the browser</h3>
           <p>Connect the LCD in file transfer mode. Open <a href="../?workspace=device">Device &amp; diagnostics</a> and expand <b>Device, storage and connection</b> if needed. Choose <b>Read all diagnostic values</b>.</p>
-          <p><b>App732 Final · Post-update check</b> compares LCD, version, counter and SourceID, plus Z21, S112 7.3.0 and the PFS1 storage profile. Missing information remains unconfirmed. If readings differ, storage is write-protected or the journal reports problems, leave E: untouched. Save the report and check error counts under <b>Runtime</b>. If the journal was not checked, its status remains unknown.</p>
+          <p><b>App733 Final · Post-update check</b> compares LCD, version, counter and SourceID, plus Z21, S112 7.3.0 and the PFS1 storage profile. Missing information remains unconfirmed. If readings differ, storage is write-protected or the journal reports problems, leave E: untouched. Save the report and check error counts under <b>Runtime</b>. If the journal was not checked, its status remains unknown.</p>
           <p>The report alone cannot verify the installed binary or confirm a complete import. The Bluetooth interval and 2M RX/TX describe the link at the time of the read. Find actual timings under <b>Transfer → Compare upload runs</b>.</p>
           <details><summary>Compare startup and battery voltage</summary>
             <p>Choose <b>Application startup times → Read startup times → Save startup report</b>. For <b>Compare cold-start series</b>, select 3 to 20 reports from one firmware version per series. Use one report per restart and the same LCD and files at a similar battery voltage for both series. Timing begins at storage initialisation. Check the first visible image on the LCD itself.</p>
@@ -82,48 +82,38 @@
         </section>
 
         <section id="flash">
-          <span id="app730"></span><h2 id="app732">LCD App732 Final</h2>
-          <p class="notice"><strong>Already installed?</strong> If your LCD reports <b>2.22.0-DE4.6-t15</b> and app counter <b>732</b>, you’re done. This exact signed firmware is now the stable release. The <code>t15</code> identifier stays the same. Keep a newer version if your counter is higher.</p>
+          <span id="app730"></span><h2 id="app733">LCD App733 Final</h2>
+          <p class="notice"><strong>Already installed?</strong> If your LCD reports <b>2.22.0-DE4.6-t16</b> and app counter <b>733</b>, you’re done. This exact signed firmware is now the stable release. The <code>t16</code> identifier stays the same. Keep a newer version if your counter is higher.</p>
           <p>The app-only ZIP is for the <b>ST7567 LCD</b> with nRF52832, an existing <b>Packed LittleFS (PFS1)</b> volume, <b>Z21</b> bootloader and <b>S112 7.3.0</b> (FWID <code>0x0126</code>). It leaves the bootloader, radio firmware and storage layout intact.</p>
           <ul>
             <li>For <b>SPIFFS</b> or a pending import, <a href="#littlefs">finish migration with the original verification profile</a> first. New migrations use App719 as an intermediate step.</li>
             <li>For <b>PFS1 with an older bootloader</b>, check the <a href="#bootloader">Android full package requirements</a>.</li>
             <li>An <b>SH1106 OLED</b> has <a href="#oled">its own instructions</a>. If you’re unsure, <a href="#diagnose">identify your device</a> first.</li>
           </ul>
-          <span id="app730-sicherung"></span><h3 id="app732-sicherung">Back up before updating</h3>
+<span id="app732-sicherung"></span>          <span id="app730-sicherung"></span><h3 id="app733-sicherung">Back up before updating</h3>
           <p>Open <b>BLE File Transfer</b> on the LCD, connect to <b>Pixl.js</b> in the file manager and open <b>Files → E:/</b>. Choose <b>Backup → Back up folder (ZIP)</b>. Save and check the backup outside the LCD. Record your settings as well. Choose <strong>one</strong> of the next two methods.</p>
           <h3 id="web-dfu">Transfer in a browser</h3>
           <ol class="steps">
-            <li>With the LCD connected, open <a href="../?workspace=update">Update device</a>. Select <b>Check bootloader and radio software</b>, then <b>Check device and open App732 in the web updater</b>. The file manager checks your device and passes its current details to the updater.</li>
-            <li>Check for <b>LCD</b> and <b>App732</b>. Choose <b>Load and check package</b> and wait for confirmation. <a href="#dfu-grau">Is the transfer button still grey?</a></li>
+            <li>With the LCD connected, open <a href="../?workspace=update">Update device</a>. Select <b>Check bootloader and radio software</b>, then <b>Check device and open App733 in the web updater</b>. The file manager checks your device and passes its current details to the updater.</li>
+            <li>Check for <b>LCD</b> and <b>App733</b>. Choose <b>Load and check package</b> and wait for confirmation. <a href="#dfu-grau">Is the transfer button still grey?</a></li>
             <li>Exit file transfer and disconnect other apps. Open <b>Settings → Firmware Update</b> on the LCD. Click <b>Select DFU device and transfer</b> and select <b>pixl dfu</b>. Transfer starts immediately.</li>
           </ol>
-          <span id="app730-android"></span><h3 id="app732-android">Alternatively, transfer with your Android phone</h3>
+<span id="app732-android"></span>          <span id="app730-android"></span><h3 id="app733-android">Alternatively, transfer with your Android phone</h3>
           <ol class="steps">
-            <li>Save the <a href="../firmware/Allmiibo_LCD_App732_NUR_APP.zip" download>signed App732 phone ZIP</a> to Downloads. Keep <code>Allmiibo_LCD_App732_NUR_APP.zip</code> intact.</li>
+            <li>Save the <a href="../firmware/Allmiibo_LCD_App733_NUR_APP.zip" download>signed App733 phone ZIP</a> to Downloads. Keep <code>Allmiibo_LCD_App733_NUR_APP.zip</code> intact.</li>
             <li>Open it in <a href="https://play.google.com/store/apps/details?id=no.nordicsemi.android.dfu">nRF Device Firmware Update</a>. If the updater offers <b>Open in nRF DFU (Android)</b>, you can also send the package directly to the app.</li>
             <li>Disconnect file transfer. Open <b>Settings → Firmware Update</b> on the LCD. Select <b>pixl dfu</b> in the Nordic app and start the transfer.</li>
           </ol>
           <h3>After restarting</h3>
-          <p>Keep the screen awake and the connection active until you receive confirmation. Wait for the regular LCD menu. Open <b>BLE File Transfer</b>, reconnect to <b>Pixl.js</b> and check for <b>2.22.0-DE4.6-t15</b> and counter <b>732</b> under <b>Device &amp; diagnostics</b>. Open the <a href="#app732-pruefung">post-update check</a>. Compare your settings and open a familiar figure.</p>
+          <p>Keep the screen awake and the connection active until you receive confirmation. Wait for the regular LCD menu. Open <b>BLE File Transfer</b>, reconnect to <b>Pixl.js</b> and check for <b>2.22.0-DE4.6-t16</b> and counter <b>733</b> under <b>Device &amp; diagnostics</b>. Open the <a href="#app733-pruefung">post-update check</a>. Compare your settings and open a familiar figure.</p>
           <details><summary>Checksum, sources and package preview</summary>
-            <p>App-only ZIP SHA-256 (254,709 bytes)<br><code>baff6ca200cfad71e50c437e78e0f5e0b9eaec12d40297a0565f58c69285e8d5</code></p>
-            <p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip" download>App732 firmware sources with catalogue generator (ZIP)</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732">GitHub release</a> · <a href="../dfu/web.html?package=de4.6-app732-lcd-app#board=LCD">Preview the package in the updater</a>. To transfer it, start from the device check in the file manager.</p>
+            <p>App-only ZIP SHA-256 (255,211 bytes)<br><code>2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254</code></p>
+            <p><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/Allmiibo_LCD_App733_Erweitert_Quellcode.zip" download>App733 firmware sources with catalogue generator (ZIP)</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app733">GitHub release</a> · <a href="../dfu/web.html?package=de4.6-app733-lcd-app#board=LCD">Preview the package in the updater</a>. To transfer it, start from the device check in the file manager.</p>
           </details>
         </section>
         <section id="neues">
-          <h2>What changed in App732</h2>
-          <p>App732 rejects incomplete AmiiboLink transfers after a bad block. Skip App731. Settings → Device test shows timing on page 4, retained error data on page 5 and flash ID, SFDP, chip temperature and LCD level on page 6. Right enables temporary temperature compensation, left disables it. It resets to off after a restart. The chip reading does not measure panel temperature.</p>
-          <h3>1,081 files on one ST7567 LCD</h3>
-          <table>
-            <thead><tr><th scope="col">Version</th><th scope="col">Upload</th><th scope="col">Startup with files</th></tr></thead>
-            <tbody><tr><th scope="row">App722</th><td>8:59.122</td><td>3.812 s</td></tr>
-            <tr><th scope="row">App729</th><td>9:44.810</td><td>3.940 s</td></tr>
-            <tr><th scope="row">App730</th><td>6:31.215</td><td>3.802 s</td></tr>
-            <tr><th scope="row">App732</th><td>6:16.594</td><td>3.847 s</td></tr></tbody>
-          </table>
-          <p>The App732 upload took 14.621 seconds less than App730. The last reported startup with the test files took 3.847 seconds, including 3.641 seconds for the storage scan. After restart, all 1,081 test files and 138,368 metadata bytes matched. After removal of the test folders, the original collection matched the backup. All 28 settings bytes and the battery calibration were preserved.</p>
-          <details><summary>What was measured?</summary><p>One run each with 53 folders and 658,806 bytes, using different web builds and radio conditions. The App730 run used the earlier 8.8 comparison build of the file manager. App722 started with 32 KiB more free space. Upload time is shown in minutes and seconds, excluding restart and readback. Startup runs from storage initialisation to first event dispatch, excluding the bootloader and physical display response. Every test file had <code>FF</code> throughout its metadata. App732 ran with 3.70.2-beta.1. The time difference includes changes to the file manager.</p></details>
+          <h2>What changed in App733</h2>
+<p>With App733 the file manager can group files up to 2,048 bytes each. A group holds at most eight files, with a 5,073-byte body limit. Diagnostics also show the storage scan time during startup.</p><h3 id="benchmark733">1,081 files on one ST7567 LCD</h3><p>One run each with the same 658,806 bytes in the same order. App732 ran with Web 3.70.2-beta.1 while charging, App733 with Web 3.70.3-beta.1 on battery. The upload took 17.303 s less. It includes staging time.</p><div style="overflow-x:auto"><table><thead><tr><th>Metric</th><th>App732</th><th>App733</th></tr></thead><tbody><tr><th scope="row">Total upload</th><td>6:16.594</td><td>5:59.291</td></tr><tr><th scope="row">Staging</th><td>4:26.445</td><td>4:03.455</td></tr><tr><th scope="row">Loaded startup</th><td>3.847 s</td><td>3.772 s</td></tr><tr><th scope="row">Readback</th><td>3:47.667</td><td>3:31.109</td></tr></tbody></table></div><p>Startup runs from storage initialisation to first dispatch, excluding the bootloader. There were 200,704 bytes free with the test files present. The scan took 3.567 s versus 3.641 s. After restart all 1,081 paths, file contents and 128-byte metadata records matched. Readback was timed separately. No Bluetooth disconnects or read errors occurred.</p>
           <h3 id="schrift">Font and contrast</h3>
           <p>The familiar App726 letters are back, including Ä, Ö, Ü and ß. The font comes with the firmware. The compact font also retains ō and curly quotation marks. The last menu row now highlights the full height of letters such as g. Long names leave room for the scrollbar.</p>
           <p>Under <b>Settings → Contrast</b>, use the rocker to choose between <b>45% and 100%</b>. Preview changes immediately and press the centre button to confirm. Backlight brightness is a separate setting.</p>
@@ -144,7 +134,7 @@
         </section>
         <section id="katalog">
           <h2>Optional LCD figure catalogue</h2>
-          <p id="app722-katalog">App732 uses the same file as App722. If the file already works on E:, skip this step.</p>
+          <p id="app722-katalog">App733 uses the same file as App722. If the file already works on E:, skip this step.</p>
           <ol class="steps">
             <li><p>Download the <a href="../downloads/lcd-app722/amiidb.pxc" download="amiidb.pxc">amiidb.pxc catalogue file</a> (32,096 bytes) to your phone or computer. Transfer the firmware ZIP and the catalogue file separately.</p></li>
             <li><p>Under <b>Files</b> in the <a href="../">file manager</a>, open drive <b>E</b> and stay at its top level. If you already have your own <code>amiidb.pxc</code> there, download a backup copy first.</p></li>
@@ -159,32 +149,32 @@
         <section id="littlefs">
           <h2>Migrate an LCD from SPIFFS to Packed LittleFS</h2>
           <p>This procedure sets up drive <b>E:</b> once. It requires a preparation and recovery path qualified for your exact hardware. Flashing a new application onto a device running DE3.8 or DE3.16 by itself does not convert its storage.</p>
-          <p class="notice"><strong>Back up the original volume first.</strong> Set up PFS1 with App719. Install App732 only after a confirmed import and a restart. Skip migration if PFS1 is already set up.</p>
+          <p class="notice"><strong>Back up the original volume first.</strong> Set up PFS1 with App719. Install App733 only after a confirmed import and a restart. Skip migration if PFS1 is already set up.</p>
           <ol class="steps"><li><h3>Keep the original and full backup</h3><p>Save a separate copy of the accessible E:/ drive before preparation. The migration assistant requires all 128 attribute bytes for every entry (<b>Raw128</b>). On confirmed SPIFFS, <a href="../firmware/Allmiibo_LCD_SPIFFS_DE3_30_PREP_600.zip">DE3.30-PREP / 600 (preparation ZIP)</a> exposes these attributes. It requires a compatible LCD, Nordic Secure DFU with the matching signing key, and S112 with FWID 0x0103 or 0x0126. For first installation, the current application counter must be <b>below 600</b>. If DE3.30-PREP / 600 is already running, proceed to the backup. For any other application at counter 600 or higher, establish a compatible backup path first. After saving the first backup, transfer the intact preparation ZIP in DFU mode with <b>nRF Device Firmware Update</b>. Reopen <b>Bluetooth file transfer</b> in PREP after restart. A device already on PFS1 can keep its current compatible firmware.</p></li>
             <li><h3>Compare the saved ZIP with the source</h3><p>Under <b>Backup → LittleFS: migration &amp; restoration</b>, choose <b>Create full backup → Save ZIP → Select the saved ZIP again → Verify complete source</b>. Wait for the complete comparison to match. Keep the ZIP and use the same browser and file-manager address for its stored verification receipt.</p></li>
             <li><h3>Check capacity before erasing</h3><p>Choose the target firmware <b>DE4.6-t2 / 719</b>, then click <b>Simulate LittleFS capacity locally</b>. The simulation includes temporary blocks and a free-space reserve. If the profile is unavailable, a check fails or space is insufficient, keep the current storage intact.</p></li>
             <li><h3>Install App719 and initialize E:</h3><p>After a successful capacity check, install the <a href="#android-app719">Z21 full package with App719</a> on a compatible older bootloader. On a matching Z21 with S112 7.3.0, the <a href="../firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip" download>App719 application ZIP</a> is sufficient. For this first migration, use nRF Device Firmware Update on Android. Reconnect the same LCD in the original browser. Check device identity <b>2.22.0-DE4.6-t2 / App719</b> and choose <b>Check target device</b>. The assistant checks the engine, geometry, archive and application identity before offering <b>Initialize storage …</b>. <strong>This erases the previous contents of E:.</strong> Use <b>Confirm backup for import …</b> to bind this exact ZIP to the device.</p></li>
             <li><h3>Restore and run one complete final comparison</h3><p>Choose <b>Restore / resume all user entries</b>, then <b>Finish import after a fresh complete verification</b>. This compares files, folders and raw attributes. Wait for <b>Import completion acknowledged by the device</b>. Choose <b>Explicitly restart device …</b>, then check your folders and a familiar figure.</p></li>
-            <li><h3>Finish by installing App732</h3><p>After import confirmation, verify that E: is mounted as PFS1 and no import is pending. With Z21 and S112 7.3.0, install the <a href="#app732">App732 app-only ZIP</a>. Migration is complete.</p></li></ol>
+            <li><h3>Finish by installing App733</h3><p>After import confirmation, verify that E: is mounted as PFS1 and no import is pending. With Z21 and S112 7.3.0, install the <a href="#app733">App733 app-only ZIP</a>. Migration is complete.</p></li></ol>
           <h3>If interrupted</h3><p>Reconnect the same device in the same browser, reselect the identical saved ZIP and choose <b>Restore / resume all user entries</b>. A pending import already has an initialized volume. Restoring a large collection over Bluetooth can take many minutes.</p>
           <p>App719 is the default for new migrations. The simulator includes 128 attribute bytes per entry, temporary copies and a minimum 20% reserve. For an import already started on another target such as App680, use the same device, ZIP, browser address and original profile. A completed PFS1 volume retains its data and requires no further formatting.</p>
           <p><a href="https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip">Download the migration kit with both guides and firmware ZIPs</a>. Extract the outer archive. Select the inner DFU ZIP named in the current step.</p>
         </section>
         <section id="bootloader">
 
-<span id="android-app730"></span>          <h2 id="android-app732">Android full package for older LCD bootloaders</h2>
-          <p>Only for compatible ST7567 LCDs with <b>an existing PFS1 volume</b>, app counter <b>below 732</b> and bootloader counter <b>below 21</b>. If you have <b>Z21 and S112 7.3.0</b>, use the <a href="#app732">app-only update</a>. For SPIFFS, <a href="#littlefs">migrate with App719</a> first.</p>
+<span id="android-app730"></span>          <h2 id="android-app733">Android full package for older LCD bootloaders</h2>
+          <p>Only for compatible ST7567 LCDs with <b>an existing PFS1 volume</b>, app counter <b>below 733</b> and bootloader counter <b>below 21</b>. If you have <b>Z21 and S112 7.3.0</b>, use the <a href="#app733">app-only update</a>. For SPIFFS, <a href="#littlefs">migrate with App719</a> first.</p>
           <h3 id="system-check">Verify the system and memory layout</h3>
           <p>In <b>Device &amp; diagnostics</b>, check for the nRF52832 LCD with 512 KiB internal flash, 64 KiB RAM and 4 KiB pages. This requires Nordic Secure DFU with the confirmed project key, bootloader address <code>0x77000</code>, MBR parameters at <code>0x7E000</code>, settings at <code>0x7F000</code> and S112 7.2.0 (FWID <code>0x0103</code>) or 7.3.0 (<code>0x0126</code>). Stop before transferring if any details are unknown or different.</p>
           <ol class="steps">
-            <li>Back up E: and your settings. Save the <a href="https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip" download>full package with App732, S112 7.3.0 and Z21 (347,093 bytes)</a> to your Android phone. The package components passed software checks. Both stages still need a test on an LCD with an older bootloader.</li>
+            <li>Back up E: and your settings. Save the <a href="https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_733_KOMPLETT.zip" download>full package with App733, S112 7.3.0 and Z21 (347,591 bytes)</a> to your Android phone. The package components passed software checks. Both stages still need a test on an LCD with an older bootloader.</li>
             <li>Open the intact ZIP in <b>nRF Device Firmware Update</b>. The web updater accepts application ZIPs only. Disconnect file transfer. Open <b>Settings → Firmware Update</b> on the device and select your <b>pixl dfu</b> in the Nordic app.</li>
             <li>The app transfers S112 and Z21 first, then the application after the intermediate restart. Keep your phone awake and close to the LCD until both stages are confirmed. If interrupted, establish which stage completed before proceeding.</li>
-            <li>Reconnect to <b>Pixl.js</b> in file transfer mode. Verify <b>2.22.0-DE4.6-t15 / App732</b>, Z21, S112 7.3.0, your settings and E:. The package leaves the file storage layout unchanged.</li>
+            <li>Reconnect to <b>Pixl.js</b> in file transfer mode. Verify <b>2.22.0-DE4.6-t16 / App733</b>, Z21, S112 7.3.0, your settings and E:. The package leaves the file storage layout unchanged.</li>
           </ol>
-          <details><summary>SHA-256 of the App732 full package</summary><p><code>3977fcceeba5f8b4105457223e6d5b55f3117c57dee07fb4f587a4228f2d90f4</code></p></details>
+          <details><summary>SHA-256 of the App733 full package</summary><p><code>e0e23c14fa9136e76aa80bde704a17152fa0f00e18fb790121ef3956b8124ee9</code></p></details>
           <h3 id="android-app719">For SPIFFS migration with App719</h3>
-          <p>Once the <a href="#littlefs">Raw128 backup, source verification and space check</a> have passed, the assistant uses <b>App719</b>. For a bootloader below Z21, the <a href="#system-check">system requirements</a> above apply with an app counter no higher than 719. Then use the <a href="../firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip" download>Android full package with App719, S112 7.3.0 and Z21</a> and transfer both stages with the Nordic app as above. With a matching Z21 and S112 7.3.0, the App719 application ZIP is sufficient. Verify <b>2.22.0-DE4.6-t2 / App719</b>, Z21 and S112 7.3.0. <a href="#littlefs">Complete the import</a> before installing App732.</p>
+          <p>Once the <a href="#littlefs">Raw128 backup, source verification and space check</a> have passed, the assistant uses <b>App719</b>. For a bootloader below Z21, the <a href="#system-check">system requirements</a> above apply with an app counter no higher than 719. Then use the <a href="../firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip" download>Android full package with App719, S112 7.3.0 and Z21</a> and transfer both stages with the Nordic app as above. With a matching Z21 and S112 7.3.0, the App719 application ZIP is sufficient. Verify <b>2.22.0-DE4.6-t2 / App719</b>, Z21 and S112 7.3.0. <a href="#littlefs">Complete the import</a> before installing App733.</p>
 <details><summary>System-only package for a separate Z21 step</summary><p><a href="../firmware/Allmiibo_LCD_S112_7_3_0_Z21_NUR_SYSTEM.zip" download>System-only ZIP · S112 7.3.0 and bootloader Z21</a>. Contains no LCD application. Use the intact ZIP only under the starting conditions above in nRF Device Firmware Update. Have a compatible application ready for after the system change. Read back all versions after the final restart.</p></details>
 <p id="android-de389"><a href="../firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE3_89_662_KOMPLETT.zip" download>Archive · DE3.89 / App662 with S112 7.3.0 and Z21</a> · Historical package for matching starting devices with app counter at most 662.</p>
           <p id="android-de381"><a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.81">Archive · DE3.81 / App654 / Z21</a></p>
@@ -215,17 +205,17 @@
             <li>Open <a href="../?workspace=remote">Remote control</a>. Under <b>Device firmware</b>, select <b>Allmiibo DE (LCD / OLED)</b>, then <b>Connect remote → Pixl.Remote</b>. Use <b>Check connection</b> to request a reply from the device.</li>
             <li><b>Left</b> and <b>Right</b> move through the menu, <b>Center</b> confirms and <b>Back</b> sends a long center press. During a game, use <b>Check game status</b> to access <b>Pause / resume</b> and <b>Exit game</b>. To switch to your files, choose <b>Open file transfer on device</b> and confirm the game exit if prompted.</li>
           </ol>
-          <p>On App732, you can request a single screenshot during a game. Release all remote keys, wait for the last command to finish and choose <b>Refresh screen</b>. When the web app detects a running game, it pauses automatic screenshots after key presses. Each manual request captures one still image of the LCD.</p>
+          <p>On App733, you can request a single screenshot during a game. Release all remote keys, wait for the last command to finish and choose <b>Refresh screen</b>. When the web app detects a running game, it pauses automatic screenshots after key presses. Each manual request captures one still image of the LCD.</p>
           <p>For remote control software developers, the <a href="../remote-game-v1.json">game input protocol (JSON)</a> describes the supported game commands.</p>
         </section>
         <section id="geraetepruefung">
-          <h2>Test App732 on the LCD</h2>
-          <p>Open <b>Device &amp; diagnostics → Device check: list return and wake-up → LCD checks</b> and choose the <b>App732 · optional checks</b> group. There are 40 base cases and eight optional checks each for App730 and App732. App732 includes device test pages 4 to 6 and retained fault information. Recording an observation starts no transfer. Older reports still open. Record your own observations, device readbacks and computer tests separately. Leave untested cases open.</p>
+          <h2>Test App733 on the LCD</h2>
+<p>Under <b>Device &amp; diagnostics → LCD checks</b>, choose the 14 additional App733 checks. Keep observations, device readings and software tests separate. Leave untested cases open. Recording observations starts no transfer.</p>
           <ul>
             <li>Check <a href="#schrift">font and contrast</a> down to the last row. Check that each rocker press acts once and that the selection stays in place on returning to the menu. A screenshot shows only the image data.</li>
             <li>Check the <a href="#watchdog">watchdog</a> on device test page 2. Press the centre button once more to test the backlight. Compare left at 5% and right at 100%. Hold the centre button to exit and check that the previous brightness returns.</li>
             <li>Under <a href="#akku">Battery details</a>, record voltage, charging status and ADC reading. Search for a familiar figure in <b>Amiibo Database</b>. Record whether the <a href="#katalog">catalogue file</a> is installed.</li>
-            <li>Read <a href="#app732-pruefung">startup time and Bluetooth interval</a> after restarting. Include storage scan time, free space and RX/TX.</li>
+            <li>Read <a href="#app733-pruefung">startup time and Bluetooth interval</a> after restarting. Include storage scan time, free space and RX/TX.</li>
             <li>Record file count, staging time and total time from an existing transfer report. Confirm contents and 128 metadata bytes only after restarting, reading them back and comparing them with the originals. To use <b>Backup → Compare two backup ZIPs</b> for this, select two complete Raw128 backups of the same folder.</li>
           </ul>
           <h3>Test returning to a figure and waking the device</h3>
@@ -237,7 +227,7 @@
         </section>
         <section id="bild-video">
           <h2>Send an image or video to the LCD</h2>
-          <div id="app716-bildempfang"><p>Open <a href="../?workspace=stream"><b>Image &amp; video</b></a> in file manager 3.70.3-beta.1. Sending requires an LCD running <b>DE3.100/App673 or newer</b> and a browser with Web Bluetooth. Preview and player export also work without Bluetooth. OLED does not support this image receiver.</p></div>
+          <div id="app716-bildempfang"><p>Open <a href="../?workspace=stream"><b>Image &amp; video</b></a> in file manager 3.70.3. Sending requires an LCD running <b>DE3.100/App673 or newer</b> and a browser with Web Bluetooth. Preview and player export also work without Bluetooth. OLED does not support this image receiver.</p></div>
           <p>Choose <b>Scrolling text</b>, type your message and select a speed. Play the preview on your phone. Choose <b>Send scrolling text</b> with the LCD receiver connected, or export one pass as a player file. Turn on Loop in the LCD animation player for continuous playback.</p>
           <ol class="steps"><li><h3>Prepare the preview</h3><p>Choose a local image/video file, drop one file onto the selection area, or choose <b>Use demo</b>. The file stays on your computer or phone and is not uploaded. Check the 128 × 64 monochrome preview. Set the image format, <b>Rotation</b>, light/dark threshold and inversion. <b>Photo dot pattern</b> can preserve tonal detail.</p></li>
             <li><h3>Open and connect the receiver</h3><p>Disconnect file transfer at the top of the website, or remote control in its workspace. Open <b>BLE Stream</b> in the LCD main menu. Choose <b>Connect image receiver</b> on the website and select <b>Pixl.js</b>. Sending becomes available after the receiver confirms the connection.</p></li>
@@ -248,7 +238,7 @@
           <ol class="steps"><li><h3>Choose the clip</h3><p>Open <b>Save for the animation player</b>. Choose start and end for a video, or duration for the demo. Set frame rate under Playback. Check frame count and file size. Shorten the clip or reduce the frame rate if the result exceeds 1 MiB.</p></li>
             <li><h3>Create and download the file</h3><p>Choose <b>Create player file</b>. Follow progress or cancel export. After successful completion, <b>Save file</b> becomes available. A still image creates a single-frame player file.</p></li>
             <li><h3>Copy it to the device</h3><p>Transfer the completed BIN through <b>Files</b> to <b>E:/player/</b>. The normal free-space check still applies. Export itself writes nothing to the device. Open the animation player and select the file.</p></li></ol>
-          <p>In the App732 player file list you can toggle <b>Loop</b> and <b>Frame counter</b>. Both start off and apply only to the current player session.</p>
+          <p>In the App733 player file list you can toggle <b>Loop</b> and <b>Frame counter</b>. Both start off and apply only to the current player session.</p>
           <p>Your browser must be able to play the video, for example a supported MP4 or WebM file. GIF files are handled as still images. Hiding or leaving the page cancels an active export; incomplete files are not offered for download. Real video codecs, image appearance, Bluetooth transmission and player behavior on the LCD require separate physical acceptance.</p>
         </section>
         <section id="figurenvorschau">
@@ -272,7 +262,7 @@
         </section>
         <section id="hilfe">
           <h2>If a step stops</h2>
-          <ul class="steps"><li id="dfu-grau"><h3>“Select DFU device and transfer” stays grey</h3><p>Read the reason below the button. “Package checked” verifies only the ZIP. A directly opened DFU page may lack current device details. Open the file manager in Chrome or Edge over HTTPS or through the local launcher. Verify Bluetooth and browser permissions.</p><p>Reopen <b>BLE File Transfer</b> on the LCD, connect to <b>Pixl.js</b> and <a href="#web-dfu">open App732 through the device check</a>. Only then switch to <b>Firmware Update</b> and <b>pixl dfu</b>. Resolve an unknown display, recovery write protection, a pending import or a system mismatch before proceeding. Trying another ZIP will not resolve those conditions.</p></li>
+          <ul class="steps"><li id="dfu-grau"><h3>“Select DFU device and transfer” stays grey</h3><p>Read the reason below the button. “Package checked” verifies only the ZIP. A directly opened DFU page may lack current device details. Open the file manager in Chrome or Edge over HTTPS or through the local launcher. Verify Bluetooth and browser permissions.</p><p>Reopen <b>BLE File Transfer</b> on the LCD, connect to <b>Pixl.js</b> and <a href="#web-dfu">open App733 through the device check</a>. Only then switch to <b>Firmware Update</b> and <b>pixl dfu</b>. Resolve an unknown display, recovery write protection, a pending import or a system mismatch before proceeding. Trying another ZIP will not resolve those conditions.</p></li>
             <li><h3>The backup button is grey</h3><p>Open <b>Files</b> and select the root <b>E:/</b> first. Connecting to a device alone does not select a folder.</p></li>
             <li><h3>The device does not appear</h3><p>For file management, use <b>BLE File Transfer</b> and select <b>Pixl.js</b>. For updates, use <b>Firmware update</b> and select <b>pixl dfu</b>. Disconnect other browsers and phone apps using the device.</p></li>
             <li><h3>An application transfer was interrupted</h3><p>When <b>pixl dfu</b> reappears, select the same device and the same application ZIP. The web updater reads the saved position and checksum. Depending on the device's confirmed state, it resumes or starts again. For an interrupted system update, use the recovery procedure for that package in its supported client.</p></li></ul>
@@ -281,18 +271,18 @@
           <h3 id="iphone">iPhone and iPad</h3>
           <p>You can browse the figure catalogue and read game notes in Safari or Chrome. To connect to your Allmiibo, you need a browser with Web Bluetooth. <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055">Bluefy on the App Store</a> provides this feature.</p>
           <ol><li>Open the <a href="../">file manager</a> in Bluefy itself. Allow Bluetooth access if iOS prompts you.</li><li>Open Bluetooth file transfer on your Allmiibo. Tap Connect in the file manager, select “Pixl.js”, then open drive E:/ under Files to try reading it.</li></ol>
-          <p>Connecting, backing up and resuming in Bluefy still need a test on a physical iPhone or iPad. For LCD app updates, follow the <a href="#app732-android">Android</a> or <a href="#web-dfu">web updater</a> instructions.</p>
+          <p>Connecting, backing up and resuming in Bluefy still need a test on a physical iPhone or iPad. For LCD app updates, follow the <a href="#app733-android">Android</a> or <a href="#web-dfu">web updater</a> instructions.</p>
           <h3>System updates on a PC with a Nordic radio adapter</h3>
           <p>For a compatible signed system package, <b>nRF Util</b> supports transfers over Bluetooth LE on a PC with <code>nrfutil nrf5sdk-tools dfu ble</code>. This requires a separate Nordic radio adapter connected over USB, such as the <b>nRF52840 Dongle (PCA10059)</b> or a compatible Nordic development kit. The laptop’s built-in Bluetooth alone cannot run this procedure. For application updates you can use the web updater. For a compatible combined package on a phone, follow the <a href="#bootloader">Android steps</a>. <a href="https://docs.nordicsemi.com/r/bundle/nrfutil/page/nrfutil-nrf5sdk-tools/nrfutil-nrf5sdk-tools-dfu.html/dfu-over-bluetooth-low-energy">Nordic’s guide to DFU over Bluetooth LE on a PC</a>.</p>
           <ul class="downloads"><li><a href="../">Open file manager</a></li>
-            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_Dateimanager_3_70_3-beta_1_Public_Portable.zip" download>File Manager 3.70.3-beta.1 for Windows (portable ZIP)</a></li>
-            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/mobile/index.html">Phone launcher and web packages</a></li>
+            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/Allmiibo_Dateimanager_3_70_3_Public_Portable.zip" download>File Manager 3.70.3 for Windows (portable ZIP)</a></li>
+            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/mobile/index.html">Phone launcher and web packages</a></li>
             <li><a href="../?workspace=update">Web DFU with device check</a></li>
-            <li><a href="../firmware/Allmiibo_LCD_App732_NUR_APP.zip" download>LCD App732 Final for mobile (app-only ZIP)</a></li>
-            <li><a href="#android-app732">Check the Android full package for older LCD bootloaders</a></li>
+            <li><a href="../firmware/Allmiibo_LCD_App733_NUR_APP.zip" download>LCD App733 Final for mobile (app-only ZIP)</a></li>
+            <li><a href="#android-app733">Check the Android full package for older LCD bootloaders</a></li>
             <li><a href="../downloads/lcd-app722/amiidb.pxc" download>Catalogue file amiidb.pxc</a></li>
-            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip" download>App732 firmware sources (ZIP)</a></li>
-            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_Dateimanager_3_70_3-beta_1_Quellcode.zip" download>Web sources 3.70.3-beta.1 (ZIP)</a></li>
+            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/Allmiibo_LCD_App733_Erweitert_Quellcode.zip" download>App733 firmware sources (ZIP)</a></li>
+            <li><a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/Allmiibo_Dateimanager_3_70_3_Quellcode.zip" download>Web sources 3.70.3 (ZIP)</a></li>
             <li><a href="WEB369.txt">Release notes as text</a></li>
             <li><a href="../licenses/index.html">Sources and licences</a></li>
             <li><a href="../firmware/Allmiibo_OLED_DE4_6_Test8_App88_NUR_APP_TEST.zip">OLED App88 / Test 8 (ZIP)</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-oled-t7">Test 7 / App87</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.87-oled-t6">Archive · App86</a></li>
@@ -302,8 +292,8 @@
             <li><a href="https://github.com/bluecyber81/pixl.js/blob/main/docs/MIGRATION_PFS1.md">Technical migration guide</a></li></ul>
         </section>
         <section id="archiv"><h2>Earlier LCD releases</h2>
-          <p>These downloads are provided for reference. For normal use, choose <a href="#app732">LCD App732 Final</a>. A higher app counter may prevent returning to older firmware.</p>
-          <h3 id="app722">App722 · DE4.6-t5</h3><p><a href="../firmware/Allmiibo_LCD_DE4_6_t5_App722_NUR_APP_TEST.zip" download>App722 firmware ZIP for your phone</a> · <a href="../dfu/web.html?package=de4.6-t5-lcd-app-test&amp;lang=en#board=LCD">web updater with App722 selected</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.6/Allmiibo_LCD_App722_Quellcode.zip" download>App722 firmware source (ZIP)</a></p>
+          <p>These downloads are provided for reference. For normal use, choose <a href="#app733">LCD App733 Final</a>. A higher app counter may prevent returning to older firmware.</p>
+<span id="android-app732"></span><h3 id="app732">App732 · DE4.6-t15</h3><p><a href="APP732.txt">Historical instructions</a> · <a href="../dfu/web.html?package=de4.6-app732-lcd-app#board=LCD">App732</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip">Source</a>. Z21 blocks a downgrade from App733.</p>          <h3 id="app722">App722 · DE4.6-t5</h3><p><a href="../firmware/Allmiibo_LCD_DE4_6_t5_App722_NUR_APP_TEST.zip" download>App722 firmware ZIP for your phone</a> · <a href="../dfu/web.html?package=de4.6-t5-lcd-app-test&amp;lang=en#board=LCD">web updater with App722 selected</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.6/Allmiibo_LCD_App722_Quellcode.zip" download>App722 firmware source (ZIP)</a></p>
           <h3 id="app721">App721 · DE4.6-t4</h3><p><a href="../firmware/Allmiibo_LCD_DE4_6_t4_App721_NUR_APP_TEST.zip" download>App721 firmware ZIP for Android</a> · <a href="../dfu/web.html?package=de4.6-t4-lcd-app-test&amp;lang=en#board=LCD">web updater</a></p>
           <h3 id="app720">App720 · DE4.6-t3</h3><p><a href="../firmware/Allmiibo_LCD_DE4_6_t3_App720_NUR_APP_TEST.zip" download>Signed App720 ZIP</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App720_Quellcode.zip" download>App720 firmware source</a></p>
           <h3 id="app719">App719 · DE4.6-t2</h3><p><a href="../firmware/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip" download>Download the signed App719 application ZIP</a> · <a href="../dfu/web.html?package=de4.6-lcd-app#board=LCD">Open App719 in the updater</a> · <a href="https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.8.1/Allmiibo_LCD_App719_Quellcode.zip" download>App719 firmware sources (ZIP)</a> · <a href="#littlefs">SPIFFS migration</a></p>
@@ -314,8 +304,8 @@
           <p id="lcd-de44"><b>App707 · DE4.4</b> · <a href="https://github.com/bluecyber81/pixl.js/releases/download/de4.4/Allmiibo_LCD_DE4_4_App707_NUR_APP.zip" download>Phone ZIP</a> · <a href="../dfu/web.html?package=de4.4-lcd-app#board=LCD">Web updater</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de4.4">LCD firmware release notes</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/web3.69.0">File manager release notes</a></p>
           <p id="lcd-de42"><b>App680 · DE4.2</b> · <a href="../dfu/web.html?package=de4.2-lcd-app#board=LCD">Web updater</a></p>
           <p id="lcd-de41"><b>App678 · DE4.1</b> · <a href="../dfu/web.html?package=de4.1-lcd-app#board=LCD">Web updater</a></p>
-          <p id="lcd-de3104"><b>App677 · DE3.104</b> · <a href="../firmware/Allmiibo_LCD_DE3_104_677_NUR_APP.zip" download>Phone ZIP</a> · <a href="../dfu/web.html?package=de3.104-lcd-app-test1#board=LCD">Web updater</a> · <a href="#app732">LCD App732 Final</a></p>
-          <p id="lcd-de3103"><b>App676 · DE3.103</b> · <a href="../firmware/Allmiibo_LCD_DE3_103_676_NUR_APP.zip" download>Phone ZIP</a> · <a href="../dfu/web.html?package=de3.103-lcd-app-test1#board=LCD">Web updater</a> · <a href="#app732">LCD App732 Final</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.103-lcd-test1">GitHub test release</a></p>
+          <p id="lcd-de3104"><b>App677 · DE3.104</b> · <a href="../firmware/Allmiibo_LCD_DE3_104_677_NUR_APP.zip" download>Phone ZIP</a> · <a href="../dfu/web.html?package=de3.104-lcd-app-test1#board=LCD">Web updater</a> · <a href="#app733">LCD App733 Final</a></p>
+          <p id="lcd-de3103"><b>App676 · DE3.103</b> · <a href="../firmware/Allmiibo_LCD_DE3_103_676_NUR_APP.zip" download>Phone ZIP</a> · <a href="../dfu/web.html?package=de3.103-lcd-app-test1#board=LCD">Web updater</a> · <a href="#app733">LCD App733 Final</a> · <a href="https://github.com/bluecyber81/pixl.js/releases/tag/de3.103-lcd-test1">GitHub test release</a></p>
           <p id="lcd-de3102"><b>App675 · DE3.102</b> · <a href="https://github.com/bluecyber81/pixl.js/raw/658d43a7fe2777778d8efa8439f73aa48210e033/fw/releases/Allmiibo_LCD_DE3_102_675_NUR_APP.zip" download>Phone ZIP</a> · <a href="../dfu/web.html?package=de3.102-lcd-app#board=LCD">Web updater</a> · <a href="#bild-video">Image &amp; video</a> · <a href="https://github.com/bluecyber81/pixl.js/tree/release/lcd-de3102-app675">Firmware sources and recorded software checks</a></p>
           <p id="lcd-de3101"><b>App674 · DE3.101</b> · <a href="https://github.com/bluecyber81/pixl.js/raw/a39d43c7dea2681be1981695837b2cb8473db926/fw/releases/Allmiibo_LCD_DE3_101_674_NUR_APP.zip" download>Phone ZIP</a> · <a href="../dfu/web.html?package=de3.101-lcd-app#board=LCD">Web updater</a> · <a href="#bild-video">Image &amp; video</a> · <a href="https://github.com/bluecyber81/pixl.js/tree/release/lcd-de3101-app674">Firmware sources and recorded software checks</a></p>
           <p id="lcd-de3100"><b>App673 · DE3.100</b> · <a href="../firmware/Allmiibo_LCD_DE3_100_673_NUR_APP.zip" download>Phone ZIP</a> · <a href="../dfu/web.html?package=de3.100-lcd-app#board=LCD">Web updater</a> · <a href="https://github.com/bluecyber81/pixl.js/tree/release/lcd-de3100-app673">Sources and recorded software checks</a></p>

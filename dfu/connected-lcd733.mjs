@@ -1,4 +1,4 @@
-// Public test release. Only the application changes on an existing PFS1 volume.
+// App-only update for an already mounted PFS1 volume. No migration model is supplied.
 export { lcdApp722Catalogue as lcdApp733Catalogue } from './connected-lcd722.mjs';
 export const connectedLcd733 = Object.freeze({
   "board": "LCD",
@@ -11,20 +11,20 @@ export const connectedLcd733 = Object.freeze({
   "engineSha256": "82720a5e3501f05fba5332ee9a524661d9125264d17db205d43aca23e88ff5b1",
   "otaBytes": 255211,
   "otaSha256": "2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254",
-  "artifactStatus": "experimental-signed-application",
-  "hardwareAcceptance": "pending",
+  "artifactStatus": "stable-signed-application",
+  "hardwareAcceptance": "installed-settings-and-upload-readback-on-one-lcd",
   "groupCreateMembers": 8,
   "guardedWindowCredits": 2,
   "stagedWindowCredits": 2,
-  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip",
+  "publicSourceUrl": "https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/Allmiibo_LCD_App733_Erweitert_Quellcode.zip",
   "publicSourceSha256": "8b739fc34eae931eff3c1774c81f7b125aeadcdc65ec06f9f209f5dce17aa8ff",
-  "releaseTag": "de4.6-t16",
+  "releaseTag": "de4.6-app733",
   "firmwareChannel": "normal",
   "productionInputFiles": 746,
   "softwareQualification": "passed"
 });
 export const lcdApp733Package = Object.freeze({
-  "id": "de4.6-app733-lcd-test",
+  "id": "de4.6-app733-lcd-app",
   "version": "2.22.0-DE4.6-t16",
   "counter": 733,
   "file": "Allmiibo_LCD_App733_NUR_APP.zip",
@@ -35,6 +35,12 @@ export const lcdApp733Package = Object.freeze({
   "bootloader": "Z21",
   "softDevice": "S112 7.3.0",
   "applicationOnly": true,
-  "migrationRequired": false,
-  "channel": "prerelease"
+  "migrationRequired": false
+});
+export const lcdApp733System = Object.freeze({
+  id: 'de4.6-app733-lcd-system', counter: 733, applicationOnly: false, androidOnly: true,
+  bundled: false, storage: 'PFS1', bootloaderBefore: 21, appCounterBelow: 733,
+  sourceFwids: Object.freeze([0x0103, 0x0126]), board: 'LCD', display: 'ST7567',
+  url: 'https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_733_KOMPLETT.zip',
+  bytes: 347591, sha256: 'e0e23c14fa9136e76aa80bde704a17152fa0f00e18fb790121ef3956b8124ee9'
 });

@@ -1,24 +1,37 @@
-Allmiibo Color Studio 3.70.2 · LCD App732 Final
+Allmiibo LCD App733 · 2.22.0-DE4.6-t16 · Final
+Dateimanager 3.70.3 · 16. Dezember 2026
 
-Deutsch
+Windows
+Entpacke die Portable-ZIP vollständig. Starte Start-Dateimanager.cmd mit installiertem Python 3. Chrome oder Edge öffnen den lokalen Dateimanager. Zum Beenden Stop-Dateimanager.cmd ausführen.
 
-Für Windows die ZIP vollständig entpacken. Mit installiertem Python 3 Start-Dateimanager.cmd öffnen. Stop-Dateimanager.cmd beendet den lokalen Dienst. Für die Webseite genügt Chrome oder Edge mit Web Bluetooth. Aktualisiere die Diagnose nach dem Verbinden.
+Vor dem Update
+Nur für das ST7567-LCD mit nRF52832, Z21, S112 7.3.0 und bereits eingerichtetem Packed LittleFS (PFS1). Wer App733 mit Zähler 733 und der Kennung t16 bereits nutzt, braucht kein weiteres Update. Z21 verhindert nach dem Wechsel auf 733 die gewöhnliche Rückkehr auf 732. Bei SPIFFS, OLED oder unklaren Gerätedaten hier stoppen. Lege eine vollständige Sicherung von E: an und prüfe sie.
 
-Die App732 mit Zähler 732 meldet 2.22.0-DE4.6-t15. Wer diesen Stand hat, ist aktuell. App732 verwirft unvollständige AmiiboLink-Übertragungen nach einem abgelehnten Datenblock. App731 überspringen. Unter Einstellungen → Gerätetest zeigt Seite 6 Flash-Kennung, Chiptemperatur und LCD-Stufe. Der Dateimanager erkennt beide Versionen und bietet acht Prüfungen für App732 an.
+1. Öffne am LCD die Bluetooth-Dateiübertragung. Verbinde es mit einem einzigen Dateimanager. Prüfe unter „Gerät aktualisieren“ die aktuelle Kennung, das Speicherprofil und den Schreibschutz. Bei einer Warnung das Update nicht fortsetzen.
+2. Öffne erst dann unter Einstellungen das Firmware-Update. Wähle im Web-Updater das passende „pixl dfu“. Alternativ bei Android die ungeöffnete Allmiibo_LCD_App733_NUR_APP.zip in nRF Device Firmware Update wählen. Nur einen Übertragungsweg gleichzeitig nutzen. Während der Übertragung eingeschaltet lassen.
+3. Öffne nach dem Neustart wieder die Dateiübertragung. Prüfe App733, Z21, S112, Speicher und Einstellungen in der Diagnose. Die Quell-ID bezieht sich auf den gemeldeten Build. Die Diagnose liest keinen vollständigen Firmware-Hash vom LCD.
+4. Der optionale Katalog gehört nach E:/amiidb.pxc direkt ins Hauptverzeichnis. Eine identische vorhandene Datei kann bleiben. Schrift und Grundnamen sind eingebaut. Keine neue Formatierung nötig.
 
-Vor dem Update E: sichern. Für das ST7567-LCD mit nRF52832, Packed LittleFS (PFS1), Z21 und S112 7.3.0 das Gerät im Dateimanager prüfen. Den Web-Updater von dort öffnen oder die gepackte Allmiibo_LCD_App732_NUR_APP.zip unter Android in nRF Device Firmware Update verwenden. Erst nach der Prüfung in den Firmware-Update-Modus wechseln. Nach dem Neustart die Bluetooth-Dateiübertragung erneut öffnen. Die Diagnose vergleicht gemeldete Kennungen, sie liest keinen Hash der installierten Anwendung aus.
-Bei SPIFFS zuerst mit PREP600 sichern und die Umstellung mit App719 einschließlich Wiederherstellung und Vergleich abschließen. Für einen älteren Bootloader die Anleitung zum Android-Komplettpaket lesen. Die OLED-App88 für SH1106 bleibt eine eigene Testversion.
-Den optionalen Katalog direkt als E:/amiidb.pxc ablegen. Ein bereits vorhandener identischer Katalog kann bleiben. Die Schrift ist integriert.
+Prüfungen
+Für die erweiterte Gruppenübertragung beide neuen Versionen verwenden. Bis 2.048 Byte je Datei, 5.073 Byte insgesamt pro Gruppenkörper und höchstens acht Dateien. Der Dateimanager fragt diese Fähigkeit ab. Ohne Unterstützung bleibt das alte Verfahren verfügbar. Nach einem Verbindungsverlust vorhandene Dateien und Metadaten prüfen, bevor eine Übertragung fortgesetzt wird.
+Für den Startvergleich die Diagnose vor und nach einem Neustart speichern. Zwei Aufnahmen mit derselben Startkennung sind kein zweiter Start. Die Kennung kann fehlen. Laufzeitmessungen mit gleichem Dateibestand, gleicher Reihenfolge und Stromversorgung wiederholen. Nach dem Neustart Pfade, Inhalte und 128 Byte Metadaten jeder Datei vergleichen. Anschließend nur den eigenen Testordner entfernen.
+Die Akkureferenz dient ausschließlich zum lokalen Vergleich. Die Eingabe ändert keine Kalibrierung. Die zusätzlichen Geräteprüfungen in der Diagnose einzeln bestätigen.
 
 English
+LCD App733 Final. If already installed, keep t16 and counter 733. Extract the portable archive and run Start-Dateimanager.cmd with Python 3 installed. Use Chrome or Edge. Stop-Dateimanager.cmd closes the local server.
+Back up and verify E: first. Only use an ST7567 LCD with nRF52832, Z21, S112 7.3.0 and mounted Packed LittleFS. Z21 blocks reverting to App732. Do not proceed on OLED or SPIFFS. Connect in Bluetooth file mode and check the LCD under “Update device”. Resolve any warnings first. Then enter firmware update mode and select the correct “pixl dfu” in the updater, or use the intact application ZIP in nRF Device Firmware Update on Android. Use only one updater. Reconnect in file mode after restart and check the profile, storage and settings. The optional catalogue belongs at E:/amiidb.pxc. An identical copy may stay in place.
+Use both new versions for negotiated groups up to 2,048 bytes per file and 5,073 bytes per group body. Check existing files before resuming. Verify paths, contents and 128-byte metadata after a reboot. Identical startup IDs refer to the same run. The battery reference only compares readings locally.
 
-On Windows extract the whole ZIP and start Start-Dateimanager.cmd with Python 3 installed. Stop-Dateimanager.cmd stops the local service. Use Chrome or Edge with Web Bluetooth. Refresh diagnostics after connecting.
+Allmiibo_LCD_App733_NUR_APP.zip · SHA-256
+2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254
 
-App732 Final reports 2.22.0-DE4.6-t15 and counter 732. If installed, no further flash is needed. It discards incomplete AmiiboLink transfers after a rejected block. Skip App731. Settings → Device test, page 6 shows flash ID, chip temperature and LCD drive level. The file manager recognises both versions and offers eight App732 checks.
+Gerätetest am 16. Dezember 2026 · Ein ST7567-LCD
+App732 und App733 mit Dateimanager 3.70.2-beta.1 bzw. 3.70.3-beta.1, je ein Lauf mit demselben Bestand. Der Upload von 1.081 Dateien dauerte 6:16,594 bzw. 5:59,291 Minuten. Darin enthalten sind 266,445 bzw. 243,455 Sekunden im Zwischenordner. Der Start mit Testbestand dauerte ab Beginn der Speicherinitialisierung 3,847 bzw. 3,772 Sekunden. Nach dem Neustart stimmten alle Inhalte und Metadaten. Die Vergleichszeiten gelten für diese beiden Läufe. Der Ladestatus war unterschiedlich.
+Android-Komplettpaket nur für passende ältere Geräte nach Prüfung der Voraussetzungen. Beide signierten Teile wurden am Computer geprüft. Ein Test beider Stufen auf einem Gerät mit älterem Bootloader steht aus.
+https://bluecyber81.github.io/pixl.js/guide/index.html#android-app733
 
-Back up drive E first. For an nRF52832 ST7567 LCD with Packed LittleFS (PFS1), Z21 and S112 7.3.0, check the device in the file manager and open the web updater from there. Alternatively use the intact Allmiibo_LCD_App732_NUR_APP.zip in nRF Device Firmware Update on Android. Enter firmware update mode only after checking. Reopen Bluetooth file transfer after restart. Diagnostics compare reported IDs and cannot verify an installed binary hash.
-For SPIFFS, first back up with PREP600, migrate using App719, restore and compare. For older bootloaders read the Android system package guide. SH1106 OLED App88 remains a separate test release.
-The optional catalogue belongs at E:/amiidb.pxc. An identical catalogue can stay in place. The font is included.
+Device test on 16 December 2026 · One ST7567 LCD
+With the same 1,081 files the upload took 5:59.291 on App733 versus 6:16.594 on App732. Loaded startup took 3.772 s versus 3.847 s, excluding the bootloader. All files and metadata matched after restart. Each run used its own beta web build and the charging state differed. The Android two-stage package passed software checks only. Check eligibility before use.
+https://bluecyber81.github.io/pixl.js/guide/en.html#android-app733
 
-https://bluecyber81.github.io/pixl.js/guide/
-https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/
+https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/

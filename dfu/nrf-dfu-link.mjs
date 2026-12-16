@@ -16,8 +16,8 @@ import {connectedLcd719, lcdApp719Package} from './connected-lcd719.mjs';
 import {connectedLcd720, lcdApp720Package} from './connected-lcd720.mjs';
 import {connectedLcd721, lcdApp721Package} from './connected-lcd721.mjs';
 import {connectedLcd722, lcdApp722Package} from './connected-lcd722.mjs';
-import {connectedLcd733, lcdApp733Package} from './connected-lcd733.mjs?v=3.70.3-beta.1';
-import {connectedLcd732, lcdApp732Package} from './connected-lcd732.mjs?v=3.70.3-beta.1';
+import {connectedLcd733, lcdApp733Package} from './connected-lcd733.mjs?v=3.70.3';
+import {connectedLcd732, lcdApp732Package} from './connected-lcd732.mjs?v=3.70.3';
 import {connectedLcd730, lcdApp730Package} from './connected-lcd730.mjs?v=3.70.1';
 
 export function nrfDfuLink(entry) {

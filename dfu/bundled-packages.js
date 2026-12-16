@@ -5,7 +5,7 @@
 }(typeof globalThis!=='undefined'?globalThis:this,function(DfuValidationError){
     'use strict';
     const MAX_BYTES=2*1024*1024;
-    const MAX_PACKAGES=50; // Includes the public LCD App733 test.
+    const MAX_PACKAGES=50;
     const keys=['id','version','counter','file','bytes','sha256','board','storage','bootloader','softDevice','applicationOnly','migrationRequired'];
     const need=(ok,de,en)=>{if(!ok)throw new DfuValidationError(de,en);};
     function validateCatalog(input){
@@ -34,7 +34,7 @@
                 item.file === 'Allmiibo_LCD_DE4_1_678_NUR_APP.zip' && !item.channel && item.bootloader === 'Z21',
                 'Unpassendes LCD-App678-Profil.', 'Incorrect LCD App678 profile.');
             const transfers = {
-                '2.22.0-DE4.6-t16': {"counter": 733, "id": "de4.6-app733-lcd-test", "file": "Allmiibo_LCD_App733_NUR_APP.zip", "bytes": 255211, "sha256": "2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254"},
+                '2.22.0-DE4.6-t16': {"counter": 733, "id": "de4.6-app733-lcd-app", "file": "Allmiibo_LCD_App733_NUR_APP.zip", "bytes": 255211, "sha256": "2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254"},
                 '2.22.0-DE4.6-t15': {"counter": 732, "id": "de4.6-app732-lcd-app", "file": "Allmiibo_LCD_App732_NUR_APP.zip", "bytes": 254709, "sha256": "baff6ca200cfad71e50c437e78e0f5e0b9eaec12d40297a0565f58c69285e8d5"},
                 '2.22.0-DE4.6-t13': {"counter": 730, "id": "de4.6-app730-lcd-app", "file": "Allmiibo_LCD_App730_NUR_APP.zip", "bytes": 253417, "sha256": "3696edb003a0b05eb0752ed7194d48df70db74c0a2a2687a14bf5e59478bb02e"},
                 '2.22.0-DE4.6-t5': {"counter": 722, "id": "de4.6-t5-lcd-app-test", "file": "Allmiibo_LCD_DE4_6_t5_App722_NUR_APP_TEST.zip", "bytes": 262833, "sha256": "c7a5633b88277f3de631dd3adfc4dd660216a7e9827e6edcb9e388f6128c514c"},
@@ -54,14 +54,14 @@
                 '2.22.0-DE4.2-b2': {counter:680, id:'de4.2-lcd-app', file:'Allmiibo_LCD_DE4_2_App680_NUR_APP.zip', bytes:257040, sha256:'4348e1757224b076064039feda58b86329b4db0d84681f15fcb22918f148f7ca'},
             };
             const transfer = Object.hasOwn(transfers, item.version) && transfers[item.version];
-            if (item.counter === 733 || item.id === 'de4.6-app733-lcd-test')
+            if (item.counter === 733 || item.id === 'de4.6-app733-lcd-app')
                 need(transfer?.counter === 733, 'Unpassendes LCD-App733-Profil.', 'Incorrect LCD App733 profile.');
             if (item.counter === 732 || item.id === 'de4.6-app732-lcd-app')
                 need(transfer?.counter === 732, 'Unpassendes LCD-App732-Profil.', 'Incorrect LCD App732 profile.');
             if (transfer) {
                 need(!seen.has(item.id) && Object.entries(transfer).every(([key,value]) => item[key] === value) &&
                     item.board === 'LCD' && item.storage === 'PFS1' && item.bootloader === 'Z21' && item.softDevice === 'S112 7.3.0' &&
-                    ([680,707,717,719,730,732].includes(transfer.counter) ? !item.channel : item.channel === 'prerelease') && item.applicationOnly === true && item.migrationRequired === false,
+                    ([680,707,717,719,730,732,733].includes(transfer.counter) ? !item.channel : item.channel === 'prerelease') && item.applicationOnly === true && item.migrationRequired === false,
                     `Das Paket passt nicht zum signierten LCD-App${transfer.counter}.`, `The package does not match the signed LCD App${transfer.counter} release.`);
                 seen.add(item.id);
                 return Object.freeze({...item});
@@ -109,7 +109,7 @@
         const references = Array.isArray(preview) ? preview : [preview];
         const reference = references.find(item => item && typeof item.otaSha256 === 'string' && candidate.archiveSha256 === item.otaSha256 && candidate.archiveBytes === item.otaBytes);
         const entry = reference ? {board: reference.board, counter: reference.applicationCounter, version: reference.firmwareVersion,
-            privatePreview: reference.applicationCounter !== 733 && reference.artifactStatus !== 'stable-signed-application'}
+            privatePreview: reference.artifactStatus !== 'stable-signed-application'}
             : catalog.packages.find(item => item.sha256 === candidate.archiveSha256 && item.bytes === candidate.archiveBytes);
         const targetCounter = candidate.image?.target?.counter;
         if (targetCounter === 733) {

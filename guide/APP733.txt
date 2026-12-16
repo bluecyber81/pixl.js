@@ -1,13 +1,13 @@
-Allmiibo LCD App733 · 2.22.0-DE4.6-t16 · Öffentliche Testversion
-Dateimanager 3.70.3-beta.1 · 15. Dezember 2026
+Allmiibo LCD App733 · 2.22.0-DE4.6-t16 · Final
+Dateimanager 3.70.3 · 16. Dezember 2026
 
 Windows
 Entpacke die Portable-ZIP vollständig. Starte Start-Dateimanager.cmd mit installiertem Python 3. Chrome oder Edge öffnen den lokalen Dateimanager. Zum Beenden Stop-Dateimanager.cmd ausführen.
 
 Vor dem Update
-Nur für das ST7567-LCD mit nRF52832, Z21, S112 7.3.0 und bereits eingerichtetem Packed LittleFS (PFS1). App732 bleibt die öffentliche Finalversion. Z21 verhindert nach dem Wechsel auf 733 die gewöhnliche Rückkehr auf 732. Bei SPIFFS, OLED oder unklaren Gerätedaten hier stoppen. Lege eine vollständige Sicherung von E: an und prüfe sie.
+Nur für das ST7567-LCD mit nRF52832, Z21, S112 7.3.0 und bereits eingerichtetem Packed LittleFS (PFS1). Wer App733 mit Zähler 733 und der Kennung t16 bereits nutzt, braucht kein weiteres Update. Z21 verhindert nach dem Wechsel auf 733 die gewöhnliche Rückkehr auf 732. Bei SPIFFS, OLED oder unklaren Gerätedaten hier stoppen. Lege eine vollständige Sicherung von E: an und prüfe sie.
 
-1. Öffne am LCD die Bluetooth-Dateiübertragung. Verbinde es mit einem einzigen Dateimanager. Prüfe unter „Gerät aktualisieren“ mit „LCD für App733 prüfen“ die aktuelle Kennung, das Speicherprofil und den Schreibschutz. Bei einer Warnung das Update nicht fortsetzen.
+1. Öffne am LCD die Bluetooth-Dateiübertragung. Verbinde es mit einem einzigen Dateimanager. Prüfe unter „Gerät aktualisieren“ die aktuelle Kennung, das Speicherprofil und den Schreibschutz. Bei einer Warnung das Update nicht fortsetzen.
 2. Öffne erst dann unter Einstellungen das Firmware-Update. Wähle im Web-Updater das passende „pixl dfu“. Alternativ bei Android die ungeöffnete Allmiibo_LCD_App733_NUR_APP.zip in nRF Device Firmware Update wählen. Nur einen Übertragungsweg gleichzeitig nutzen. Während der Übertragung eingeschaltet lassen.
 3. Öffne nach dem Neustart wieder die Dateiübertragung. Prüfe App733, Z21, S112, Speicher und Einstellungen in der Diagnose. Die Quell-ID bezieht sich auf den gemeldeten Build. Die Diagnose liest keinen vollständigen Firmware-Hash vom LCD.
 4. Der optionale Katalog gehört nach E:/amiidb.pxc direkt ins Hauptverzeichnis. Eine identische vorhandene Datei kann bleiben. Schrift und Grundnamen sind eingebaut. Keine neue Formatierung nötig.
@@ -18,9 +18,18 @@ Für den Startvergleich die Diagnose vor und nach einem Neustart speichern. Zwei
 Die Akkureferenz dient ausschließlich zum lokalen Vergleich. Die Eingabe ändert keine Kalibrierung. Die zusätzlichen Geräteprüfungen in der Diagnose einzeln bestätigen.
 
 English
-Public LCD test build. Extract the portable archive and run Start-Dateimanager.cmd with Python 3 installed. Use Chrome or Edge. Stop-Dateimanager.cmd closes the local server.
-Back up and verify E: first. Only use an ST7567 LCD with nRF52832, Z21, S112 7.3.0 and mounted Packed LittleFS. Z21 blocks reverting to App732. Do not proceed on OLED or SPIFFS. Connect in Bluetooth file mode and choose “Check LCD for App733” under “Update device”. Resolve any warnings first. Then enter firmware update mode and select the correct “pixl dfu” in the updater, or use the intact application ZIP in nRF Device Firmware Update on Android. Use only one updater. Reconnect in file mode after restart and check the profile, storage and settings. The optional catalogue belongs at E:/amiidb.pxc. An identical copy may stay in place.
+LCD App733 Final. If already installed, keep t16 and counter 733. Extract the portable archive and run Start-Dateimanager.cmd with Python 3 installed. Use Chrome or Edge. Stop-Dateimanager.cmd closes the local server.
+Back up and verify E: first. Only use an ST7567 LCD with nRF52832, Z21, S112 7.3.0 and mounted Packed LittleFS. Z21 blocks reverting to App732. Do not proceed on OLED or SPIFFS. Connect in Bluetooth file mode and check the LCD under “Update device”. Resolve any warnings first. Then enter firmware update mode and select the correct “pixl dfu” in the updater, or use the intact application ZIP in nRF Device Firmware Update on Android. Use only one updater. Reconnect in file mode after restart and check the profile, storage and settings. The optional catalogue belongs at E:/amiidb.pxc. An identical copy may stay in place.
 Use both new versions for negotiated groups up to 2,048 bytes per file and 5,073 bytes per group body. Check existing files before resuming. Verify paths, contents and 128-byte metadata after a reboot. Identical startup IDs refer to the same run. The battery reference only compares readings locally.
 
 Allmiibo_LCD_App733_NUR_APP.zip · SHA-256
 2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254
+
+Gerätetest am 16. Dezember 2026 · Ein ST7567-LCD
+App732 und App733 mit Dateimanager 3.70.2-beta.1 bzw. 3.70.3-beta.1, je ein Lauf mit demselben Bestand. Der Upload von 1.081 Dateien dauerte 6:16,594 bzw. 5:59,291 Minuten. Darin enthalten sind 266,445 bzw. 243,455 Sekunden im Zwischenordner. Der Start mit Testbestand dauerte ab Beginn der Speicherinitialisierung 3,847 bzw. 3,772 Sekunden. Nach dem Neustart stimmten alle Inhalte und Metadaten. Die Vergleichszeiten gelten für diese beiden Läufe. Der Ladestatus war unterschiedlich.
+Android-Komplettpaket nur für passende ältere Geräte nach Prüfung der Voraussetzungen. Beide signierten Teile wurden am Computer geprüft. Ein Test beider Stufen auf einem Gerät mit älterem Bootloader steht aus.
+https://bluecyber81.github.io/pixl.js/guide/index.html#android-app733
+
+Device test on 16 December 2026 · One ST7567 LCD
+With the same 1,081 files the upload took 5:59.291 on App733 versus 6:16.594 on App732. Loaded startup took 3.772 s versus 3.847 s, excluding the bootloader. All files and metadata matched after restart. Each run used its own beta web build and the charging state differed. The Android two-stage package passed software checks only. Check eligibility before use.
+https://bluecyber81.github.io/pixl.js/guide/en.html#android-app733
