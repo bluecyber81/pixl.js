@@ -1,17 +1,23 @@
 # Component identity and update boundaries
 
-**App732 remains the stable LCD release.** App733 (`2.22.0-DE4.6-t16`, counter 733) is an optional test for the ST7567 LCD with nRF52832, Z21, S112 7.3.0 and mounted Packed LittleFS (PFS1). **Z21 blocks a return to App732 after this update.** Back up drive E, verify the backup and [check compatibility](https://bluecyber81.github.io/pixl.js/?workspace=update&dfuPackage=de4.6-app733-lcd-test) before updating.
+**App733 Final is the current LCD release.** You can update a compatible LCD directly from App732 or App730. Skip App731. If diagnostics already match the App733 profile with `2.22.0-DE4.6-t16` and counter **733**, disconnect and reload the file manager. The signed App733 ZIP is unchanged from the test release.
 
-The table lists the independently versioned components as of **15 December 2026**.
+The application-only ZIP requires an ST7567 LCD with nRF52832, mounted Packed LittleFS (PFS1), Z21 and S112 7.3.0 (`0x0126`). The bootloader, radio stack and storage layout stay unchanged.
+
+**Before updating** · Back up drive E including metadata and verify the backup. **Z21 blocks a normal downgrade to App732 or earlier after the update.** Stop on a warning, unknown hardware, uncertain storage layout or incomplete restore.
+
+[Check LCD](https://bluecyber81.github.io/pixl.js/?workspace=update&dfuPackage=de4.6-app733-lcd-app) · [Firmware](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app733) · [Web](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.3) · [App733 downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/en.html)
+
+The table lists the independently versioned components as of **16 December 2026**.
 
 **[Installation](INSTALLATION.md) · [Bootloader and SoftDevice history](BOOTLOADER_SOFTDEVICE_CHANGES.md) · [Separate component downloads](COMPONENT_DOWNLOADS.md) · [S112 reference distribution](../softdevice-s112/README.md)**
 
 | Layer | Current project baseline | Identity |
 | --- | --- | --- |
-| LCD test release | [App733](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) | ST7567 · PFS1 · 2.22.0-DE4.6-t16 · counter 733 · [source](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip) · [guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app733) |
-| Regular LCD release | [App732 Final](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) | ST7567 · PFS1 · 2.22.0-DE4.6-t15 · counter 732 · [source](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip) |
-| Previous LCD release | [App730 Final](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip) | ST7567 · PFS1 · 2.22.0-DE4.6-t13 · counter 730 · [source](https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_LCD_App730_Erweitert_Quellcode.zip) |
-| Migration | [App719](MIGRATION_PFS1.md) | [SPIFFS kit](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · PREP600 → App719 → verify restore and Raw128 → App732 application only |
+| Current LCD release | [App733 Final](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) | ST7567 · PFS1 · 2.22.0-DE4.6-t16 · counter 733 · [source](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/Allmiibo_LCD_App733_Erweitert_Quellcode.zip) · [guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app733) |
+| Previous LCD release | [App732 Final](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) | ST7567 · PFS1 · 2.22.0-DE4.6-t15 · counter 732 · [source](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/Allmiibo_LCD_App732_Erweitert_Quellcode.zip) |
+| Archived LCD release | [App730 Final](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App730_NUR_APP.zip) | ST7567 · PFS1 · 2.22.0-DE4.6-t13 · counter 730 · [source](https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/Allmiibo_LCD_App730_Erweitert_Quellcode.zip) |
+| Migration | [App719](MIGRATION_PFS1.md) | [SPIFFS kit](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · PREP600 → App719 → verify restore and Raw128 → App733 application only |
 | Archived LCD release | [DE4.2 / App680](https://github.com/bluecyber81/pixl.js/releases/tag/de4.2) | ST7567 LCD with PFS1, Z21 and S112 7.3.0. The installed firmware reports 2.22.0-DE4.2-b2. [Application ZIP](https://github.com/bluecyber81/pixl.js/releases/download/de4.2/Allmiibo_LCD_DE4_2_App680_NUR_APP.zip) · [Qualification](validation/DE4_2.json) |
 | Previous regular LCD release | [DE4.1 / App678](https://github.com/bluecyber81/pixl.js/releases/tag/de4.1) | [App678 release notes](DE4_1_RELEASE.md). |
 | Earlier regular LCD release | [DE3.102 / App675](https://github.com/bluecyber81/pixl.js/releases/tag/de3.102) | [App675 device readback](validation/DE3_102_LCD_READBACK.json). The intervening [App677 test release](https://github.com/bluecyber81/pixl.js/releases/tag/de3.104-lcd-test1) includes the owner’s LCD report. |
@@ -31,12 +37,12 @@ The table lists the independently versioned components as of **15 December 2026*
 | Earlier LCD test application | [2.22.0-DE3.68](https://github.com/bluecyber81/pixl.js/releases/tag/de3.68) | Application-only DFU, counter 640. Returning to the main menu reselects the last opened app when visible. |
 | Earlier LCD test application | [2.22.0-DE3.67](https://github.com/bluecyber81/pixl.js/releases/tag/de3.67) | Application-only DFU, counter 639. German game hints and QR scanning were verified on an LCD. [Release and readback](RELEASE_DE3_67.md) |
 | Earlier LCD test application | [2.22.0-DE3.66](https://github.com/bluecyber81/pixl.js/releases/tag/de3.66) | Application-only DFU, counter 638, hardware field 52. Build and model tests passed. Installation, display capture and backup resume over Windows Bluetooth were verified on one LCD. [Device checks](validation/DE3_66_LCD_READBACK.md). [Evidence](validation/DE3_66.json) |
-| Online file manager | [Color Studio 3.70.3-beta.1](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/en.html) | [Mobile](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/mobile/index.html) · [Checksums](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/SHA256SUMS.txt) |
-| Stable file manager | [Color Studio 3.70.2](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/en.html) | [Mobile](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/mobile/index.html) · [Stable web release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2) |
-| Previous web release | [Color Studio 3.70.1](https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/en.html) | [Mobile](https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/mobile/index.html) · [Stable web release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.1) |
+| Current file manager | [Color Studio 3.70.3](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/en.html) | [Mobile](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/mobile/index.html) · [Checksums](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/SHA256SUMS.txt) |
+| Previous file manager | [Color Studio 3.70.2](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/en.html) | [Mobile](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/mobile/index.html) · [Web release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2) |
+| Archived web release | [Color Studio 3.70.1](https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/en.html) | [Mobile](https://bluecyber81.github.io/pixl.js/downloads/web3.70.1/mobile/index.html) · [Web release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.1) |
 | Archived web release | [3.70.0](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0/en.html) | [Original release with App730](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app730) |
 | Earlier web preview | [3.68.0-beta.4](https://github.com/bluecyber81/pixl.js/releases/tag/web3.68.0-beta.4) | [Hosted manager](https://bluecyber81.github.io/pixl.js/) · [Windows portable ZIP](https://github.com/bluecyber81/pixl.js/releases/download/web3.68.0-beta.4/Allmiibo_Dateimanager_3_68_0-beta_4_Portable.zip) |
-| Current LCD bootloader | [Z21](../bootloader-z21/) | [Android package with App732](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip) · [requirements](INSTALLATION.md) |
+| Current LCD bootloader | [Z21](../bootloader-z21/) | [Android package with App733](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_733_KOMPLETT.zip) · [requirements](INSTALLATION.md) |
 | Historical LCD bootloader | [Z19](../bootloader-z19/README.md) | Counter 19. The same 28 KiB boot region was read back with [App636](validation/Z19_APP636_BASELINE.json), [App637](validation/DE3_65_LCD_READBACK.json) and [App638](validation/DE3_66_LCD_READBACK.md). |
 | Previous bootloader | Z17 | Counter 17, observed in the device export for App634 |
 | Previously installed reference | Z15 | Counter 15; region SHA-256 below |
@@ -45,6 +51,14 @@ The table lists the independently versioned components as of **15 December 2026*
 | OLED SoftDevice | Nordic S112 7.2.0 | FWID `0x0103`. OLED App88 / Test 8 uses the installed version. |
 | LCD filesystem | Packed LittleFS (PFS1) | Uses the same packed layout as previous LCD PFS1 releases. |
 | OLED filesystem | SPIFFS or native LittleFS | OLED App88 / Test 8 opens the existing supported filesystem. |
+
+**Older bootloader on PFS1** · The [two-stage Android package](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_733_KOMPLETT.zip) installs S112 7.3.0 and Z21, then App733. Only eligible pre-Z21 LCDs with the matching project key and memory layout qualify. Check [all requirements and both stages](https://bluecyber81.github.io/pixl.js/guide/en.html#android-app733) first. Package integrity and both signatures were verified. A physical update on a pre-Z21 LCD remains untested.
+
+Uploading 1,081 files took **5 min 59.291 s** with App733 and **6 min 16.594 s** with App732, a decrease of 17.303 s (−4.59%). Startup with the test set fell from 3.847 s to **3.772 s**. After restart all 1,081 files and 138,368 raw metadata bytes matched. Settings and battery calibration were preserved.
+
+One run per version on the same LCD, using web 3.70.2-beta.1 (App732) and 3.70.3-beta.1 (App733). Charging status differed. These runs cannot isolate the effect of firmware alone. [Timings and verification](APP733_LCD_EN.md)
+
+### Earlier LCD tests
 
 One ST7567 LCD confirmed App732, settings and battery calibration after the update. Uploading 1,081 files took **6 min 16.594 s** with web 3.70.2-beta.1. The App730 run with an earlier web build took 6 min 31.215 s. The 14.621 s difference applies to these two runs with different software. The LCD acknowledged the restart. The **App732** follow-up measured **3.847 s** at startup with the test collection. After restart, SHA-256 digests and all 128 raw metadata bytes (Raw128) matched for each of the 1,081 files.
 

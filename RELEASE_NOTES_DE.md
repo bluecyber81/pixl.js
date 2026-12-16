@@ -1,28 +1,64 @@
 # Veröffentlichungen für Allmiibo LCD und Pixl.js OLED
 
-## LCD App733 · Testversion · Color Studio 3.70.3-beta.1
+[English](RELEASE_NOTES_EN.md)
 
-**App732 bleibt die stabile LCD-Version.** App733 (`2.22.0-DE4.6-t16`, Zähler 733) ist ein freiwilliger Test für das ST7567-LCD mit nRF52832, Z21, S112 7.3.0 und bereits eingerichtetem Packed LittleFS (PFS1). **Z21 sperrt nach dem Wechsel die Rückkehr auf App732.**
+## LCD App733 Final · Color Studio 3.70.3
 
-App733 optimiert die Speicherprüfung beim Start. Beim Hochladen in neue Ordner können App733 und der neue Dateimanager bis zu acht Dateien bündeln. Jede Datei darf höchstens 2.048 Byte groß sein. Für den gesamten Datenblock gilt ein Limit von 5.073 Byte. Der Dateimanager fragt die Unterstützung vorab ab und behält für ältere Geräte das bisherige Verfahren bei.
+[Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [Anleitung](https://bluecyber81.github.io/pixl.js/guide/index.html#app733) · [Downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/) · [Firmware auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app733) · [Web auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.3)
 
-Die Diagnose bietet 14 Prüfungen für App733. Vergleiche die Startkennungen vor und nach einem Neustart. Zwei Aufnahmen mit derselben Kennung beschreiben denselben Start. Die optionale Akkureferenz dient zum lokalen Vergleich und ändert die Kalibrierung nicht.
+**App733 Final ist die aktuelle LCD-Version.** Von App732 oder App730 kannst du auf einem passenden LCD direkt wechseln. Überspringe App731. Meldet die Diagnose bereits das passende App733-Profil mit `2.22.0-DE4.6-t16` und Zähler **733**, genügt es, die Verbindung zu trennen und den Dateimanager neu zu laden. Die signierte App733-ZIP ist seit dem Test unverändert.
 
-Ein Besitzer hat die Installation und die Funktion auf seinem LCD bestätigt. Für App733 stehen der Upload mit 1.081 Dateien, die Startzeit mit diesem Bestand und das vollständige Rücklesen noch aus.
+App733 überspringt beim Speicherscan unnötige Positionswechsel und bündelt Berechnungen. Beim Upload in neue Ordner handeln App733 und Color Studio im Zwischenordner Gruppen mit bis zu acht neuen Dateien aus. Pro Datei gelten höchstens 2.048 Byte, pro Gruppe insgesamt 5.073 Byte einschließlich Verwaltungsdaten. Für ältere Geräte bleibt die bisherige Übertragung verfügbar.
 
-Sichere Laufwerk E einschließlich der Metadaten und prüfe die Sicherung. Verbinde das LCD in der Dateiübertragung. Wähle im Dateimanager „Gerät aktualisieren → LCD für App733 prüfen“. Halte bei einer Warnung an.
+Color Studio bietet 14 Prüfungen für App733. Die Startkennung zeigt, ob zwei Abfragen zum selben Start gehören. Die optionale Akkureferenz vergleicht Messwerte lokal und lässt die Kalibrierung unverändert. Die Diagnose vergleicht die gemeldete Quell-ID mit den Bauquellen. Sie berechnet keine Prüfsumme der installierten Anwendung.
 
-[LCD für App733 prüfen](https://bluecyber81.github.io/pixl.js/?workspace=update&dfuPackage=de4.6-app733-lcd-test) · [Anleitung](https://bluecyber81.github.io/pixl.js/guide/index.html#app733) · [Nur-App-ZIP für Android](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) · [Bauquellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip) · [Windows und Handy](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/)
+### Messung am LCD vom 16. Dezember 2026
 
-SHA-256 · `Allmiibo_LCD_App733_NUR_APP.zip`
+Der Upload von 1.081 Dateien dauerte mit App733 **5 min 59,291 s** und mit App732 **6 min 16,594 s**. Das sind 17,303 s weniger (−4,59 %). Die Startzeit mit Testbestand sank von 3,847 s auf **3,772 s**. Nach dem Neustart stimmten alle 1.081 Dateien und 138.368 Byte Rohmetadaten überein. Einstellungen und Akkukalibrierung blieben erhalten.
 
-`2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254`
+Im App733-Lauf gingen 1.080 statt 1.053 Dateien in Gruppen über die Verbindung. Die Zahl der abgeschlossenen Browserbefehle sank von 964 auf 662. Das Speichern im Zwischenordner dauerte 22,990 s weniger, die Vorprüfung 1,223 s länger und die Ordnerübernahme 3,130 s länger. Von 75 ms Unterschied beim Start entfielen 74 ms auf die Speicherprüfung.
 
-## LCD App732 Final · Color Studio 3.70.2
+Je ein Lauf am selben LCD mit Web 3.70.2-beta.1 (App732) und 3.70.3-beta.1 (App733). Der Ladestatus war unterschiedlich. Der Zeitgewinn lässt sich der Firmware allein nicht zuordnen. [Messwerte und Prüfverfahren](docs/APP733_LCD_DE.md)
 
-**App730 lässt sich direkt auf App732 aktualisieren. Überspringe App731.** Wer bereits `2.22.0-DE4.6-t15` mit Zähler 732 hat, kann die installierte Anwendung behalten. Trenne die Verbindung und lade den Dateimanager neu.
+### Paketwahl und Installation
 
-[Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [App732 fürs Handy](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) · [Anleitung für Update und DFU](https://bluecyber81.github.io/pixl.js/guide/index.html#app732) · [Windows, Handy-Starter und Quellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/) · [Web 3.70.2 auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2) · [Firmware App732 auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732)
+**Vor dem Update** · Sichere Laufwerk E einschließlich der Metadaten und prüfe die Sicherung. **Z21 sperrt nach dem Update den normalen Rückweg zu App732 und älteren Versionen.** Halte bei einer Warnung, unbekannter Hardware, unklarem Speicherformat oder unvollständiger Wiederherstellung an.
+
+Die Nur-App-ZIP ist für ein ST7567-LCD mit nRF52832, eingerichtetem Packed LittleFS (PFS1), Z21 und S112 7.3.0 (`0x0126`) bestimmt. Bootloader, Funksoftware und Speicherlayout bleiben unverändert.
+
+1. Verbinde das LCD über **BLE Dateitransfer**. Öffne [Gerät aktualisieren](https://bluecyber81.github.io/pixl.js/?workspace=update&dfuPackage=de4.6-app733-lcd-app) und prüfe das Gerät für App733. Vergleiche vor dem Wechsel in den Update-Modus die Geräte- und Paketdaten.
+2. Öffne den Web-Updater oder wähle auf Android die ungeöffnete [App733-ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) in **nRF Device Firmware Update**. Trenne die Dateiübertragung. Wähle auf dem LCD **Einstellungen → Firmware-Update**, dann auf dem Handy oder Computer das zugehörige **pixl dfu**.
+3. Verbinde nach dem Neustart den Dateitransfer erneut. Prüfe App733, Zähler 733, Z21, S112 7.3.0, PFS1 und deine Einstellungen in der Diagnose. Ein vorhandenes PFS1 nicht neu initialisieren.
+
+**Älterer Bootloader auf PFS1** · Das [zweistufige Android-Komplettpaket](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_733_KOMPLETT.zip) installiert zuerst S112 7.3.0 und Z21, dann App733. Nur für passende LCDs vor Z21 mit passendem Projektschlüssel und Speicherlayout. Prüfe vorab [alle Voraussetzungen und beide Schritte](https://bluecyber81.github.io/pixl.js/guide/index.html#android-app733). Paketintegrität und beide Signaturen wurden geprüft. Ein physischer Test mit einem älteren Bootloader steht aus.
+
+**SPIFFS** · Das [App719-Migrationsset](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) entpacken und die [Erstumstellung mit PREP600 und App719](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs) inklusive Raw128-Vergleich, Wiederherstellung und Prüfung abschließen. Erst dann App733 als Nur-App installieren. Die DFU-ZIPs selbst bleiben gepackt. Bei unbekanntem Speicher oder unvollständiger Wiederherstellung anhalten. Kein erneutes Formatieren eines eingerichteten PFS1.
+
+**Figurenkatalog** · Sichere eine vorhandene Datei vor dem Ersetzen. Lege die [optionale Katalogdatei](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) direkt als `E:/amiidb.pxc` ab. Eine bereits vorhandene identische Katalogdatei kann bleiben. Die Schrift ist integriert. `E:/battery.cal` gehört zum jeweils kalibrierten LCD.
+
+**OLED** · Für ein dreitastiges SH1106-OLED mit S112 7.2.0 gilt weiter die [separate App88-Anleitung](https://bluecyber81.github.io/pixl.js/guide/ANLEITUNG_Allmiibo_OLED_App88_Test8_DE.txt). Keine LCD-ZIP verwenden.
+
+### Color Studio 3.70.3
+
+Die Webversion lässt sich unabhängig von der LCD-Firmware aktualisieren. Trenne zum Wechsel die Verbindung und lade die Seite neu. Die neue Gruppengröße erfordert App733. App732 wird weiter unterstützt.
+
+[Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/Allmiibo_Dateimanager_3_70_3_Public_Portable.zip) · [Handy-Starter](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/mobile/index.html) · [Webquellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/Allmiibo_Dateimanager_3_70_3_Quellcode.zip) · [SHA256SUMS.txt](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/SHA256SUMS.txt)
+
+### Firmware · SHA-256
+
+- [App733 · Nur-App-ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) · `2a8209ba46cedc4fc3fb7e267101f3fe4f6762bbfd4ed98659e517752af24254`
+- [Android · Z21 + S112 + App733](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_733_KOMPLETT.zip) · `e0e23c14fa9136e76aa80bde704a17152fa0f00e18fb790121ef3956b8124ee9`
+- [App733 · Quellcode](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/Allmiibo_LCD_App733_Erweitert_Quellcode.zip) · `8b739fc34eae931eff3c1774c81f7b125aeadcdc65ec06f9f209f5dce17aa8ff`
+
+Die Firmwarequellen enthalten alle 746 Bauquellen und den Kataloggenerator. Der unveränderte Quellcode-Download dokumentiert den damaligen Teststand. Die abgeschlossene Geräteprüfung ist im [LCD-Vergleich](docs/APP733_LCD_DE.md) dokumentiert.
+
+### Vorgeschichte von App733
+
+Die [Testfreigabe von App733](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-t16) und [Web 3.70.3-beta.1](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.3-beta.1) gingen der Finalversion voraus. Die Anzeige `2.22.0-DE4.6-t16` bleibt auch bei App733 Final erhalten.
+
+## Archiv · LCD App732 Final und Color Studio 3.70.2
+
+App732 war die vorherige LCD-Version. Z21 lässt nach App733 kein reguläres Downgrade auf App732 zu. [Firmware](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732) · [Color Studio 3.70.2](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2)
 
 **AmiiboLink und AmiLoop** verwerfen eine laufende Übertragung, sobald ein Datenblock abgewiesen wird. So bleibt die gespeicherte Figur bei diesem Fehler erhalten. AmiLoop prüft auch die Reihenfolge der Fragmente. Beginne nach einem Abbruch die Übertragung von vorn.
 
@@ -31,14 +67,6 @@ SHA-256 · `Allmiibo_LCD_App733_NUR_APP.zip`
 App732 berücksichtigt beim Anlegen des Lesepuffers die Blockausrichtung und den Platz für die Speicherverwaltung. Ist der freie Speicher knapp, kann der Puffer kleiner ausfallen oder entfallen. Die Prüfung der gespeicherten Daten bleibt aktiv.
 
 **Color Studio 3.70.2** erkennt App731 und App732. Die Diagnose prüft Version, Zähler, LCD-Kennung, Quell-ID, Z21, S112 und Speicherprofil. Sie warnt bei App731 vor dem Speichern über AmiiboLink und bietet für App732 acht freiwillige Prüfungen an. Der Vergleich der gemeldeten Kennungen ersetzt keine Prüfsumme der installierten Anwendung.
-
-### Welches Paket passt?
-
-- **ST7567-LCD mit PFS1, Z21 und S112 7.3.0** — Verbinde das LCD über „BLE Dateitransfer“ (ältere Versionen „Bluetooth-Dateiübertragung“). Sichere Laufwerk E einschließlich der Metadaten. Unter „Gerät aktualisieren“ wähle „Bootloader und Funksoftware prüfen“, dann „Gerät prüfen und App732 im Web-Updater öffnen“. Lade und prüfe das Paket. Alternativ kannst du die signierte Nur-App-ZIP unverändert in nRF Device Firmware Update auf Android wählen. Trenne die Dateiverbindung. Öffne am LCD „Einstellungen → Firmware-Update“ und wähle „pixl dfu“ auf dem Handy oder Rechner. Öffne nach dem Neustart wieder die Dateiübertragung und prüfe in der Diagnose Version und Zähler.
-- **Älterer Bootloader auf PFS1** — Das [zweistufige Android-Komplettpaket](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip) ist ausschließlich für nachweislich passende Geräte vor Z21 mit Projektschlüssel und kompatiblem Speicherlayout vorgesehen. [Voraussetzungen und beide Schritte](https://bluecyber81.github.io/pixl.js/guide/index.html#android-app732). Die Archiv- und Signaturprüfung erfolgte per Software. Ein entsprechendes Altgerät stand für den Flash-Test nicht zur Verfügung.
-- **SPIFFS** — Das [App719-Migrationsset](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) entpacken und die [Erstumstellung mit PREP600 und App719](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs) inklusive Raw128-Vergleich, Wiederherstellung und Prüfung abschließen. Erst dann App732 als Nur-App installieren. Die DFU-ZIPs selbst bleiben gepackt. Bei unbekanntem Speicher oder unvollständiger Wiederherstellung anhalten. Kein erneutes Formatieren eines eingerichteten PFS1.
-- **Figurenkatalog** — Sichere eine vorhandene Datei vor dem Ersetzen. Lege die [optionale Katalogdatei](https://bluecyber81.github.io/pixl.js/downloads/lcd-app722/amiidb.pxc) direkt als `E:/amiidb.pxc` ab. Eine bereits vorhandene identische Katalogdatei kann bleiben. Die Schrift ist integriert. `E:/battery.cal` gehört zum jeweils kalibrierten LCD.
-- **OLED** — Für ein dreitastiges SH1106-OLED mit S112 7.2.0 gilt weiter die [separate App88-Anleitung](https://bluecyber81.github.io/pixl.js/guide/ANLEITUNG_Allmiibo_OLED_App88_Test8_DE.txt). Keine LCD-ZIP verwenden.
 
 ### Was am LCD geprüft wurde
 
@@ -72,7 +100,7 @@ Nach dem Upload zeigen die Zeitdetails für bestätigte Gruppen im Zwischenordne
 
 ## Archiv · App719
 
-Das Migrationsziel App719 meldet `2.22.0-DE4.6-t2` mit Zähler 719. Erst die Wiederherstellung und den vollständigen Raw128-Vergleich abschließen, dann App732 als Nur-App installieren. Wer PFS1 bereits vollständig eingerichtet hat, überspringt die Migration. [Anleitung zur Paketwahl und Umstellung](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs)
+Das Migrationsziel App719 meldet `2.22.0-DE4.6-t2` mit Zähler 719. Erst die Wiederherstellung und den vollständigen Raw128-Vergleich abschließen, dann App733 als Nur-App installieren. Wer PFS1 bereits vollständig eingerichtet hat, überspringt die Migration. [Anleitung zur Paketwahl und Umstellung](https://bluecyber81.github.io/pixl.js/guide/index.html#littlefs)
 
 [Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [App719 fürs Handy](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_NUR_APP.zip) · [App719-Komplett-DFU für Android](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_719_KOMPLETT.zip) · [App719-Migrationsset mit Anleitung](https://github.com/bluecyber81/pixl.js/releases/download/de4.6/Allmiibo_LCD_DE4_6_App719_Migrationspaket.zip) · [Windows-Portable](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/Allmiibo_Dateimanager_3_70_0-beta_5_Public_Portable.zip) · [Handy-Starter und weitere Downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.0-beta.5/)
 

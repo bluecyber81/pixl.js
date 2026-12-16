@@ -1,24 +1,30 @@
 # Allmiibo since DE3.10
 
-## LCD App733 · Test release · Color Studio 3.70.3-beta.1
+[Deutsch](PROJEKTUEBERBLICK.md)
 
-**App732 remains the stable LCD release.** App733 (`2.22.0-DE4.6-t16`, counter 733) is an optional test for the ST7567 LCD with nRF52832, Z21, S112 7.3.0 and mounted Packed LittleFS (PFS1). **Z21 blocks a return to App732 after this update.**
+## LCD App733 Final · Color Studio 3.70.3
 
-App733 optimises storage checks at startup. When uploading to new folders, App733 and the new file manager can group up to eight files, with a limit of 2,048 bytes per file and 5,073 bytes for the whole group body. The file manager checks for support first and retains the existing transfer method for older devices.
+[Open file manager](https://bluecyber81.github.io/pixl.js/) · [Update guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app733) · [Downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/en.html) · [Firmware release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app733) · [Web release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.3)
 
-Diagnostics offer 14 checks for App733. Compare the startup IDs before and after a restart. Matching IDs refer to the same start. The optional battery reference compares readings locally and leaves calibration unchanged.
+**App733 Final is the current LCD release.** You can update a compatible LCD directly from App732 or App730. Skip App731. If diagnostics already match the App733 profile with `2.22.0-DE4.6-t16` and counter **733**, disconnect and reload the file manager. The signed App733 ZIP is unchanged from the test release.
 
-One owner confirmed that App733 installed and worked on their LCD. The 1,081-file upload, startup timing with that collection and full readback are still pending for App733.
+App733 skips redundant seeks and batches calculations during the storage scan. When uploading to new folders, App733 and Color Studio negotiate groups of up to eight new files in the staging folder. Limits are 2,048 bytes per file and 5,073 bytes per group body including overhead. Older devices keep the previous transfer method.
 
-Back up drive E including metadata and verify the backup. Connect in file transfer mode and select “Update device → Check LCD for App733”. Stop if you see a warning.
+Color Studio offers 14 checks for App733. The startup ID shows whether two readings refer to the same boot. The optional battery reference compares readings locally and leaves calibration unchanged. Diagnostics check the reported source ID against the build inputs. They do not hash the installed application.
 
-[Check LCD for App733](https://bluecyber81.github.io/pixl.js/?workspace=update&dfuPackage=de4.6-app733-lcd-test) · [Update guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app733) · [Android application ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) · [Firmware sources](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip) · [Windows and mobile](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/en.html)
+Uploading 1,081 files took **5 min 59.291 s** with App733 and **6 min 16.594 s** with App732, a decrease of 17.303 s (−4.59%). Startup with the test set fell from 3.847 s to **3.772 s**. After restart all 1,081 files and 138,368 raw metadata bytes matched. Settings and battery calibration were preserved.
 
-## LCD App732 Final · Color Studio 3.70.2
+One run per version on the same LCD, using web 3.70.2-beta.1 (App732) and 3.70.3-beta.1 (App733). Charging status differed. These runs cannot isolate the effect of firmware alone. [Timings and verification](APP733_LCD_EN.md)
 
-**Update directly from App730 to App732. Skip App731.** If the LCD already reports `2.22.0-DE4.6-t15` and counter 732, keep the installed application. Disconnect and reload the file manager.
+**Before updating** · Back up drive E including metadata and verify the backup. **Z21 blocks a normal downgrade to App732 or earlier after the update.** Stop on a warning, unknown hardware, uncertain storage layout or incomplete restore.
 
-[Open file manager](https://bluecyber81.github.io/pixl.js/) · [Phone firmware ZIP](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) · [Update and DFU guide](https://bluecyber81.github.io/pixl.js/guide/en.html#app732) · [Windows, mobile starter and sources](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/en.html) · [Web 3.70.2 release](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2) · [App732 firmware release](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732)
+The application-only ZIP requires an ST7567 LCD with nRF52832, mounted Packed LittleFS (PFS1), Z21 and S112 7.3.0 (`0x0126`). The bootloader, radio stack and storage layout stay unchanged.
+
+[Installation and downloads](../README.md) · [SPIFFS migration](MIGRATION_PFS1.md) · [Release history](../RELEASE_NOTES_EN.md)
+
+## Archive · LCD App732 Final and Color Studio 3.70.2
+
+App732 was the previous LCD release. After App733, Z21 blocks a normal downgrade to App732. [Firmware](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732) · [Color Studio 3.70.2](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2)
 
 ### What changed?
 

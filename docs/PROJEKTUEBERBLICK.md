@@ -1,24 +1,30 @@
 # Allmiibo seit DE3.10
 
-## LCD App733 · Testversion · Color Studio 3.70.3-beta.1
+[English](PROJECT_OVERVIEW.md)
 
-**App732 bleibt die stabile LCD-Version.** App733 (`2.22.0-DE4.6-t16`, Zähler 733) ist ein freiwilliger Test für das ST7567-LCD mit nRF52832, Z21, S112 7.3.0 und bereits eingerichtetem Packed LittleFS (PFS1). **Z21 sperrt nach dem Wechsel die Rückkehr auf App732.**
+## LCD App733 Final · Color Studio 3.70.3
 
-App733 optimiert die Speicherprüfung beim Start. Beim Hochladen in neue Ordner können App733 und der neue Dateimanager bis zu acht Dateien bündeln. Jede Datei darf höchstens 2.048 Byte groß sein. Für den gesamten Datenblock gilt ein Limit von 5.073 Byte. Der Dateimanager fragt die Unterstützung vorab ab und behält für ältere Geräte das bisherige Verfahren bei.
+[Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [Anleitung](https://bluecyber81.github.io/pixl.js/guide/index.html#app733) · [Downloads](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3/) · [Firmware auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app733) · [Web auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.3)
 
-Die Diagnose bietet 14 Prüfungen für App733. Vergleiche die Startkennungen vor und nach einem Neustart. Zwei Aufnahmen mit derselben Kennung beschreiben denselben Start. Die optionale Akkureferenz dient zum lokalen Vergleich und ändert die Kalibrierung nicht.
+**App733 Final ist die aktuelle LCD-Version.** Von App732 oder App730 kannst du auf einem passenden LCD direkt wechseln. Überspringe App731. Meldet die Diagnose bereits das passende App733-Profil mit `2.22.0-DE4.6-t16` und Zähler **733**, genügt es, die Verbindung zu trennen und den Dateimanager neu zu laden. Die signierte App733-ZIP ist seit dem Test unverändert.
 
-Ein Besitzer hat die Installation und die Funktion auf seinem LCD bestätigt. Für App733 stehen der Upload mit 1.081 Dateien, die Startzeit mit diesem Bestand und das vollständige Rücklesen noch aus.
+App733 überspringt beim Speicherscan unnötige Positionswechsel und bündelt Berechnungen. Beim Upload in neue Ordner handeln App733 und Color Studio im Zwischenordner Gruppen mit bis zu acht neuen Dateien aus. Pro Datei gelten höchstens 2.048 Byte, pro Gruppe insgesamt 5.073 Byte einschließlich Verwaltungsdaten. Für ältere Geräte bleibt die bisherige Übertragung verfügbar.
 
-Sichere Laufwerk E einschließlich der Metadaten und prüfe die Sicherung. Verbinde das LCD in der Dateiübertragung. Wähle im Dateimanager „Gerät aktualisieren → LCD für App733 prüfen“. Halte bei einer Warnung an.
+Color Studio bietet 14 Prüfungen für App733. Die Startkennung zeigt, ob zwei Abfragen zum selben Start gehören. Die optionale Akkureferenz vergleicht Messwerte lokal und lässt die Kalibrierung unverändert. Die Diagnose vergleicht die gemeldete Quell-ID mit den Bauquellen. Sie berechnet keine Prüfsumme der installierten Anwendung.
 
-[LCD für App733 prüfen](https://bluecyber81.github.io/pixl.js/?workspace=update&dfuPackage=de4.6-app733-lcd-test) · [Anleitung](https://bluecyber81.github.io/pixl.js/guide/index.html#app733) · [Nur-App-ZIP für Android](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App733_NUR_APP.zip) · [Bauquellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/Allmiibo_LCD_App733_Erweitert_Quellcode.zip) · [Windows und Handy](https://bluecyber81.github.io/pixl.js/downloads/web3.70.3-beta.1/)
+Der Upload von 1.081 Dateien dauerte mit App733 **5 min 59,291 s** und mit App732 **6 min 16,594 s**. Das sind 17,303 s weniger (−4,59 %). Die Startzeit mit Testbestand sank von 3,847 s auf **3,772 s**. Nach dem Neustart stimmten alle 1.081 Dateien und 138.368 Byte Rohmetadaten überein. Einstellungen und Akkukalibrierung blieben erhalten.
 
-## LCD App732 Final · Color Studio 3.70.2
+Je ein Lauf am selben LCD mit Web 3.70.2-beta.1 (App732) und 3.70.3-beta.1 (App733). Der Ladestatus war unterschiedlich. Der Zeitgewinn lässt sich der Firmware allein nicht zuordnen. [Messwerte und Prüfverfahren](APP733_LCD_DE.md)
 
-**App730 lässt sich direkt auf App732 aktualisieren. Überspringe App731.** Wer bereits `2.22.0-DE4.6-t15` mit Zähler 732 hat, kann die installierte Anwendung behalten. Trenne die Verbindung und lade den Dateimanager neu.
+**Vor dem Update** · Sichere Laufwerk E einschließlich der Metadaten und prüfe die Sicherung. **Z21 sperrt nach dem Update den normalen Rückweg zu App732 und älteren Versionen.** Halte bei einer Warnung, unbekannter Hardware, unklarem Speicherformat oder unvollständiger Wiederherstellung an.
 
-[Dateimanager öffnen](https://bluecyber81.github.io/pixl.js/) · [App732 fürs Handy](https://bluecyber81.github.io/pixl.js/firmware/Allmiibo_LCD_App732_NUR_APP.zip) · [Anleitung für Update und DFU](https://bluecyber81.github.io/pixl.js/guide/index.html#app732) · [Windows, Handy-Starter und Quellen](https://bluecyber81.github.io/pixl.js/downloads/web3.70.2/) · [Web 3.70.2 auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2) · [Firmware App732 auf GitHub](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732)
+Die Nur-App-ZIP ist für ein ST7567-LCD mit nRF52832, eingerichtetem Packed LittleFS (PFS1), Z21 und S112 7.3.0 (`0x0126`) bestimmt. Bootloader, Funksoftware und Speicherlayout bleiben unverändert.
+
+[Installation, Sonderfälle und Downloads](../README.de.md) · [SPIFFS-Umstellung](MIGRATION_PFS1.md) · [Firmwareverlauf](VERSIONEN_FIRMWARE.md) · [Webverlauf](VERSIONEN_WEB.md)
+
+## Archiv · LCD App732 Final und Color Studio 3.70.2
+
+App732 war die vorherige LCD-Version. Z21 lässt nach App733 kein reguläres Downgrade auf App732 zu. [Firmware](https://github.com/bluecyber81/pixl.js/releases/tag/de4.6-app732) · [Color Studio 3.70.2](https://github.com/bluecyber81/pixl.js/releases/tag/web3.70.2)
 
 ### Was ist neu?
 

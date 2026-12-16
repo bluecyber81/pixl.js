@@ -1,4 +1,4 @@
-name: App732 Final, App733 test and Web 3.70.3-beta.1 packages
+name: LCD App733 Final and Web 3.70.3 packages
 
 # Run alongside Source checks, which builds the changed tree on main.
 # The separate gh-pages branch calls this workflow for its own commit.
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   verify:
-    if: github.event_name != 'release' || github.event.release.tag_name == 'web3.70.2' || github.event.release.tag_name == 'de4.6-app732' || github.event.release.tag_name == 'web3.70.3-beta.1' || github.event.release.tag_name == 'de4.6-t16'
+    if: github.event_name != 'release' || github.event.release.tag_name == 'web3.70.2' || github.event.release.tag_name == 'de4.6-app732' || github.event.release.tag_name == 'web3.70.3' || github.event.release.tag_name == 'de4.6-app733'
     name: Verify published bytes, LCD tests and web build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -70,23 +70,30 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir preview
-          cd preview
+          mkdir current733
+          cd current733
           base=https://github.com/bluecyber81/pixl.js/releases/download
-          curl --retry 3 -fsSL "$base/web3.70.3-beta.1/SHA256SUMS.txt" -o SHA256SUMS.txt
-          echo '1e5651fea55cfb06ba5a8cf510b3bc4ddc8fb4aae58232b7ef64952f9c100cf2  SHA256SUMS.txt' | sha256sum --strict -c -
-          curl --retry 3 -fsSL "$base/de4.6-t16/SHA256SUMS.txt" | cmp SHA256SUMS.txt -
+          curl --retry 3 -fsSL "$base/web3.70.3/SHA256SUMS.txt" -o SHA256SUMS.txt
+          echo 'a0745b3be8889daa2f5c557946b1a8fbf25411c491ba8d34f6e8f4a2b9ba02c0  SHA256SUMS.txt' | sha256sum --strict -c -
+          curl --retry 3 -fsSL "$base/de4.6-app733/SHA256SUMS.txt" | cmp SHA256SUMS.txt -
           while read -r hash file; do
-            curl --retry 3 -fsSL "$base/web3.70.3-beta.1/$file" -o "$file"
+            curl --retry 3 -fsSL "$base/web3.70.3/$file" -o "$file"
             echo "$hash  $file" | sha256sum --strict -c -
-            curl --retry 3 -fsSL "$base/de4.6-t16/$file" | cmp "$file" -
+            curl --retry 3 -fsSL "$base/de4.6-app733/$file" | cmp "$file" -
           done < SHA256SUMS.txt
           sha256sum --strict -c SHA256SUMS.txt
           unzip -q Allmiibo_LCD_App733_Erweitert_Quellcode.zip
-          unzip -q Allmiibo_Dateimanager_3_70_3-beta_1_Quellcode.zip
+          unzip -q Allmiibo_Dateimanager_3_70_3_Quellcode.zip
           src=Allmiibo_LCD_App733_Quellcode
           (cd "$src" && sha256sum --strict --quiet -c SHA256SUMS)
           unzip -p Allmiibo_LCD_App733_NUR_APP.zip app_733.bin | sha256sum | grep -F '4b3515e7bb1766f923549f7befe7b99d4b9f749e5216b85a48af694bea15cdb2'
+          combo=Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_733_KOMPLETT.zip
+          for member in app_733.dat app_733.bin; do
+            unzip -p "$combo" "$member" | cmp - <(unzip -p Allmiibo_LCD_App733_NUR_APP.zip "$member")
+          done
+          for member in sd_bl.dat sd_bl.bin; do
+            unzip -p "$combo" "$member" | cmp - <(unzip -p ../Allmiibo_LCD_S112_7_3_0_Z21_DE4_6_732_KOMPLETT.zip "$member")
+          done
           cmp Allmiibo_LCD_App733_NUR_APP.zip Allmiibo-Color-Studio/public/firmware/Allmiibo_LCD_App733_NUR_APP.zip
           cmp amiidb.pxc "$src/katalog/amiidb.pxc"
           cd "$src"
@@ -119,7 +126,7 @@ jobs:
             !/downloads/*
             /downloads/lcd-app722/
             /downloads/web3.70.2/
-            /downloads/web3.70.3-beta.1/
+            /downloads/web3.70.3/
             /downloads/web3.70.0-beta.8.1/Allmiibo_LCD_*.zip
             /downloads/web3.70.0-beta.8.5/Allmiibo_LCD_App721_Quellcode.zip
             /downloads/web3.70.0-beta.8.6/Allmiibo_LCD_App722_Quellcode.zip
@@ -148,25 +155,26 @@ jobs:
           (cd "$downloads" && sha256sum --strict -c SHA256SUMS.txt)
           # The reviewed workflow must exist on main before gh-pages can pin it.
           # Only the exact pre-deployment commit can still serve the stable index.
-          if [[ $(git -C "$site" rev-parse HEAD) == 38ad60c87bf004603e8f377689da3b3df227be0f ]]; then
-            echo 'e23f25d6106d9d77607e82869aa26598ef7da1891dc080e9c17f940bc2ef34ab  website/offline-manifest.json' | sha256sum --strict -c -
+          if [[ $(git -C "$site" rev-parse HEAD) == ba6bb2d7863f809ee1c16e5a8dde05696acf952b ]]; then
+            echo '7d52eba6f75ae6e1c4c40dcad797dc30d2d98124aa44f223fad2261f8640d201  website/offline-manifest.json' | sha256sum --strict -c -
             cmp "$site/offline-worker.mjs" Allmiibo-Color-Studio/public/offline-worker.mjs
           else
-            downloads=$site/downloads/web3.70.3-beta.1
+            downloads=$site/downloads/web3.70.3
             while read -r hash file; do
               case "$file" in
                 APP733.txt) dir=$site/guide ;;
                 amiidb.pxc) dir=$site/downloads/lcd-app722 ;;
-                *_NUR_APP.zip) dir=$site/firmware ;;
+                LICENSE_NORDIC_S112.txt|*_NUR_APP.zip|*_KOMPLETT.zip) dir=$site/firmware ;;
                 *) dir=$downloads ;;
               esac
               echo "$hash  $dir/$file" | sha256sum --strict -c -
-            done < preview/SHA256SUMS.txt
-            echo "14701be7d420de08d8f6b37381bee427a449fd1abd501cd04f4bd4e15151a98c  $downloads/SHA256SUMS.txt" | sha256sum --strict -c -
+            done < current733/SHA256SUMS.txt
+            echo "e13a6c630b4399fe97e94aebebe1c0ceaee1f0377d30e6e28f8783ff86ef478f  $downloads/SHA256SUMS.txt" | sha256sum --strict -c -
             (cd "$downloads" && sha256sum --strict -c SHA256SUMS.txt)
-            echo '7d52eba6f75ae6e1c4c40dcad797dc30d2d98124aa44f223fad2261f8640d201  website/offline-manifest.json' | sha256sum --strict -c -
-            jq -e '.version == "3.70.3-beta.1" and .sourceId == "9b613757d7827cbbb950e6ec9bb2c4d2ef84ee1862476140dedcc2a537c83fcf"' "$site/offline-manifest.json"
-            cmp "$site/offline-worker.mjs" preview/Allmiibo-Color-Studio/public/offline-worker.mjs
+            echo '646284839ec02075819358a69bf2b83bdf19ee80f42e3c788eff0a6c399c5224  website/offline-manifest.json' | sha256sum --strict -c -
+            jq -e '.version == "3.70.3" and .sourceId == "57f735554ce9cbbd006746ddffbb76740dc46def5b37e95cb6a0501d66ae0f21"' "$site/offline-manifest.json"
+            jq -e '.version == "3.70.3" and .channel == "stable" and .firmware.counter == 733 and .firmware.sourceTag == "de4.6-app733" and .androidLcdSystem.counter == 733 and .lcdBenchmark.postRestart.raw128Matches == 1081' "$site/release.json"
+            cmp "$site/offline-worker.mjs" current733/Allmiibo-Color-Studio/public/offline-worker.mjs
           fi
           cd "$site"
 
@@ -185,15 +193,15 @@ jobs:
           node --test tests/*.test.mjs
           npm run build:main
           jq -e '.sourceId == "2d1154e07cc04fc1c6af871196778505610d91309f359983230c42e42cf023f6"' dist-main/web-build-identity.json
-      - name: Test and rebuild Color Studio 3.70.3-beta.1 from the source ZIP
-        working-directory: preview/Allmiibo-Color-Studio
+      - name: Test and rebuild Color Studio 3.70.3 from the source ZIP
+        working-directory: current733/Allmiibo-Color-Studio
         shell: bash
         run: |
           set -euo pipefail
           npm ci --no-fund --no-audit
           node --test tests/*.test.mjs
           npm run build:main
-          jq -e '.sourceId == "9b613757d7827cbbb950e6ec9bb2c4d2ef84ee1862476140dedcc2a537c83fcf"' dist-main/web-build-identity.json
+          jq -e '.sourceId == "57f735554ce9cbbd006746ddffbb76740dc46def5b37e95cb6a0501d66ae0f21"' dist-main/web-build-identity.json
       - name: Prepare ARM emulator and the public SDK test dependency
         shell: bash
         run: |
@@ -222,7 +230,7 @@ jobs:
           grep -q '^Ran 16 tests ' "$RUNNER_TEMP/arm.log"
           grep -qx 'OK' "$RUNNER_TEMP/arm.log"
       - name: Run App733 LCD tests on Linux and emulated ARM32
-        working-directory: preview/Allmiibo_LCD_App733_Quellcode/fw/tests/de3
+        working-directory: current733/Allmiibo_LCD_App733_Quellcode/fw/tests/de3
         env:
           NRF5_SDK_ROOT: ${{ runner.temp }}/sdk
         shell: bash
