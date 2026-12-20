@@ -795,6 +795,15 @@ static int handle_write_command(uint8_t block_num, uint8_t *p_data) {
         return NAK_INVALID_OPERATION_TBV;
     }
 
+    nfc_tag_mf0_ntag_write_mode_t write_mode =
+        (nfc_tag_mf0_ntag_write_mode_t)m_tag_information->config.reserved2;
+    if (write_mode == NFC_TAG_MF0_NTAG_WRITE_DENIED) {
+        return NAK_INVALID_OPERATION_TBV;
+    }
+    if (write_mode == NFC_TAG_MF0_NTAG_WRITE_DECEIVE) {
+        return ACK_VALUE;
+    }
+
     if (m_tag_information->config.mode_uid_magic) {
         // anything can be written in this mode
         memcpy(m_tag_information->memory[block_num], p_data, NFC_TAG_MF0_NTAG_DATA_SIZE);
@@ -874,6 +883,17 @@ static void handle_incr_cnt_command(uint8_t block_num, uint8_t *p_data) {
     // check that counter index is in bounds
     if (block_num >= (ctr_page_end - ctr_page_off)) {
         nfc_tag_14a_tx_nbit(NAK_INVALID_OPERATION_TBV, 4);
+        return;
+    }
+
+    nfc_tag_mf0_ntag_write_mode_t write_mode =
+        (nfc_tag_mf0_ntag_write_mode_t)m_tag_information->config.reserved2;
+    if (write_mode == NFC_TAG_MF0_NTAG_WRITE_DENIED) {
+        nfc_tag_14a_tx_nbit(NAK_INVALID_OPERATION_TBV, 4);
+        return;
+    }
+    if (write_mode == NFC_TAG_MF0_NTAG_WRITE_DECEIVE) {
+        nfc_tag_14a_tx_nbit(ACK_VALUE, 4);
         return;
     }
 
@@ -1055,6 +1075,16 @@ static int get_information_size_by_tag_type(tag_specific_type_t type) {
  */
 int nfc_tag_mf0_ntag_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
     if (m_tag_type != TAG_TYPE_UNDEFINED && m_tag_information != NULL) {
+        nfc_tag_mf0_ntag_write_mode_t write_mode =
+            (nfc_tag_mf0_ntag_write_mode_t)m_tag_information->config.reserved2;
+        if (write_mode == NFC_TAG_MF0_NTAG_WRITE_SHADOW) {
+            NRF_LOG_INFO("The mf0/ntag is shadow write mode.");
+            return 0;
+        }
+        if (write_mode == NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ) {
+            NRF_LOG_INFO("The mf0/ntag will be set to shadow write mode.");
+            m_tag_information->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_SHADOW;
+        }
         // Save the corresponding size data according to the current label type
         return get_information_size_by_tag_type(type);
     } else {
@@ -1245,6 +1275,7 @@ bool nfc_tag_mf0_ntag_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
 
     // default ntag config
     p_ntag_information->config.mode_uid_magic = false;
+    p_ntag_information->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_NORMAL;
 
     // save data to flash
     tag_sense_type_t sense_type = get_sense_type_from_tag_type(tag_type);
@@ -1272,4 +1303,15 @@ bool nfc_tag_mf0_ntag_set_uid_mode(bool enabled) {
 
     m_tag_information->config.mode_uid_magic = enabled;
     return true;
+}
+
+void nfc_tag_mf0_ntag_set_write_mode(nfc_tag_mf0_ntag_write_mode_t write_mode) {
+    if (write_mode == NFC_TAG_MF0_NTAG_WRITE_SHADOW) {
+        write_mode = NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ;
+    }
+    m_tag_information->config.reserved2 = (uint8_t)write_mode;
+}
+
+nfc_tag_mf0_ntag_write_mode_t nfc_tag_mf0_ntag_get_write_mode(void) {
+    return (nfc_tag_mf0_ntag_write_mode_t)m_tag_information->config.reserved2;
 }

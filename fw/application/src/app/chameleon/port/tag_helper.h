@@ -33,6 +33,7 @@ tag_specific_type_t tag_helper_get_active_tag_type();
 void tag_helper_format_hex(char *out, const uint8_t *bytes, uint8_t length, char separator);
 void tag_helper_format_uid(char *out, const uint8_t *uid, uint8_t length);
 const char *tag_helper_get_mf_write_mode_name(nfc_tag_mf1_write_mode_t write_mode);
+const char *tag_helper_get_ntag_write_mode_name(nfc_tag_mf0_ntag_write_mode_t write_mode);
 void tag_helper_load_coll_res_from_block0();
 
 bool tag_helper_factory_data(uint8_t slot);

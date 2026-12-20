@@ -1,0 +1,185 @@
+/* Actual NTAG/MF0 write-mode contracts: Normal writes RAM, Denied NAKs,
+ * Deceive ACKs without changes, Shadow keeps RAM writes but suppresses
+ * persistence, and the Shadow setter stores the pending request. */
+#include <assert.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <string.h>
+#include <stdio.h>
+#include "hf/nfc_mf0_ntag.h"
+#define ASSERT(x) assert(x)
+#define NRF_LOG_INFO(...) ((void)0)
+#define NRF_LOG_ERROR(...) ((void)0)
+@MAX_TYPE@
+static nfc_tag_mf0_ntag_information_max_t info_storage;
+static nfc_tag_mf0_ntag_information_t *m_tag_information = (void *)&info_storage;
+static tag_specific_type_t m_tag_type;
+static bool m_tag_authenticated = false;
+/* Mocks: page geometry, lock state and the 14A TX response channel. */
+static int g_block_max = NTAG216_PAGES;
+static bool g_ro_locked = false;
+static uint8_t g_last_resp;
+static unsigned g_resp_count;
+static int get_block_max_by_tag_type(tag_specific_type_t tag_type, bool read) {(void)tag_type;(void)read;return g_block_max;}
+static bool check_ro_lock_on_page(int block_num) {(void)block_num;return g_ro_locked;}
+static bool is_ntag(void) {
+    return m_tag_type == TAG_TYPE_NTAG_210 || m_tag_type == TAG_TYPE_NTAG_212 ||
+           m_tag_type == TAG_TYPE_NTAG_213 || m_tag_type == TAG_TYPE_NTAG_215 ||
+           m_tag_type == TAG_TYPE_NTAG_216;
+}
+static int get_information_size_by_tag_type(tag_specific_type_t type) {(void)type;return 432;}
+void nfc_tag_14a_tx_nbit(uint8_t data, uint32_t bits) {(void)bits;g_last_resp = data;g_resp_count++;}
+@FUNCTIONS@
+int main(void) {
+    unsigned cases = 0;
+    uint8_t data[4] = {0xde, 0xad, 0xbe, 0xef};
+    uint8_t incr[3] = {0x00, 0x00, 0x05};
+
+    /* setter/getter: Shadow selection is stored as its pending request */
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    assert(nfc_tag_mf0_ntag_get_write_mode() == NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DENIED);
+    assert(nfc_tag_mf0_ntag_get_write_mode() == NFC_TAG_MF0_NTAG_WRITE_DENIED);
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DECEIVE);
+    assert(nfc_tag_mf0_ntag_get_write_mode() == NFC_TAG_MF0_NTAG_WRITE_DECEIVE);
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_SHADOW);
+    assert(nfc_tag_mf0_ntag_get_write_mode() == NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ);
+    assert(info_storage.config.reserved2 == NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ);
+    cases += 5;
+
+    /* write command on an NTAG216 user page */
+    m_tag_type = TAG_TYPE_NTAG_216;
+    g_block_max = NTAG216_PAGES;
+    memset(&info_storage, 0, sizeof(info_storage));
+
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    assert(handle_write_command(10, data) == ACK_VALUE);
+    assert(!memcmp(info_storage.memory[10], data, 4));
+    /* UID pages stay locked without UID-magic in Normal mode */
+    assert(handle_write_command(0, data) == NAK_INVALID_OPERATION_TBV);
+    cases += 2;
+
+    static uint8_t snapshot[sizeof(info_storage.memory)];
+    memcpy(snapshot, info_storage.memory, sizeof(snapshot));
+
+    /* Denied: NAK and no data changes at all */
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DENIED);
+    assert(handle_write_command(10, data) == NAK_INVALID_OPERATION_TBV);
+    assert(!memcmp(info_storage.memory, snapshot, sizeof(snapshot)));
+    cases++;
+
+    /* Deceive: reader gets ACK but nothing changes */
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DECEIVE);
+    assert(handle_write_command(10, data) == ACK_VALUE);
+    assert(!memcmp(info_storage.memory, snapshot, sizeof(snapshot)));
+    cases++;
+
+    /* Shadow: RAM still changes; only persistence is suppressed later */
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_SHADOW);
+    assert(handle_write_command(10, data) == ACK_VALUE);
+    assert(!memcmp(info_storage.memory[10], data, 4));
+    cases++;
+
+    /* The mode check wins over UID-magic and per-page lock state */
+    info_storage.config.mode_uid_magic = true;
+    g_ro_locked = true;
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DENIED);
+    assert(handle_write_command(10, data) == NAK_INVALID_OPERATION_TBV);
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DECEIVE);
+    assert(handle_write_command(10, data) == ACK_VALUE);
+    info_storage.config.mode_uid_magic = false;
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    assert(handle_write_command(10, data) == NAK_INVALID_OPERATION_TBV);
+    g_ro_locked = false;
+    cases += 3;
+
+    /* An out-of-range block is rejected before any mode applies */
+    assert(handle_write_command(g_block_max, data) == NAK_INVALID_OPERATION_TBV);
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DENIED);
+    assert(handle_write_command(g_block_max, data) == NAK_INVALID_OPERATION_TBV);
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DECEIVE);
+    assert(handle_write_command(g_block_max, data) == NAK_INVALID_OPERATION_TBV);
+    cases += 3;
+
+    /* increment command on MF0UL11 one-way counters */
+    m_tag_type = TAG_TYPE_MF0UL11;
+    g_block_max = MF0UL11_PAGES;
+    memset(&info_storage, 0, sizeof(info_storage));
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    handle_incr_cnt_command(0, incr);
+    assert(g_resp_count == 1 && g_last_resp == ACK_VALUE);
+    uint32_t cnt = ((uint32_t)info_storage.memory[MF0UL11_PAGES][0] << 16) |
+                   ((uint32_t)info_storage.memory[MF0UL11_PAGES][1] << 8) |
+                    info_storage.memory[MF0UL11_PAGES][2];
+    assert(cnt == 5);
+    cases++;
+
+    /* An out-of-range counter index is rejected before the mode check */
+    handle_incr_cnt_command(MF0ULx1_NUM_CTRS, incr);
+    assert(g_last_resp == NAK_INVALID_OPERATION_TBV && g_resp_count == 2);
+    cases++;
+
+    /* Denied: counter unchanged */
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DENIED);
+    handle_incr_cnt_command(0, incr);
+    assert(g_last_resp == NAK_INVALID_OPERATION_TBV && g_resp_count == 3);
+    cnt = ((uint32_t)info_storage.memory[MF0UL11_PAGES][0] << 16) |
+          ((uint32_t)info_storage.memory[MF0UL11_PAGES][1] << 8) |
+           info_storage.memory[MF0UL11_PAGES][2];
+    assert(cnt == 5);
+    cases++;
+
+    /* Deceive: ACK without touching the counter */
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DECEIVE);
+    handle_incr_cnt_command(0, incr);
+    assert(g_last_resp == ACK_VALUE && g_resp_count == 4);
+    cnt = ((uint32_t)info_storage.memory[MF0UL11_PAGES][0] << 16) |
+          ((uint32_t)info_storage.memory[MF0UL11_PAGES][1] << 8) |
+           info_storage.memory[MF0UL11_PAGES][2];
+    assert(cnt == 5);
+    cases++;
+
+    /* Counter overflow sets the tearing flag and NAKs */
+    info_storage.memory[MF0UL11_PAGES][0] = 0xff;
+    info_storage.memory[MF0UL11_PAGES][1] = 0xff;
+    info_storage.memory[MF0UL11_PAGES][2] = 0xf0;
+    uint8_t big[3] = {0x00, 0x00, 0x20};
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    handle_incr_cnt_command(0, big);
+    assert(g_last_resp == NAK_INVALID_OPERATION_TBIV);
+    assert((info_storage.memory[MF0UL11_PAGES][MF0_NTAG_AUTHLIM_OFF_IN_CTR] &
+            MF0_NTAG_TEARING_MASK_IN_AUTHLIM) != 0);
+    cases++;
+
+    /* NTAG types have no one-way counters */
+    m_tag_type = TAG_TYPE_NTAG_216;
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    handle_incr_cnt_command(0, incr);
+    assert(g_last_resp == NAK_INVALID_OPERATION_TBV);
+    cases++;
+
+    /* save callback: Normal, Denied and Deceive always persist */
+    m_tag_type = TAG_TYPE_NTAG_216;
+    tag_data_buffer_t buffer = {sizeof(info_storage), (uint8_t *)&info_storage, NULL};
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    assert(nfc_tag_mf0_ntag_data_savecb(m_tag_type, &buffer) == 432);
+    assert(nfc_tag_mf0_ntag_get_write_mode() == NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DENIED);
+    assert(nfc_tag_mf0_ntag_data_savecb(m_tag_type, &buffer) == 432);
+    assert(nfc_tag_mf0_ntag_get_write_mode() == NFC_TAG_MF0_NTAG_WRITE_DENIED);
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_DECEIVE);
+    assert(nfc_tag_mf0_ntag_data_savecb(m_tag_type, &buffer) == 432);
+    assert(nfc_tag_mf0_ntag_get_write_mode() == NFC_TAG_MF0_NTAG_WRITE_DECEIVE);
+    cases += 3;
+
+    /* Shadow: the pending request persists once, then saves are suppressed */
+    nfc_tag_mf0_ntag_set_write_mode(NFC_TAG_MF0_NTAG_WRITE_SHADOW);
+    assert(nfc_tag_mf0_ntag_get_write_mode() == NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ);
+    assert(nfc_tag_mf0_ntag_data_savecb(m_tag_type, &buffer) == 432);
+    assert(nfc_tag_mf0_ntag_get_write_mode() == NFC_TAG_MF0_NTAG_WRITE_SHADOW);
+    assert(nfc_tag_mf0_ntag_data_savecb(m_tag_type, &buffer) == 0);
+    cases += 3;
+
+    printf("PASS %u actual NTAG write-mode cases; Normal writes RAM, Denied NAKs, Deceive ACKs unchanged, Shadow suppresses save, REQ->SHADOW transition\n", cases);
+    return 0;
+}

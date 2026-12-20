@@ -28,6 +28,8 @@ static bool missing;
 uint8_t tag_emulation_get_slot(void) { return slotConfig.active_slot; }
 tag_data_buffer_t *get_buffer_by_tag_type(tag_specific_type_t type) { return missing ? NULL : &buffer; }
 nfc_tag_mf1_write_mode_t nfc_tag_mf1_get_write_mode(void) { return NFC_TAG_MF1_WRITE_NORMAL; }
+static nfc_tag_mf0_ntag_write_mode_t ntag_write_mode = NFC_TAG_MF0_NTAG_WRITE_NORMAL;
+nfc_tag_mf0_ntag_write_mode_t nfc_tag_mf0_ntag_get_write_mode(void) { return ntag_write_mode; }
 '''
         tag_source = (tag / 'tag_emulation.c').read_text()
         code += function(tag_source, 'tag_emulation_get_specific_types_by_slot')
@@ -56,6 +58,12 @@ int main(void) {
             assert(tag_helper_get_active_tag_memory_data() == card + offset);
             memset(card, 0, sizeof(card));
             assert(tag_helper_is_active_tag_writable());
+            if (tag_helper_get_tag_group_type(type) == TAG_GROUP_NTAG) {
+                ntag_write_mode = NFC_TAG_MF0_NTAG_WRITE_DENIED;
+                assert(!tag_helper_is_active_tag_writable());
+                ntag_write_mode = NFC_TAG_MF0_NTAG_WRITE_NORMAL;
+                ++checks;
+            }
             --buffer.length;
             assert(tag_helper_get_active_tag_memory_data() == NULL);
             if (tag_helper_get_tag_group_type(type) == TAG_GROUP_NTAG) {

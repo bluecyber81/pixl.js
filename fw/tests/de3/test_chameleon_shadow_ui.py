@@ -1,8 +1,9 @@
 """Actual-C tests: SHADOW_REQ displays/focuses as Shadow without altering state.
 
-The actual MIFARE setter/getter/save callback and slot-switch implementation
-remain unmodified. Only UI containers, storage I/O and card-size calculation
-are mocked. Offline only; no BLE, NFC, firmware build or device access.
+The actual MIFARE setter/getter/save callback, the actual NTAG write-mode name
+helper and the slot-switch implementation remain unmodified. Only UI
+containers, storage I/O and card-size calculation are mocked. Offline only;
+no BLE, NFC, firmware build or device access.
 """
 from pathlib import Path
 import argparse
@@ -47,6 +48,7 @@ def main():
         extract(src[MF1], 'nfc_tag_mf1_data_savecb'),
         table.group(),
         extract(src[HELPER], 'tag_helper_get_mf_write_mode_name'),
+        extract(src[HELPER], 'tag_helper_get_ntag_write_mode_name'),
         extract(src[MODE], 'chameleon_scene_menu_card_write_mode_select_on_event'),
         extract(src[MODE], 'chameleon_scene_menu_card_write_mode_select_on_enter'),
         extract(src[MODE], 'chameleon_scene_menu_card_write_mode_select_on_exit'),
@@ -60,6 +62,10 @@ def main():
                   for slot in (7, 49) for mode in range(4)]
     scenarios += [(f'save_contract_state_{state}', ['save', str(state)]) for state in range(5)]
     scenarios += [(f'shadow_reopen_slot_{slot}', ['reopen', '4', str(slot)]) for slot in (7, 49)]
+    scenarios += [(f'ntag_name_{state}', ['ntag_name', str(state)]) for state in range(6)]
+    scenarios += [(f'ntag_focus_state_{state}', ['ntag_focus', str(state)]) for state in range(5)]
+    scenarios += [(f'ntag_select_slot_{slot}_mode_{mode}', ['ntag_select', str(mode), str(slot)])
+                  for slot in (7, 49) for mode in range(4)]
     compiler = shutil.which('gcc')
     if not compiler:
         raise RuntimeError('Existing gcc unavailable')

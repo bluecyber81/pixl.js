@@ -31,6 +31,7 @@ def build_harness(fw):
     code = Path(__file__).with_suffix('.c.in').read_text(encoding='utf8')
     header = (tag_dir / 'hf/nfc_mf1.h').read_text(encoding='utf8')
     header = header.replace('#include "netdata.h"', '').replace('"nfc_14a.h"', '"hf/nfc_14a.h"')
+    header += '\n#include "hf/nfc_mf0_ntag.h"\n'
     # The error screen iterates the real localization enum. Symbolic labels make
     # control-flow assertions independent of the selected display language.
     ids = sorted(set(re.findall(r'\b_L_(\w+)', app)))

@@ -174,6 +174,9 @@ static void chameleon_scene_menu_card_advanced_reload(app_chameleon_t *app) {
     } else if (tag_group == TAG_GROUP_NTAG) {
         mui_list_view_add_item(app->p_list_view, ICON_PAGE, _T(APP_CHAMELEON_CARD_GENERATE_UID),
                                (void *)(uintptr_t)CHAMELEON_MENU_GEN_UID);
+        sprintf(buff, "[%s]", tag_helper_get_ntag_write_mode_name(nfc_tag_mf0_ntag_get_write_mode()));
+        mui_list_view_add_item_ext(app->p_list_view, ICON_PAGE, _T(APP_CHAMELEON_CARD_WRITE_MODE), buff,
+                                   (void *)(uintptr_t)CHAMELEON_MENU_WRITE_MODE);
     }
 
     mui_list_view_add_item(app->p_list_view, ICON_BACK, getLangString(_L_MAIN_RETURN), (void *)(uintptr_t)CHAMELEON_MENU_BACK);
