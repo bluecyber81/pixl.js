@@ -14,6 +14,7 @@ class CardSaveTransactionTests(unittest.TestCase):
         port=(FW/'application/src/app/chameleon/port/fds_utils.c').read_text(encoding='utf8')
         code=Path(__file__).with_suffix('.c.in').read_text(encoding='utf8')
         header=(tag_dir/'hf/nfc_mf1.h').read_text(encoding='utf8').replace('#include "netdata.h"','').replace('"nfc_14a.h"','"hf/nfc_14a.h"')
+        header+='\n#include "hf/nfc_mf0_ntag.h"\n'
         code=code.replace('@HEADER@',header)
         code=code.replace('@VFS@',(FW/'application/src/mod/vfs/vfs.h').read_text(encoding='utf8').replace('#include "boards.h"',''))
         code=code.replace('@CRC@',(tag_dir.parent/'crc_utils.c').read_text(encoding='utf8').replace('#include "crc_utils.h"',''))

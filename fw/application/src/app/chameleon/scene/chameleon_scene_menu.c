@@ -27,6 +27,7 @@ typedef enum {
     CHAMELEON_MENU_CARD_TYPE,
     CHAMELEON_MENU_CARD_ADVANCED,
     CHAMELEON_MENU_DISNEY_PROFILE,
+    CHAMELEON_MENU_WRITE_MODE,
 } chameleon_menu_item_t;
 
 #define CHAMELEON_MENU_CARD_ID ((void *)UINTPTR_MAX)
@@ -120,6 +121,10 @@ void chameleon_scene_menu_on_event(mui_list_view_event_t event, mui_list_view_t 
     case CHAMELEON_MENU_CARD_NAME:
         mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, CHAMELEON_SCENE_MENU_CARD_SET_NAME);
         break;
+
+    case CHAMELEON_MENU_WRITE_MODE:
+        mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, CHAMELEON_SCENE_MENU_CARD_WRITE_MODE_SELECT);
+        break;
     }
 }
 
@@ -148,6 +153,16 @@ void chameleon_scene_menu_on_enter(void *user_data) {
     sprintf(buff, "[%s]", tag_name->long_name);
     mui_list_view_add_item_ext(app->p_list_view, ICON_FAVORITE, _T(APP_CHAMELEON_CARD_TYPE), buff,
                                (void *)CHAMELEON_MENU_CARD_TYPE);
+
+    tag_group_type_t tag_group = tag_helper_get_tag_group_type(tag_type);
+    if (tag_group == TAG_GROUP_MIFARE || tag_group == TAG_GROUP_NTAG) {
+        const char *mode_name = tag_group == TAG_GROUP_NTAG
+            ? tag_helper_get_ntag_write_mode_name(nfc_tag_mf0_ntag_get_write_mode())
+            : tag_helper_get_mf_write_mode_name(nfc_tag_mf1_get_write_mode());
+        sprintf(buff, "[%s]", mode_name);
+        mui_list_view_add_item_ext(app->p_list_view, ICON_PAGE, _T(APP_CHAMELEON_CARD_WRITE_MODE), buff,
+                                   (void *)CHAMELEON_MENU_WRITE_MODE);
+    }
 
     settings_data_t *settings = settings_get_data();
     mui_list_view_add_item_ext(app->p_list_view, ICON_SLOT, _T(APP_CHAMELEON_CARD_DEFAULT_CARD),

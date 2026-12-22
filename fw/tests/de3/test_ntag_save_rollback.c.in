@@ -1,0 +1,128 @@
+/* Actual save_data_by_tag_type NTAG Shadow transition rollback contract.
+ * A failed persistence after the NTAG save callback normalized a pending
+ * Shadow request must restore the request, so a retry cannot silently skip
+ * saving an already-Shadow buffer. Storage and slot mapping are mocks; the
+ * CRC, save transaction and save callback are the actual firmware code. */
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+@HEADER@
+#define ASSERT(x) assert(x)
+#define NRF_LOG_INFO(...) ((void)0)
+#define NRF_LOG_ERROR(...) ((void)0)
+static uint8_t data[4500] __attribute__((aligned(4)));
+static uint8_t disk[4500];
+static uint16_t stored_crc, disk_size;
+static bool m_tag_data_loaded = true;
+static tag_specific_type_t m_tag_type;
+static nfc_tag_mf0_ntag_information_t *m_tag_information;
+typedef struct { uint16_t id, key; } fds_slot_record_map_t;
+tag_sense_type_t get_sense_type_from_tag_type(tag_specific_type_t type) { (void)type; return TAG_SENSE_HF; }
+static tag_data_buffer_t buffer = { sizeof(data), data, &stored_crc };
+tag_data_buffer_t *get_buffer_by_tag_type(tag_specific_type_t type) { (void)type; return &buffer; }
+static int ntag_information_size(tag_specific_type_t type) { (void)type; return 932; }
+@SAVECB@
+static tag_datas_savecb_t get_data_savecb_from_tag_type(tag_specific_type_t type) {
+    return type == TAG_TYPE_NTAG_216 ? nfc_tag_mf0_ntag_data_savecb : NULL;
+}
+static unsigned writes, compares;
+static bool write_ok = true;
+static int compare_result = 1;
+static void get_fds_map_by_slot_sense_type_for_dump(uint8_t slot, tag_sense_type_t sense, fds_slot_record_map_t *map) {
+    (void)slot; (void)sense; map->id = 1; map->key = 2;
+}
+static int32_t fds_compare_sync(uint16_t id, uint16_t key, uint16_t length, const uint8_t *buf) {
+    (void)length; (void)buf; assert(id == 1 && key == 2); compares++; return compare_result;
+}
+static bool fds_write_sync(uint16_t id, uint16_t key, uint16_t length, void *buf) {
+    (void)buf; assert(id == 1 && key == 2); writes++; assert(length <= disk_size || disk_size == 0);
+    memcpy(disk, buf, length); disk_size = length; return write_ok;
+}
+@CRC@
+@SAVE@
+int main(void) {
+    unsigned cases = 0;
+    nfc_tag_mf0_ntag_information_t *nt;
+
+    m_tag_type = TAG_TYPE_NTAG_216;
+    nt = (nfc_tag_mf0_ntag_information_t *)(void *)data;
+    m_tag_information = nt;
+    memset(data, 0, sizeof(data));
+    nt->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_NORMAL;
+    disk_size = ntag_information_size(TAG_TYPE_NTAG_216);
+    memcpy(disk, data, disk_size);
+    calc_14a_crc_lut(data, disk_size, (uint8_t *)&stored_crc);
+
+    /* Unchanged Normal save: CRC equal, comparison confirms, no write */
+    assert(save_data_by_tag_type(0, TAG_TYPE_NTAG_216) && !writes && compares == 1);
+    assert(nt->config.reserved2 == NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    cases++;
+
+    /* Changed data with a failing write stays dirty; mode untouched */
+    nt->memory[4][0] = 0x5a;
+    write_ok = false;
+    assert(!save_data_by_tag_type(0, TAG_TYPE_NTAG_216) && writes == 1);
+    assert(nt->config.reserved2 == NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    write_ok = true;
+    assert(save_data_by_tag_type(0, TAG_TYPE_NTAG_216) && writes == 2);
+    assert(nt->config.reserved2 == NFC_TAG_MF0_NTAG_WRITE_NORMAL);
+    cases += 2;
+
+    /* Pending Shadow request + failing write: every failed attempt restores
+     * the REQ->SHADOW normalization; the retry persists it */
+    nt->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ;
+    nt->memory[4][1] = 0x33;
+    uint16_t crc_before = stored_crc;
+    write_ok = false;
+    for (unsigned fail = 0; fail < 3; fail++) {
+        assert(!save_data_by_tag_type(0, TAG_TYPE_NTAG_216));
+        assert(nt->config.reserved2 == NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ);
+        assert(stored_crc == crc_before && writes == fail + 3);
+        cases++;
+    }
+    write_ok = true;
+    assert(save_data_by_tag_type(0, TAG_TYPE_NTAG_216) && writes == 6);
+    assert(nt->config.reserved2 == NFC_TAG_MF0_NTAG_WRITE_SHADOW);
+    cases++;
+
+    /* Stable Shadow: save callback returns 0, success without any I/O */
+    unsigned writes_before = writes, compares_before = compares;
+    nt->memory[4][2] = 0x44;
+    assert(save_data_by_tag_type(0, TAG_TYPE_NTAG_216) &&
+           writes == writes_before && compares == compares_before);
+    cases++;
+
+    /* Buffer overflow with a pending request: rollback and failure */
+    nt->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ;
+    nt->memory[4][3] = 0x55;
+    uint16_t capacity = buffer.length;
+    buffer.length = ntag_information_size(TAG_TYPE_NTAG_216) - 1;
+    assert(!save_data_by_tag_type(0, TAG_TYPE_NTAG_216) && writes == writes_before);
+    assert(nt->config.reserved2 == NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ);
+    buffer.length = capacity;
+    cases++;
+
+    /* CRC equal but comparison error: rollback the pending request. The
+     * callback normalizes REQ->SHADOW inside the saved buffer before the CRC,
+     * so collide while the normalized byte is in place (as the MF1 fixture). */
+    nt->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_SHADOW;
+    uint16_t crc;
+    calc_14a_crc_lut(data, disk_size, (uint8_t *)&crc);
+    stored_crc = crc;
+    nt->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ;
+    compare_result = -1;
+    assert(!save_data_by_tag_type(0, TAG_TYPE_NTAG_216) && writes == writes_before);
+    assert(nt->config.reserved2 == NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ);
+    compare_result = 1;
+    cases++;
+
+    /* MF1 types must never route to the NTAG callback */
+    assert(get_data_savecb_from_tag_type(TAG_TYPE_MIFARE_1024) == NULL);
+    cases++;
+
+    printf("PASS %u actual NTAG save/rollback cases; REQ->SHADOW transition persists once, failures restore REQ, Shadow suppresses I/O\n", cases);
+    return 0;
+}

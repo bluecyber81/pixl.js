@@ -6,6 +6,16 @@
 
 #define TAG_MAX_SLOT_NUM 50
 @ACTUAL_ENUM@
+typedef unsigned tag_specific_type_t;
+typedef enum { TAG_GROUP_UNKNOWN = 0, TAG_GROUP_MIFARE, TAG_GROUP_NTAG } tag_group_type_t;
+typedef enum { NFC_TAG_MF0_NTAG_WRITE_NORMAL = 0u, NFC_TAG_MF0_NTAG_WRITE_DENIED = 1u,
+               NFC_TAG_MF0_NTAG_WRITE_DECEIVE = 2u, NFC_TAG_MF0_NTAG_WRITE_SHADOW = 3u,
+               NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ = 4u } nfc_tag_mf0_ntag_write_mode_t;
+static tag_specific_type_t tag_helper_get_active_tag_type(void){return 1;}
+static tag_group_type_t tag_helper_get_tag_group_type(tag_specific_type_t type){(void)type;return TAG_GROUP_MIFARE;}
+static const char *tag_helper_get_ntag_write_mode_name(nfc_tag_mf0_ntag_write_mode_t mode){(void)mode;return "";}
+static void nfc_tag_mf0_ntag_set_write_mode(nfc_tag_mf0_ntag_write_mode_t mode){(void)mode;}
+static nfc_tag_mf0_ntag_write_mode_t nfc_tag_mf0_ntag_get_write_mode(void){return NFC_TAG_MF0_NTAG_WRITE_NORMAL;}
 #define ICON_DATA 1
 #define ICON_BACK 2
 #define MAIN_RETURN 3

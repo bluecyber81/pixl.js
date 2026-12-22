@@ -275,6 +275,17 @@ static bool save_data_by_tag_type(uint8_t slot, tag_specific_type_t tag_type) {
         nfc_tag_mf1_configure_t *config = &((nfc_tag_mf1_information_t *)buffer->buffer)->config;
         if (config->mode_block_write == NFC_TAG_MF1_WRITE_SHADOW_REQ) pending_shadow = config;
     }
+    /* Same transition guard for NTAG/MF0, whose write mode shares config.reserved2. */
+    nfc_tag_mf0_ntag_information_t *pending_ntag_shadow = NULL;
+    if (buffer->buffer && buffer->length >= sizeof(nfc_tag_14a_coll_res_entity_t) + sizeof(nfc_tag_mf0_ntag_configure_t) &&
+        (tag_type == TAG_TYPE_NTAG_210 || tag_type == TAG_TYPE_NTAG_212 ||
+         tag_type == TAG_TYPE_NTAG_213 || tag_type == TAG_TYPE_NTAG_215 ||
+         tag_type == TAG_TYPE_NTAG_216 || tag_type == TAG_TYPE_MF0ICU1 ||
+         tag_type == TAG_TYPE_MF0ICU2 || tag_type == TAG_TYPE_MF0UL11 ||
+         tag_type == TAG_TYPE_MF0UL21)) {
+        nfc_tag_mf0_ntag_information_t *info = (nfc_tag_mf0_ntag_information_t *)buffer->buffer;
+        if (info->config.reserved2 == NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ) pending_ntag_shadow = info;
+    }
     // The length of the data to be saved by the user should not exceed the size of the global buffer
     int data_byte_length = 0;
     tag_datas_savecb_t fn_savecb = get_data_savecb_from_tag_type(tag_type);
@@ -287,12 +298,14 @@ static bool save_data_by_tag_type(uint8_t slot, tag_specific_type_t tag_type) {
     // Make sure to save data, we can judge whether the data has changed through CRC
     if (data_byte_length <= 0) {
         if (pending_shadow) pending_shadow->mode_block_write = NFC_TAG_MF1_WRITE_SHADOW_REQ;
+        if (pending_ntag_shadow) pending_ntag_shadow->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ;
         NRF_LOG_INFO("Tag type %d data no save.", tag_type);
         return data_byte_length == 0;
     }
     // Make sure that the data to be stored is not greater than the size of the current buffer area
     if (data_byte_length > buffer->length) {
         if (pending_shadow) pending_shadow->mode_block_write = NFC_TAG_MF1_WRITE_SHADOW_REQ;
+        if (pending_ntag_shadow) pending_ntag_shadow->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ;
         NRF_LOG_ERROR("Tag data save length overflow.", tag_type);
         return false;
     }
@@ -308,6 +321,7 @@ static bool save_data_by_tag_type(uint8_t slot, tag_specific_type_t tag_type) {
         int32_t equal = fds_compare_sync(map_info.id, map_info.key, data_byte_length, buffer->buffer);
         if (equal != 0) {
             if (equal < 0 && pending_shadow) pending_shadow->mode_block_write = NFC_TAG_MF1_WRITE_SHADOW_REQ;
+            if (equal < 0 && pending_ntag_shadow) pending_ntag_shadow->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ;
             return equal > 0;
         }
     }
@@ -319,6 +333,7 @@ static bool save_data_by_tag_type(uint8_t slot, tag_specific_type_t tag_type) {
         NRF_LOG_INFO("Save tag slot data success.");
     } else {
         if (pending_shadow) pending_shadow->mode_block_write = NFC_TAG_MF1_WRITE_SHADOW_REQ;
+        if (pending_ntag_shadow) pending_ntag_shadow->config.reserved2 = NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ;
         NRF_LOG_ERROR("Save tag slot data error.");
     }
     /* A failed write remains dirty so a later save can retry it. */

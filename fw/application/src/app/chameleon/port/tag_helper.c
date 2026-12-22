@@ -216,6 +216,16 @@ void tag_helper_format_uid(char *out, const uint8_t *uid, uint8_t length) {
         return "";
     }
 
+    const char *tag_helper_get_ntag_write_mode_name(nfc_tag_mf0_ntag_write_mode_t write_mode) {
+        if (write_mode == NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ) {
+            write_mode = NFC_TAG_MF0_NTAG_WRITE_SHADOW;
+        }
+        if (write_mode >= 0 && write_mode < 4) {
+            return getLangString(mf1_write_mode_names[write_mode]);
+        }
+        return "";
+    }
+
     void tag_helper_get_nickname(char *buff, size_t buff_len) {
         if (!buff || buff_len == 0) {
             return;
@@ -313,6 +323,7 @@ void tag_helper_format_uid(char *out, const uint8_t *uid, uint8_t length) {
         if (tag_group_type == TAG_GROUP_MIFARE) {
             return nfc_tag_mf1_get_write_mode() != NFC_TAG_MF1_WRITE_DENIED;
         } else if (tag_group_type == TAG_GROUP_NTAG) {
+            if (nfc_tag_mf0_ntag_get_write_mode() == NFC_TAG_MF0_NTAG_WRITE_DENIED) return false;
             uint8_t *memory = tag_helper_get_active_tag_memory_data();
             return memory && (memory[2 * NFC_TAG_NTAG_DATA_SIZE + 2] & 0x07) != 0x07;
         }

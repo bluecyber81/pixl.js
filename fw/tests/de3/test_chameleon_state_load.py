@@ -15,6 +15,7 @@ class ChameleonStateTests(unittest.TestCase):
         # Save transactions now inspect the real MF1 Shadow configuration.
         if 'nfc_tag_mf1_configure_t *pending_shadow' in source:
             header = (TAG_DIR/'hf/nfc_mf1.h').read_text(encoding='utf8').replace('#include "netdata.h"', '').replace('"nfc_14a.h"', '"hf/nfc_14a.h"')
+            header += '\n#include "hf/nfc_mf0_ntag.h"\n'
             source = source.replace('#include "tag_emulation.h"', header)
         with tempfile.TemporaryDirectory(prefix='pixl-chameleon-state-') as temp:
             folder=Path(temp)

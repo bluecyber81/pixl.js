@@ -5,6 +5,18 @@
 #include <string.h>
 #define TAG_MAX_SLOT_NUM 50
 @ACTUAL_ENUM@
+typedef enum { TAG_GROUP_UNKNOWN = 0, TAG_GROUP_MIFARE, TAG_GROUP_NTAG } tag_group_type_t;
+typedef enum { NFC_TAG_MF0_NTAG_WRITE_NORMAL = 0u, NFC_TAG_MF0_NTAG_WRITE_DENIED = 1u,
+               NFC_TAG_MF0_NTAG_WRITE_DECEIVE = 2u, NFC_TAG_MF0_NTAG_WRITE_SHADOW = 3u,
+               NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ = 4u } nfc_tag_mf0_ntag_write_mode_t;
+static unsigned tag_helper_get_active_tag_type(void){return 1;}
+static tag_group_type_t g_group = TAG_GROUP_MIFARE;
+static tag_group_type_t tag_helper_get_tag_group_type(unsigned type){(void)type;return g_group;}
+static nfc_tag_mf0_ntag_write_mode_t g_ntag_mode = NFC_TAG_MF0_NTAG_WRITE_NORMAL;
+static unsigned ntag_sets;
+/* Mirrors the actual setter contract: Shadow is stored as its pending request. */
+static void nfc_tag_mf0_ntag_set_write_mode(nfc_tag_mf0_ntag_write_mode_t mode){if(mode==NFC_TAG_MF0_NTAG_WRITE_SHADOW)mode=NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ;g_ntag_mode=mode;ntag_sets++;}
+static nfc_tag_mf0_ntag_write_mode_t nfc_tag_mf0_ntag_get_write_mode(void){return g_ntag_mode;}
 #define ICON_DATA 1
 #define ICON_BACK 2
 #define MAIN_RETURN 3
@@ -54,6 +66,7 @@ static void mui_list_view_clear_items(mui_list_view_t *view){view->count=0;view-
 static void setup(unsigned slot,unsigned state,mui_list_view_t *view,app_chameleon_t *app){
  memset(cards,0,sizeof(cards));for(unsigned n=0;n<50;n++)memset(cards[n].data,(int)n+1,sizeof(cards[n].data));
  slotConfig.active_slot=(uint8_t)slot;scratch=cards[slot];scratch.config.mode_block_write=(nfc_tag_mf1_write_mode_t)state;
+ g_group=TAG_GROUP_MIFARE;g_ntag_mode=NFC_TAG_MF0_NTAG_WRITE_NORMAL;ntag_sets=0;
  g_is_tag_emulating=true;saves=loads=sense_stops=sense_starts=previous=view_switches=0;
  memset(view,0,sizeof(*view));memset(app,0,sizeof(*app));app->p_list_view=view;view->user_data=app;
 }
@@ -107,6 +120,33 @@ int main(int argc,char **argv){
   CHECK(nfc_tag_mf1_data_savecb(1,&buffer)==0);
   chameleon_scene_menu_card_write_mode_select_on_enter(&app);
   CHECK(view.focus==3 && strcmp(view.items[3].text,"shadow")==0);
+ }else if(strcmp(argv[1],"ntag_name")==0){
+  const char *expected=state<=4?getLangString(state==4?3:state):"";
+  CHECK(strcmp(tag_helper_get_ntag_write_mode_name((nfc_tag_mf0_ntag_write_mode_t)state),expected)==0);
+ }else if(strcmp(argv[1],"ntag_focus")==0){
+  if(state>4)return 2;
+  g_group=TAG_GROUP_NTAG;g_ntag_mode=(nfc_tag_mf0_ntag_write_mode_t)state;
+  chameleon_scene_menu_card_write_mode_select_on_enter(&app);
+  CHECK(view.count==5 && view.focus==(state==4?3:state));
+  CHECK(view.items[view.focus].icon==ICON_DATA);
+  CHECK(strcmp(view.items[view.focus].text,getLangString(state==4?3:state))==0);
+  CHECK(nfc_tag_mf1_get_write_mode()==(nfc_tag_mf1_write_mode_t)state);
+  CHECK(ntag_sets==0);
+ }else if(strcmp(argv[1],"ntag_select")==0){
+  if(state>3)return 2;
+  setup(slot,0,&view,&app);
+  g_group=TAG_GROUP_NTAG;g_ntag_mode=NFC_TAG_MF0_NTAG_WRITE_NORMAL;
+  chameleon_scene_menu_card_write_mode_select_on_enter(&app);
+  CHECK(view.count==5 && view.focus==0 && strcmp(view.items[0].text,"normal")==0);
+  view.focus=state;view.selected(0,&view,&view.items[state]);
+  CHECK(ntag_sets==1 && previous==1 && saves==0 && loads==0);
+  CHECK(g_ntag_mode==(state==3?NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ:state));
+  CHECK(nfc_tag_mf1_get_write_mode()==NFC_TAG_MF1_WRITE_NORMAL);
+  chameleon_scene_menu_card_write_mode_select_on_exit(&app);
+  chameleon_scene_menu_card_write_mode_select_on_enter(&app);
+  CHECK(view.focus==(state==3?3:state));
+  CHECK(strcmp(view.items[view.focus].text,getLangString(state==3?3:state))==0);
+  CHECK(g_ntag_mode==(state==3?NFC_TAG_MF0_NTAG_WRITE_SHADOW_REQ:state));
  }else return 2;
  CHECK(tag_emulation_get_slot()==slot && saves==0 && loads==0 && sense_stops==0 && sense_starts==0);
  CHECK(g_is_tag_emulating);
